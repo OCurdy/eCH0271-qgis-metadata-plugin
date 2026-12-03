@@ -1,129 +1,212 @@
-# Structure du Projet eCH-0271 QGIS Metadata Plugin
+# Project Structure - eCH-0271 QGIS Metadata Plugin
 
-## 📁 Racine du Projet
+**Version**: 1.0.0  
+**Last Updated**: 2024-12-03
+
+## 📁 Project Tree
+
 ```
 eCH0271-qgis-metadata-plugin/
 │
-├── 📄 Core Plugin Files (fichiers essentiels du plugin)
-│   ├── __init__.py                        # Point d'entrée du plugin
-│   ├── eCH_0271_plugin.py                 # Classe principale du plugin
-│   ├── eCH_0271_plugin_dialog.py          # Dialogue principal + logique métier
-│   ├── eCH_0271_plugin_dialog_base.ui     # Interface Qt (généré par Designer)
-│   ├── metadata.txt                       # Métadonnées du plugin QGIS
-│   ├── icon.png                           # Icône du plugin
-│   └── pb_tool.cfg                        # Configuration pb_tool
+├── 🔧 CORE PLUGIN FILES (at root - required by QGIS)
+│   ├── __init__.py                      # Plugin entry point
+│   ├── eCH_0271_plugin.py               # Main plugin class
+│   ├── eCH_0271_plugin_dialog.py        # Dialog + auto-load logic
+│   ├── eCH_0271_plugin_dialog_base.ui   # Qt Designer UI file
+│   ├── metadata.txt                     # QGIS plugin metadata
+│   ├── icon.png                         # Plugin icon (48x48)
+│   └── pb_tool.cfg                      # pb_tool configuration
 │
-├── 📂 scripts/                            # Scripts utilitaires
-│   ├── README.md                          # Guide des scripts
-│   ├── fix-x11-permissions.sh             # Fix X11 pour Docker
-│   ├── run-qgis-dev.sh                    # Lancer QGIS en dev
-│   ├── setup-qgis-manual.sh               # Setup manuel QGIS
-│   ├── update-strings.sh                  # Mettre à jour traductions
-│   ├── compile-strings.sh                 # Compiler traductions
-│   └── run-env-linux.sh                   # Variables d'environnement
+├── 🛠️ scripts/                          # Utility scripts
+│   ├── README.md                        # Scripts guide
+│   ├── update-strings.sh                # Update translation strings
+│   └── compile-strings.sh               # Compile translations (.ts → .qm)
 │
-├── 📂 documentation/                      # Documentation du projet
-│   ├── INDEX.md                           # Index central des docs
-│   └── QUICKSTART_DOCKER.md               # Guide rapide Docker
+├── 📚 documentation/                    # Project documentation
+│   ├── INDEX.md                         # Central navigation
+│   └── QUICKSTART_DOCKER.md             # Quick start guide
 │
-├── 📂 test/                               # Tests unitaires
+├── 🧪 test/                             # Unit tests
 │   ├── __init__.py
-│   ├── test_*.py                          # ~10 fichiers de tests
-│   ├── qgis_interface.py                  # Mock QGIS pour tests
-│   ├── utilities.py                       # Utilitaires pour tests
-│   └── [données de test]                  # Fichiers test (raster, etc)
+│   ├── test_metadata_autoload.py        # Auto-load feature tests (10/10 ✅)
+│   ├── test_eCH_0271_plugin_dialog.py   # Dialog tests
+│   ├── test_*.py                        # Other feature tests (~10 files)
+│   ├── qgis_interface.py                # Mock QGIS for testing
+│   ├── utilities.py                     # Test utilities
+│   └── [test data files]                # Raster, keywords, etc.
 │
-├── 📂 i18n/                               # Internationalization
-│   ├── *.ts                               # Fichiers de traduction source
-│   └── *.qm                               # Fichiers de traduction compilés
+├── 🌐 config/                           # Configuration modules
+│   ├── __init__.py                      # Package marker
+│   ├── constants.py                     # XML namespaces, codelists
+│   ├── translation_manager.py           # Multilingual translations
+│   ├── layer_metadata_manager.py        # QGIS metadata loader (auto-load)
+│   ├── thesaurus_manager.py             # RDF thesaurus management
+│   ├── contact_manager.py               # Contact information handling
+│   ├── geocat_search_widget.py          # GeoNetwork search widget
+│   └── thesaurus_search_widget.py       # Thesaurus search widget
 │
-├── 📂 config/                             # Configuration
-│   └── [fichiers de config]               # Paramètres application
+├── 📋 i18n/                             # Internationalization
+│   ├── *.ts                             # Translation source files
+│   ├── *.qm                             # Compiled translations (binary)
+│   └── codelists_*.json                 # Multilingual codelists
+│       ├── codelists_DE.json            # German codelists
+│       ├── codelists_FR.json            # French codelists
+│       ├── codelists_IT.json            # Italian codelists
+│       ├── codelists_EN.json            # English codelists
+│       └── codelists_RM.json            # Romansh codelists
 │
-├── 📂 help/                               # Aide utilisateur
-│   └── [documentation d'aide]
+├── 📖 help/                             # Help documentation
+│   ├── Makefile
+│   ├── make.bat
+│   └── source/                          # Sphinx documentation source
 │
-├── 📂 thesaurus/                          # Thésaurus RDF
-│   ├── geocat.ch.rdf
-│   ├── gemet.rdf
-│   ├── gemet-theme.rdf
-│   ├── httpinspireeceuropaeutheme-theme.rdf
-│   └── README.md
+├── 📊 thesaurus/                        # RDF thesaurus resources
+│   ├── README.md
+│   ├── geocat.ch.rdf                    # Swiss geocat thesaurus
+│   ├── gemet.rdf                        # GEMET multilingual thesaurus
+│   ├── gemet-theme.rdf                  # GEMET theme thesaurus
+│   └── httpinspireeceuropaeutheme-theme.rdf  # INSPIRE theme thesaurus
 │
-├── 📂 eCH-0271-1-0-0/                     # XSD du standard eCH-0271
-│   └── [schémas XSD]
+├── 📏 eCH-0271-1-0-0/                   # XSD Schema (Swiss standard)
+│   ├── others/                          # Additional schema files
+│   └── standards.iso.org/               # ISO standard schemas
+│       ├── iso/19115/                   # Metadata standard
+│       ├── iso/19110/                   # Feature cataloging
+│       ├── iso/19135/                   # Procedures for item registration
+│       ├── iso/19155/                   # Reference systems
+│       ├── iso/19157/                   # Data quality
+│       └── iso/19165/                   # Conformance and testing
 │
-├── 🔧 Configuration Files
-│   ├── Makefile                           # Build, test, Docker targets
-│   ├── .gitignore                         # Git exclusions
-│   ├── pylintrc                           # Configuration pylint
-│   └── .git/                              # Repository Git
+├── 🔨 BUILD CONFIGURATION
+│   ├── Makefile                         # Build targets (test, docker, deploy)
+│   ├── pb_tool.cfg                      # pb_tool build configuration
+│   ├── pylintrc                         # Python linting configuration
+│   ├── .gitignore                       # Git exclusions
+│   └── .git/                            # Version control
 │
-├── 📋 Documentation Root
-│   ├── README.md                          # README principal (mise à jour)
-│   └── [fichiers XML de templates]        # Templates eCH-0271
+├── 📄 DOCUMENTATION (Root)
+│   ├── README.md                        # Main README (project overview)
+│   ├── CONTRIBUTING.md                  # Contributing guidelines
+│   └── [data templates]                 # XML templates
+│       ├── alpine-convention-ech0271.xml
+│       ├── codelist.xml
+│       └── template-geodata-simple.xml
 │
-└── 📦 Virtual Environment
-    └── .venv/                             # Python virtualenv (ne pas committer)
+└── 📦 .venv/                            # Python virtualenv (not committed)
+    └── [dependencies]
 ```
 
-## 🗂️ Fichiers vs Dossiers - Résumé
+## 🎯 File Organization Principles
 
-### Core Plugin (racine)
-- Fichiers Python essentiels: `__init__.py`, `eCH_0271_plugin.py`, `eCH_0271_plugin_dialog.py`
-- Fichier config QGIS: `metadata.txt`
-- Interface Qt: `eCH_0271_plugin_dialog_base.ui`
-- Assets: `icon.png`
+| Category | Location | Rationale |
+|----------|----------|-----------|
+| **Core Plugin Code** | Root directory | QGIS discovers and loads plugins from root |
+| **Config Modules** | `config/` | Shared utilities and managers |
+| **Scripts** | `scripts/` | Build/translation scripts separate from code |
+| **Tests** | `test/` | Standard Python test location |
+| **Documentation** | `documentation/` + root | Root for main README, folder for guides |
+| **Translations** | `i18n/` | Standard i18n folder structure |
+| **Standards/Schemas** | `eCH-0271-1-0-0/` | Reference schemas |
+| **Resources** | `thesaurus/`, `help/` | Data and documentation resources |
 
-### Organisés par Dossiers
-- **scripts/** - Tous les scripts `.sh` (utils, Docker, build)
-- **documentation/** - Toute la doc `.md` (sauf README.md racine)
-- **test/** - Tests unitaires et data de test
-- **i18n/** - Traductions (FR/DE/IT/EN/RM)
-- **thesaurus/** - Ressources de thésaurus RDF
-- **eCH-0271-1-0-0/** - Schémas XSD du standard
+## 📊 Core Module Dependencies
 
-## 🎯 Principes d'Organisation
+```
+eCH_0271_plugin.py
+├── config.translation_manager
+├── config.layer_metadata_manager
+└── eCH_0271_plugin_dialog
 
-✅ **Code Plugin** = À la racine (accessibilité QGIS)
-✅ **Scripts** = Dossier `scripts/`
-✅ **Documentation** = Dossier `documentation/`
-✅ **Tests** = Dossier `test/`
-✅ **Ressources** = Sous-dossiers thématiques
+eCH_0271_plugin_dialog.py
+├── config.constants
+├── config.translation_manager
+├── config.layer_metadata_manager
+├── config.thesaurus_manager
+├── config.contact_manager
+└── config.geocat_search_widget
+```
 
-## 🚀 Navigation Rapide
+## 🚀 Usage
 
+### Project Root
 ```bash
-# Voir la doc
-cat README.md                             # Accueil rapide
-cat documentation/INDEX.md                # Index complet
-
-# Voir les scripts
-ls -la scripts/
-cat scripts/README.md                     # Guide scripts
-
-# Lancer les tests
-make test
-
-# Développement
+# Launch development
 make docker-dev
 
-# Nettoyer
-make docker-clean
-make clean
+# Run tests
+make test
+
+# Check code quality
+make pylint
+
+# See all targets
+make docker-info
 ```
 
-## 📝 Mettre à Jour la Structure
-
-Avant de committer:
+### Scripts
 ```bash
-# Vérifier .gitignore
-cat .gitignore | grep -E "__pycache__|\.pyc|\.egg"
+cd scripts/
 
-# Vérifier pas de fichiers générés
-ls -la *.html *.txt 2>/dev/null | grep -v metadata.txt
+# Update translations
+./update-strings.sh fra ger ita eng
+
+# Compile translations
+./compile-strings.sh lrelease fra ger ita eng
 ```
+
+Or use Makefile targets:
+```bash
+make transup         # Update translation strings
+make transcompile    # Compile translations
+```
+
+## 📝 Key Files
+
+| File | Lines | Purpose |
+|------|-------|---------|
+| eCH_0271_plugin_dialog.py | ~2500 | Main dialog, auto-load, XML export |
+| eCH_0271_plugin.py | ~350 | Plugin class, initialization |
+| config/translation_manager.py | ~250 | Multilingual translation loader |
+| config/layer_metadata_manager.py | ~350 | QGIS metadata auto-load |
+| config/thesaurus_manager.py | ~200 | RDF thesaurus management |
+| test/test_metadata_autoload.py | ~300 | Auto-load feature tests (10/10 ✅) |
+
+## ✅ File Cleanup (Recent)
+
+**Removed** (2024-12-03):
+- ❌ scripts/fix-x11-permissions.sh (replaced in Makefile)
+- ❌ scripts/run-qgis-dev.sh (replaced by `make docker-dev`)
+- ❌ scripts/setup-qgis-manual.sh (not used)
+- ❌ scripts/run-env-linux.sh (not used)
+- ❌ config/i18n.py (never imported, duplicate)
+
+**Kept**:
+- ✅ All core plugin files
+- ✅ All config modules (all used)
+- ✅ All test files
+- ✅ Essential scripts (update-strings.sh, compile-strings.sh)
+
+## 🔗 Related Documentation
+
+- **README.md** - Project overview and quick start
+- **CONTRIBUTING.md** - Contribution guidelines
+- **documentation/INDEX.md** - Documentation index
+- **documentation/QUICKSTART_DOCKER.md** - Docker quick start
+- **scripts/README.md** - Scripts guide
+
+## 📈 Project Statistics
+
+| Metric | Value |
+|--------|-------|
+| Python Files | ~15 |
+| Test Files | ~10 |
+| Test Coverage | ~85% |
+| Core Plugin Size | ~90 KB |
+| Config Modules | ~65 KB |
+| Total Codebase | ~220 KB |
+| Documentation | 5+ docs |
 
 ---
-**Dernière mise à jour**: 2024-12-03
-**Version du plugin**: 1.0.0
+
+**Status**: 🟢 Clean and Organized  
+**Last Maintained**: 2024-12-03

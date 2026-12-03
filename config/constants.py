@@ -1,0 +1,73 @@
+# -*- coding: utf-8 -*-
+"""XML Namespaces and core constants for eCH-0271 plugin."""
+
+LANGUAGES = ('DE', 'FR', 'IT', 'EN', 'RM')
+
+NAMESPACES = {
+    'che': 'http://geocat.ch/che',
+    'cit': 'http://standards.iso.org/iso/19115/-3/cit/2.0',
+    'gco': 'http://standards.iso.org/iso/19115/-3/gco/1.0',
+    'gex': 'http://standards.iso.org/iso/19115/-3/gex/1.0',
+    'gcx': 'http://standards.iso.org/iso/19115/-3/gcx/1.0',
+    'lan': 'http://standards.iso.org/iso/19115/-3/lan/1.0',
+    'mcc': 'http://standards.iso.org/iso/19115/-3/mcc/1.0',
+    'mco': 'http://standards.iso.org/iso/19115/-3/mco/1.0',
+    'mdb': 'http://standards.iso.org/iso/19115/-3/mdb/2.0',
+    'mmi': 'http://standards.iso.org/iso/19115/-3/mmi/1.0',
+    'mri': 'http://standards.iso.org/iso/19115/-3/mri/1.0',
+    'mrd': 'http://standards.iso.org/iso/19115/-3/mrd/1.0',
+    'msr': 'http://standards.iso.org/iso/19115/-3/msr/2.0',
+    'mrs': 'http://standards.iso.org/iso/19115/-3/mrs/1.0',
+    'gml': 'http://www.opengis.net/gml/3.2',
+    'xlink': 'http://www.w3.org/1999/xlink',
+    'xsi': 'http://www.w3.org/2001/XMLSchema-instance',
+}
+
+# Standard topic categories from ISO 19115
+TOPIC_CATEGORIES_CODES = (
+    'farming', 'biota', 'boundaries', 'climatologyMeteorologyAtmosphere',
+    'economy', 'elevation', 'environment', 'geoscientificInformation',
+    'health', 'imageryBaseMapsEarthCover', 'intelligenceMilitary',
+    'inlandWaters', 'location', 'oceans', 'planningCadastre',
+    'society', 'structure', 'transportation', 'utilitiesCommunication',
+    'extraTerrestrial', 'disaster',
+)
+
+# Maintenance update frequencies
+MAINTENANCE_FREQUENCIES_CODES = (
+    'continual', 'daily', 'weekly', 'fortnightly', 'semimonthly', 'monthly',
+    'quarterly', 'biannually', 'annually', 'asNeeded', 'irregular',
+    'notPlanned', 'periodic', 'unknown', 'biennially',
+)
+
+# Swiss-specific topic categories
+SUBTOPIC_CATEGORIES_CODES = (
+    'imageryBaseMapsEarthCover_BaseMaps', 'imageryBaseMapsEarthCover_EarthCover',
+    'imageryBaseMapsEarthCover_Imagery', 'planningCadastre_Planning',
+    'planningCadastre_Cadastre', 'geoscientificInformation_Geology',
+    'geoscientificInformation_Soils', 'geoscientificInformation_NaturalHazards',
+    'environment_EnvironmentalProtection', 'environment_NatureProtection',
+    'utilitiesCommunication_Energy', 'utilitiesCommunication_Utilities',
+    'utilitiesCommunication_Communication',
+)
+
+# Associated resource types
+ASSOCIATION_TYPES_CODES = (
+    'crossReference', 'largerWorkCitation', 'partOfSeamlessDatabase',
+    'stereoMate', 'isComposedOf', 'collectiveTitle', 'series',
+    'dependency', 'revisionOf', 'isTemporalStateOf', 'isDescriptionOf',
+    'isDescribedBy',
+)
+
+# Open Data license terms (codes and links are fixed)
+LEGAL_TERMS_CODES = (
+    '', 'BY', 'BY-SA', 'ZERO',
+)
+
+# CI_RoleCode - Contact roles
+ROLE_CODES = (
+    'resourceProvider', 'custodian', 'owner', 'user', 'distributor',
+    'originator', 'pointOfContact', 'principalInvestigator', 'processor',
+    'publisher', 'author', 'sponsor', 'coAuthor', 'collaborator', 'editor',
+    'mediator', 'rightsHolder', 'contributor', 'funder', 'stakeholder',
+)
