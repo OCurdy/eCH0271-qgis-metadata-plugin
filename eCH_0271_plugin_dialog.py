@@ -341,6 +341,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         type_form = QFormLayout()
         self.keyword_type = QComboBox()
         self.keyword_type.addItems(['theme', 'place', 'discipline', 'temporal'])
+        self.keyword_type.setCurrentIndex(0)  # Default to 'theme'
         type_form.addRow('Keyword Type:', self.keyword_type)
         keywords_layout.addLayout(type_form)
 
@@ -367,13 +368,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.selected_keywords = []
 
 
-    def _on_keyword_selected_from_search(self, concept_name, labels_dict, thesaurus_name):
+    def _on_keyword_selected_from_search(self, concept_name, labels_dict, thesaurus_key, uri=''):
         """Handle keyword selected from thesaurus search widget.
         
         Args:
             concept_name: Name of the concept
             labels_dict: Dictionary of labels by language
-            thesaurus_name: Name of the thesaurus
+            thesaurus_key: Thesaurus identifier (e.g., 'local.theme.geocat.ch')
+            uri: URI of the concept (for linking to thesaurus entries)
         """
         # Add row to table
         row = self.keywords_table.rowCount()
@@ -385,15 +387,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             cell = QTableWidgetItem(label)
             self.keywords_table.setItem(row, col, cell)
 
-        # Add thesaurus name in last column
-        cell = QTableWidgetItem(thesaurus_name)
+        # Add thesaurus key in last column (not the full name)
+        cell = QTableWidgetItem(thesaurus_key)
         self.keywords_table.setItem(row, 5, cell)
 
         # Store keyword data for export
         self.selected_keywords.append({
             'concept': concept_name,
             'labels': labels_dict,
-            'thesaurus': thesaurus_name,
+            'thesaurus_key': thesaurus_key,
+            'uri': uri,
             'type': self.keyword_type.currentText(),
         })
 
@@ -422,10 +425,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         data_str = item.data(Qt.UserRole)
         if data_str:
             data = json.loads(data_str)
-            self.resource_poc_name.setText(data.get('name', ''))
+            # Name field should contain the contact person, not the organization
+            self.resource_poc_name.setText(data.get('contact_person', '') or data.get('name', ''))
             self.resource_poc_email.setText(data.get('email', ''))
             self.resource_poc_org.setText(data.get('org', ''))
+            # Store multilingual translations
             self.resource_poc_multilingual = json.loads(data.get('multilingual', '{}'))
+            self.resource_poc_multilingual_org = json.loads(data.get('multilingual_org', '{}'))
+            self.resource_poc_contact_person = data.get('contact_person', '')
             self.resource_poc_results.clear()
             self.resource_poc_search.clear()
 
@@ -446,12 +453,44 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         data_str = item.data(Qt.UserRole)
         if data_str:
             data = json.loads(data_str)
-            self.resource_owner_name.setText(data.get('name', ''))
+            # Name field should contain the contact person, not the organization
+            self.resource_owner_name.setText(data.get('contact_person', '') or data.get('name', ''))
             self.resource_owner_email.setText(data.get('email', ''))
             self.resource_owner_org.setText(data.get('org', ''))
+            # Store multilingual translations
             self.resource_owner_multilingual = json.loads(data.get('multilingual', '{}'))
+            self.resource_owner_multilingual_org = json.loads(data.get('multilingual_org', '{}'))
+            self.resource_owner_contact_person = data.get('contact_person', '')
             self.resource_owner_results.clear()
             self.resource_owner_search.clear()
+
+    # ===== METADATA CONTACT SEARCH =====
+    def _on_metadata_contact_search_changed(self, text):
+        """Live search for metadata contact."""
+        if len(text) >= 2:
+            self._search_contacts_api(text, self.metadata_contact_results, self.metadata_contact_info)
+    
+    def _on_metadata_contact_search_clicked(self):
+        """Search button for metadata contact."""
+        text = self.metadata_contact_search.text().strip()
+        if len(text) >= 2:
+            self._search_contacts_api(text, self.metadata_contact_results, self.metadata_contact_info)
+    
+    def _on_metadata_contact_selected(self, item):
+        """Handle metadata contact selection."""
+        data_str = item.data(Qt.UserRole)
+        if data_str:
+            data = json.loads(data_str)
+            # Name field should contain the contact person, not the organization
+            self.metadata_contact_name.setText(data.get('contact_person', '') or data.get('name', ''))
+            self.metadata_contact_email.setText(data.get('email', ''))
+            self.metadata_contact_org.setText(data.get('org', ''))
+            # Store multilingual translations
+            self.metadata_contact_multilingual = json.loads(data.get('multilingual', '{}'))
+            self.metadata_contact_multilingual_org = json.loads(data.get('multilingual_org', '{}'))
+            self.metadata_contact_contact_person = data.get('contact_person', '')
+            self.metadata_contact_results.clear()
+            self.metadata_contact_search.clear()
 
     def _search_contacts_api(self, search_term, results_widget, info_label):
         """Search for contacts via Elasticsearch API and populate results widget."""
@@ -494,8 +533,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 url,
                 json=query_body,
                 timeout=5,
-                verify=False,  # Disable SSL verification for self-signed certificates
-                headers={'Content-Type': 'application/json'}
+                headers={
+                    'Content-Type': 'application/json',
+                    'Accept': 'application/json',
+                    'X-XSRF-TOKEN': 'null'
+                }
             )
             print(f"[Contact API] Response status: {response.status_code}")
             response.raise_for_status()
@@ -512,28 +554,30 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             for hit in hits:
                 source = hit.get('_source', {})
                 
-                # Extract multilingual names from resourceTitleObject
-                multilingual_names = self._extract_resourceTitleObject(source.get('resourceTitleObject', {}))
-                name = multilingual_names.get('de') or multilingual_names.get('fr') or list(multilingual_names.values())[0] if multilingual_names else 'Unknown'
+                # Extract multilingual organization names and contact person from resourceTitleObject
+                multilingual_org, contact_person = self._extract_resourceTitleObject(source.get('resourceTitleObject', {}))
+                org_name = multilingual_org.get('de') or multilingual_org.get('fr') or list(multilingual_org.values())[0] if multilingual_org else 'Unknown'
                 
-                # Extract email and org
+                # Extract email
                 email = source.get('email', '') or ''
-                org = source.get('organisationName', '') or source.get('org', '') or ''
                 
                 # Create display item
-                display_text = f"{name}"
+                # Show: "Organization Name - Contact Person (email)" if person exists
+                display_text = f"{org_name}"
+                if contact_person:
+                    display_text += f" - {contact_person}"
                 if email:
                     display_text += f" ({email})"
-                if org:
-                    display_text += f" - {org}"
                 
                 item = QListWidgetItem(display_text)
-                # Store data in item
+                # Store data in item (with multilingual organization names and contact person)
                 item.setData(Qt.UserRole, json.dumps({
-                    'name': name,
+                    'name': org_name,
+                    'contact_person': contact_person or '',  # Store contact person separately
                     'email': email,
-                    'org': org,
-                    'multilingual': json.dumps(multilingual_names)
+                    'org': org_name,
+                    'multilingual': json.dumps(multilingual_org),
+                    'multilingual_org': json.dumps(multilingual_org)
                 }))
                 results_widget.addItem(item)
             
@@ -560,8 +604,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             print(f"Contact API error: {e}")
 
     def _extract_resourceTitleObject(self, resource_obj):
-        """Extract multilingual names from resourceTitleObject."""
-        multilingual = {}
+        """Extract multilingual organization and contact person names from resourceTitleObject.
+        
+        Format: "Organization Name (Contact Person)" or just "Organization Name"
+        Returns tuple: (multilingual_org_dict, contact_person_name_or_none)
+        """
+        multilingual_org = {}
+        contact_person = None
         
         # Map lang keys to 2-letter codes
         lang_map = {
@@ -578,10 +627,23 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 # Remove " - Subtemplate" suffix if present
                 if isinstance(value, str):
                     value = value.replace(' - Subtemplate', '').strip()
+                
+                # Extract contact person (in parentheses) - use English version if available
+                if lang_code == 'en' and '(' in value and ')' in value:
+                    # Extract from first occurrence (all languages should have same person)
+                    try:
+                        contact_person = value.split('(')[1].split(')')[0].strip()
+                    except (IndexError, AttributeError):
+                        pass
+                
+                # Extract organization part (before parenthesis if present)
+                # Format: "Organization Name (Contact Person)" → "Organization Name"
+                if '(' in value:
+                    value = value.split('(')[0].strip()
                 if value:
-                    multilingual[lang_code] = value
+                    multilingual_org[lang_code] = value
         
-        return multilingual
+        return multilingual_org, contact_person
 
     def _build_status_tab(self):
         scroll, page = self._scroll_tab()
@@ -644,20 +706,50 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         # Initialize multilingual contact storage
         self.metadata_contact_multilingual = {}
+        self.metadata_contact_multilingual_org = {}
+        self.metadata_contact_contact_person = ''
         self.resource_poc_multilingual = {}
+        self.resource_poc_multilingual_org = {}
+        self.resource_poc_contact_person = ''
         self.resource_owner_multilingual = {}
+        self.resource_owner_multilingual_org = {}
+        self.resource_owner_contact_person = ''
         
-        # ===== METADATA CONTACT (Simple form, no search) =====
+        # ===== METADATA CONTACT (With search) =====
         metadata_group = QGroupBox('Metadata Contact')
-        metadata_layout = QFormLayout(metadata_group)
+        metadata_layout = QVBoxLayout(metadata_group)
         
+        # Metadata contact search bar
+        metadata_search_layout = QHBoxLayout()
+        self.metadata_contact_search = QLineEdit()
+        self.metadata_contact_search.setPlaceholderText('Search for contact (min 2 chars)...')
+        self.metadata_contact_search.textChanged.connect(self._on_metadata_contact_search_changed)
+        self.metadata_contact_search_btn = QPushButton('Search')
+        self.metadata_contact_search_btn.clicked.connect(self._on_metadata_contact_search_clicked)
+        metadata_search_layout.addWidget(self.metadata_contact_search, 1)
+        metadata_search_layout.addWidget(self.metadata_contact_search_btn)
+        metadata_layout.addLayout(metadata_search_layout)
+        
+        # Metadata contact results list
+        self.metadata_contact_results = QListWidget()
+        self.metadata_contact_results.itemClicked.connect(self._on_metadata_contact_selected)
+        self.metadata_contact_results.setMaximumHeight(120)
+        self.metadata_contact_info = QLabel('No search')
+        metadata_layout.addWidget(QLabel('Results:'))
+        metadata_layout.addWidget(self.metadata_contact_results)
+        metadata_layout.addWidget(self.metadata_contact_info)
+        
+        # Metadata contact form (populated from search)
+        metadata_form = QFormLayout()
         self.metadata_contact_name = QLineEdit()
         self.metadata_contact_email = QLineEdit()
         self.metadata_contact_org = QLineEdit()
         
-        metadata_layout.addRow(self._t('metadataContactName', 'Name'), self.metadata_contact_name)
-        metadata_layout.addRow(self._t('metadataContactEmail', 'Email'), self.metadata_contact_email)
-        metadata_layout.addRow(self._t('metadataContactOrg', 'Organization'), self.metadata_contact_org)
+        metadata_form.addRow(self._t('metadataContactName', 'Name'), self.metadata_contact_name)
+        metadata_form.addRow(self._t('metadataContactEmail', 'Email'), self.metadata_contact_email)
+        metadata_form.addRow(self._t('metadataContactOrg', 'Organization'), self.metadata_contact_org)
+        
+        metadata_layout.addLayout(metadata_form)
         
         layout.addWidget(metadata_group)
         
