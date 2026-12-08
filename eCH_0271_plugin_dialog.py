@@ -1520,7 +1520,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Group keywords by thesaurus and type
         keywords_by_thesaurus = {}
         for kw in self.selected_keywords:
-            thesaurus = kw['thesaurus']
+            thesaurus = kw.get('thesaurus_key') or kw.get('thesaurus')  # Support both key names
             if thesaurus not in keywords_by_thesaurus:
                 keywords_by_thesaurus[thesaurus] = {
                     'type': kw['type'],

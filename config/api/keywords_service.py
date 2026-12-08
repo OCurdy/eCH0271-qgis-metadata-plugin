@@ -17,7 +17,7 @@ class KeywordsService:
     Features:
     - Query GeoNetwork API for keywords
     - Support for multiple thesaurus
-    - Multilingual support
+    - Multilingual support with pLang parameter
     - Offline error handling
     """
     
@@ -29,6 +29,9 @@ class KeywordsService:
         'eng': 'en',
         'roh': 'rm',
     }
+    
+    # All available languages for multilingual queries (3-letter codes for API)
+    ALL_LANGUAGES_API = ['eng', 'fra', 'ger', 'ita', 'roh']
     
     # Thesaurus options
     THESAURUS_OPTIONS = {
@@ -46,11 +49,13 @@ class KeywordsService:
                        thesaurus_key: str = 'external.none.allThesaurus',
                        limit: int = 100) -> list:
         """
-        Search GeoNetwork API for keywords.
+        Search GeoNetwork API for keywords with multilingual labels.
+        
+        Uses the pLang parameter to fetch all language variants in a single request.
         
         Args:
             search_term: Search query
-            language: Language code (fra, ger, ita, eng, roh)
+            language: Primary language code (fra, ger, ita, eng, roh) for sorting results
             thesaurus_key: Thesaurus identifier
             limit: Maximum number of results
         
@@ -61,7 +66,7 @@ class KeywordsService:
                     'value': 'keyword value',
                     'uri': 'http://...',
                     'thesaurus_key': 'thesaurus identifier',
-                    'labels': {'fr': 'valeur', 'de': 'Wert', ...}
+                    'labels': {'fr': 'valeur', 'de': 'Wert', 'it': 'valore', ...}
                 },
                 ...
             ]
@@ -71,19 +76,25 @@ class KeywordsService:
             return []
         
         try:
-            # Match the Swagger API spec: type=CONTAINS is required
+            # Build pLang parameter with all available languages
+            plang_value = ','.join(self.ALL_LANGUAGES_API)
+            
+            # Match the Swagger API spec with pLang for multilingual results
             params = {
                 'q': search_term,
                 'lang': language,
+                'pLang': plang_value,  # Request all language versions
                 'thesaurus': thesaurus_key,
                 'rows': limit,
                 'type': 'CONTAINS',
+                'uri': '*',  # Include all URIs
                 'sort': 'DESC'
             }
             
             print(f"[Keywords Service] URL: {self.geonetwork_url}")
             print(f"[Keywords Service] Thesaurus: {thesaurus_key}")
-            print(f"[Keywords Service] Language: {language}")
+            print(f"[Keywords Service] Primary Language: {language}")
+            print(f"[Keywords Service] All Languages (pLang): {plang_value}")
             print(f"[Keywords Service] Search: {search_term}")
             
             response = requests.get(
@@ -101,6 +112,10 @@ class KeywordsService:
             response.raise_for_status()
             
             results = response.json()
+            # API returns dict indexed by number, convert to list
+            if isinstance(results, dict):
+                results = list(results.values())
+            
             print(f"[Keywords Service] Found {len(results)} results")
             
             # Format results
@@ -132,6 +147,7 @@ class KeywordsService:
         """
         normalized = {}
         for api_lang, value in values_dict.items():
+            # Support both 3-letter and 2-letter codes
             plugin_lang = self.LANGUAGE_MAP.get(api_lang, api_lang)
             if value:  # Only add non-empty values
                 normalized[plugin_lang] = value
