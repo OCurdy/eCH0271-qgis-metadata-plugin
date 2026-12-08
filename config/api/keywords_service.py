@@ -87,7 +87,6 @@ class KeywordsService:
                 'thesaurus': thesaurus_key,
                 'rows': limit,
                 'type': 'CONTAINS',
-                'uri': '*',  # Include all URIs
                 'sort': 'DESC'
             }
             
