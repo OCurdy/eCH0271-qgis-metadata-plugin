@@ -48,6 +48,8 @@ from .config.geocat_search_widget import GeoNetworkSearchWidget
 from .config.contact_manager import ContactManager
 from .config.translation_manager import TranslationManager
 from .config.layer_metadata_manager import LayerMetadataManager
+from .config.subtemplate_manager import SubtemplateManager
+from .config.extent_search_widget import ExtentSearchWidget
 
 from qgis.core import QgsMapLayer
 
@@ -645,6 +647,55 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         return multilingual_org, contact_person
 
+    def _on_extent_search_clicked(self):
+        """Toggle extent search widget visibility."""
+        is_visible = self.extent_search_widget.isVisible()
+        self.extent_search_widget.setVisible(not is_visible)
+        self.extent_search_button.setText('🔍 Hide Search' if not is_visible else '🔍 Search Extent')
+    
+    def _on_extent_selected(self, uuid: str, metadata: dict):
+        """Handle extent subtemplate selection from search results.
+        
+        Args:
+            uuid: UUID of the selected extent subtemplate
+            metadata: Metadata dict containing title, source, etc.
+        """
+        try:
+            # Create subtemplate manager to fetch full XML
+            subtemplate_mgr = SubtemplateManager()
+            
+            print(f"[Extent Selection] UUID: {uuid}")
+            print(f"[Extent Selection] Title: {metadata.get('title', '')}")
+            
+            # Fetch full XML from GeoNetwork
+            xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
+            
+            if xml_text:
+                # Store for later export
+                self.extent_subtemplate_uuid = uuid
+                self.extent_subtemplate_xml = xml_text
+                
+                # Update description field with the extent title
+                self.extent_description.setText(metadata.get('title', ''))
+                
+                # Hide search widget after selection
+                self.extent_search_widget.setVisible(False)
+                self.extent_search_button.setText('🔍 Search Extent')
+                
+                print(f"[Extent Selection] XML fetched successfully ({len(xml_text)} chars)")
+                QMessageBox.information(self, 'Success', 
+                    f'Extent selected: {metadata.get("title", "")}\n\n'
+                    f'UUID: {uuid}\n\n'
+                    f'The complete extent XML will be inserted into the export.')
+            else:
+                QMessageBox.warning(self, 'Error', 
+                    f'Failed to fetch extent XML from GeoNetwork.\n'
+                    f'UUID: {uuid}')
+        
+        except Exception as e:
+            print(f"[Extent Selection] Error: {e}")
+            QMessageBox.critical(self, 'Error', f'Error selecting extent: {str(e)}')
+
     def _build_status_tab(self):
         scroll, page = self._scroll_tab()
         layout = QVBoxLayout(page)
@@ -673,8 +724,28 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addLayout(form)
 
         extent_group = QGroupBox(self._t('extent', 'Extent'))
-        extent_layout = QFormLayout(extent_group)
+        extent_layout = QVBoxLayout(extent_group)
+        
+        # Description with search button
+        desc_layout = QHBoxLayout()
+        desc_label = QLabel(self._t('extentDescription', 'Description'))
         self.extent_description = QLineEdit()
+        self.extent_search_button = QPushButton('🔍 Search Extent')
+        self.extent_search_button.setMaximumWidth(130)
+        self.extent_search_button.clicked.connect(self._on_extent_search_clicked)
+        desc_layout.addWidget(desc_label)
+        desc_layout.addWidget(self.extent_description, 1)
+        desc_layout.addWidget(self.extent_search_button)
+        extent_layout.addLayout(desc_layout)
+        
+        # Extent search widget (hidden by default)
+        self.extent_search_widget = ExtentSearchWidget()
+        self.extent_search_widget.extent_selected.connect(self._on_extent_selected)
+        self.extent_search_widget.setVisible(False)
+        extent_layout.addWidget(self.extent_search_widget)
+        
+        # Coordinates (form layout)
+        coord_layout = QFormLayout()
         self.west = QDoubleSpinBox()
         self.east = QDoubleSpinBox()
         self.south = QDoubleSpinBox()
@@ -689,11 +760,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.east.setValue(10.492036)
         self.south.setValue(45.817970)
         self.north.setValue(47.808488)
-        extent_layout.addRow(self._t('extentDescription', 'Description'), self.extent_description)
-        extent_layout.addRow(self._t('west', 'West'), self.west)
-        extent_layout.addRow(self._t('east', 'East'), self.east)
-        extent_layout.addRow(self._t('south', 'South'), self.south)
-        extent_layout.addRow(self._t('north', 'North'), self.north)
+        coord_layout.addRow(self._t('west', 'West'), self.west)
+        coord_layout.addRow(self._t('east', 'East'), self.east)
+        coord_layout.addRow(self._t('south', 'South'), self.south)
+        coord_layout.addRow(self._t('north', 'North'), self.north)
+        extent_layout.addLayout(coord_layout)
+        
+        # Store subtemplate UUID for export
+        self.extent_subtemplate_uuid = None
+        self.extent_subtemplate_xml = None
+        
         layout.addWidget(extent_group)
 
         layout.addStretch()
@@ -1014,6 +1090,47 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         return responsibility
 
+    def _copy_element(self, elem):
+        """Deep copy an XML element preserving all attributes and text.
+        
+        This is used to copy subtemplate elements into the final metadata.
+        """
+        this = ET.Element(elem.tag, elem.attrib)
+        this.text = elem.text
+        this.tail = elem.tail
+        for child in elem:
+            this.append(self._copy_element(child))
+        return this
+    
+    def _append_manual_extent(self, extent_parent, ex_extent=False):
+        """Append manual extent entry with coordinates.
+        
+        Args:
+            extent_parent: Parent XML element for mri:extent
+            ex_extent: If True, create gex:EX_Extent; otherwise use extent_parent directly
+        """
+        if ex_extent:
+            ex_extent_elem = ET.SubElement(extent_parent, self.q('gex', 'EX_Extent'))
+        else:
+            ex_extent_elem = extent_parent
+        
+        if self.extent_description.text().strip():
+            extent_description = ET.SubElement(ex_extent_elem, self.q('gex', 'description'))
+            extent_description.set(self.q('xsi', 'type'), 'lan:PT_FreeText_PropertyType')
+            ET.SubElement(extent_description, self.q('gco', 'CharacterString')).text = self.extent_description.text().strip()
+        
+        geographic = ET.SubElement(ex_extent_elem, self.q('gex', 'geographicElement'))
+        bbox = ET.SubElement(geographic, self.q('gex', 'EX_GeographicBoundingBox'))
+        
+        for tag, value in (
+            ('westBoundLongitude', self.west.value()),
+            ('eastBoundLongitude', self.east.value()),
+            ('southBoundLatitude', self.south.value()),
+            ('northBoundLatitude', self.north.value()),
+        ):
+            wrapper = ET.SubElement(bbox, self.q('gex', tag))
+            ET.SubElement(wrapper, self.q('gco', 'Decimal')).text = format(value, '.6f')
+
     def validate(self):
         if not any(field.text().strip() for field in self.title_fields.values()):
             QMessageBox.warning(self, 'Champ requis', 'Veuillez renseigner au moins un titre.')
@@ -1163,22 +1280,40 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         topic = ET.SubElement(identification, self.q('mri', 'topicCategory'))
         ET.SubElement(topic, self.q('mri', 'MD_TopicCategoryCode')).text = self.topic_category.currentData() or self.topic_category.currentText()
 
+        # Handle extent - either insert full subtemplate XML or manual coordinates
         extent = ET.SubElement(identification, self.q('mri', 'extent'))
-        ex_extent = ET.SubElement(extent, self.q('gex', 'EX_Extent'))
-        if self.extent_description.text().strip():
-            extent_description = ET.SubElement(ex_extent, self.q('gex', 'description'))
-            extent_description.set(self.q('xsi', 'type'), 'lan:PT_FreeText_PropertyType')
-            ET.SubElement(extent_description, self.q('gco', 'CharacterString')).text = self.extent_description.text().strip()
-        geographic = ET.SubElement(ex_extent, self.q('gex', 'geographicElement'))
-        bbox = ET.SubElement(geographic, self.q('gex', 'EX_GeographicBoundingBox'))
-        for tag, value in (
-            ('westBoundLongitude', self.west.value()),
-            ('eastBoundLongitude', self.east.value()),
-            ('southBoundLatitude', self.south.value()),
-            ('northBoundLatitude', self.north.value()),
-        ):
-            wrapper = ET.SubElement(bbox, self.q('gex', tag))
-            ET.SubElement(wrapper, self.q('gco', 'Decimal')).text = format(value, '.6f')
+        
+        # If a subtemplate extent was selected, try to insert its complete XML
+        if self.extent_subtemplate_uuid and self.extent_subtemplate_xml:
+            try:
+                # Parse subtemplate XML and extract the EX_Extent element
+                subtemplate_root = ET.fromstring(self.extent_subtemplate_xml.encode('utf-8'))
+                
+                # Find the EX_Extent element in the subtemplate
+                ex_extent_elem = None
+                for elem in subtemplate_root.iter():
+                    # Handle namespace: {namespace}tag
+                    tag_local = elem.tag.split('}')[-1] if '}' in elem.tag else elem.tag
+                    if tag_local == 'EX_Extent':
+                        ex_extent_elem = elem
+                        break
+                
+                if ex_extent_elem is not None:
+                    # Import the subtemplate element directly (deep copy)
+                    extent.append(self._copy_element(ex_extent_elem))
+                    print(f"[Extent Export] Using subtemplate extent XML (UUID: {self.extent_subtemplate_uuid})")
+                else:
+                    # Fallback to manual entry
+                    raise ValueError("EX_Extent element not found in subtemplate")
+            
+            except Exception as e:
+                print(f"[Extent Export] Error using subtemplate: {e}")
+                print(f"[Extent Export] Falling back to manual coordinates")
+                # Fallback to manual coordinates
+                self._append_manual_extent(extent, ex_extent=True)
+        else:
+            # Use manual coordinates entry
+            self._append_manual_extent(extent, ex_extent=True)
 
         maintenance = ET.SubElement(identification, self.q('mri', 'resourceMaintenance'))
         maintenance_info = ET.SubElement(maintenance, self.q('che', 'CHE_MD_MaintenanceInformation'), {
