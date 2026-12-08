@@ -1224,18 +1224,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         return responsibility
 
-    def _copy_element(self, elem):
-        """Deep copy an XML element preserving all attributes and text.
-        
-        This is used to copy subtemplate elements into the final metadata.
-        """
-        this = ET.Element(elem.tag, elem.attrib)
-        this.text = elem.text
-        this.tail = elem.tail
-        for child in elem:
-            this.append(self._copy_element(child))
-        return this
-    
     def _append_manual_extent(self, extent_parent, ex_extent=False):
         """Append manual extent entry with coordinates.
         
@@ -1695,8 +1683,17 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             basic_info = ET.SubElement(identification, self.q('che', 'basicGeodataInformation'))
             che_basic_info = ET.SubElement(basic_info, self.q('che', 'CHE_MD_BasicGeodataInformation'))
             if self.basic_geodata_id.text().strip():
+                geodata_id_value = self.basic_geodata_id.text().strip()
+                # Create basicGeodataID with PT_FreeText_PropertyType (like in template)
+                temp_fields = {lang: QLineEdit(geodata_id_value) for lang in LANGUAGES}
                 geodata_id = ET.SubElement(che_basic_info, self.q('che', 'basicGeodataID'))
-                ET.SubElement(geodata_id, self.q('gco', 'CharacterString')).text = self.basic_geodata_id.text().strip()
+                # Manually create PT_FreeText structure to avoid _free_text helper
+                geodata_id.set(self.q('xsi', 'type'), 'lan:PT_FreeText_PropertyType')
+                ET.SubElement(geodata_id, self.q('gco', 'CharacterString')).text = geodata_id_value
+                free_text = ET.SubElement(geodata_id, self.q('lan', 'PT_FreeText'))
+                text_group = ET.SubElement(free_text, self.q('lan', 'textGroup'))
+                localised = ET.SubElement(text_group, self.q('lan', 'LocalisedCharacterString'), {'locale': '#DE'})
+                localised.text = geodata_id_value
             level = ET.SubElement(che_basic_info, self.q('che', 'basicGeodataLegalLevel'))
             level_code = ET.SubElement(level, self.q('che', 'CHE_MD_LevelCode'))
             level_code.set('codeList', 'http://geocat.ch/che/codelists/CHE_MD_LevelCode')
