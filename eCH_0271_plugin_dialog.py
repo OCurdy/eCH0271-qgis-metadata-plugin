@@ -1110,8 +1110,35 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         return item.text().strip() if item else ''
 
     def _copy_element(self, elem):
-        """Create a deep copy of an XML element."""
-        return ET.fromstring(ET.tostring(elem))
+        """Create a deep copy of an XML element, cleaning GML geometries.
+        
+        This function:
+        1. Deep copies the element
+        2. Removes invalid GML attributes that cause validation errors
+        3. Generates missing required gml:id attributes for GML elements
+        """
+        copy = ET.fromstring(ET.tostring(elem))
+        
+        # Clean up GML elements
+        gml_ns = '{http://www.opengis.net/gml/3.2}'
+        
+        # Iterate through all elements to fix GML attributes
+        for el in copy.iter():
+            tag_local = el.tag.split('}')[-1] if '}' in el.tag else el.tag
+            
+            # For GML elements that need an id
+            if tag_local in ('MultiSurface', 'Polygon', 'LineString', 'Point', 'MultiPoint', 'MultiLineString'):
+                # Add gml:id if missing
+                if f'{gml_ns}id' not in el.attrib:
+                    el.set(f'{gml_ns}id', f'geo_{tag_local}_{id(el)}')
+            
+            # Remove invalid srsName from LinearRing (not allowed by schema)
+            if tag_local == 'LinearRing':
+                srsName_key = f'{gml_ns}srsName'
+                if srsName_key in el.attrib:
+                    del el.attrib[srsName_key]
+        
+        return copy
 
     def _extract_ci_responsibility_from_subtemplate(self, subtemplate_xml):
         """Extract CI_Responsibility element from subtemplate XML.
@@ -1336,7 +1363,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         metadata_standard = ET.SubElement(root, self.q('mdb', 'metadataStandard'))
         standard_citation = ET.SubElement(metadata_standard, self.q('cit', 'CI_Citation'))
         standard_title = ET.SubElement(standard_citation, self.q('cit', 'title'))
-        standard_title.set(self.q('xsi', 'type'), 'lan:PT_FreeText_PropertyType')
         ET.SubElement(standard_title, self.q('gco', 'CharacterString')).text = 'eCH-0271'
 
         for language in ('FR', 'IT', 'EN'):
@@ -1664,10 +1690,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             che_basic_info = ET.SubElement(basic_info, self.q('che', 'CHE_MD_BasicGeodataInformation'))
             if self.basic_geodata_id.text().strip():
                 geodata_id = ET.SubElement(che_basic_info, self.q('che', 'basicGeodataID'))
-                geodata_id.set(self.q('xsi', 'type'), 'lan:PT_FreeText_PropertyType')
                 ET.SubElement(geodata_id, self.q('gco', 'CharacterString')).text = self.basic_geodata_id.text().strip()
             level = ET.SubElement(che_basic_info, self.q('che', 'basicGeodataLegalLevel'))
             level_code = ET.SubElement(level, self.q('che', 'CHE_MD_LevelCode'))
+            level_code.set('codeList', 'http://geocat.ch/che/codelists/CHE_MD_LevelCode')
             level_code.set('codeListValue', self.basic_geodata_level.currentData() or self.basic_geodata_level.currentText())
 
         distribution = ET.SubElement(root, self.q('mdb', 'distributionInfo'))
