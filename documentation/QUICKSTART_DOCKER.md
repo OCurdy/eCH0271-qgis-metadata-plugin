@@ -15,12 +15,16 @@ cd /home/cuo/Projets/eCH0271-qgis-metadata-plugin
 
 #### Option A: Avec Makefile (recommandé ⭐)
 ```bash
+# Lancer QGIS (interface graphique uniquement)
 make docker-dev
+
+# OU - Lancer QGIS avec logs en temps réel ✨
+make docker-dev-logs
 ```
 
 #### Option B: Avec script
 ```bash
-./run-qgis-dev.sh
+./scripts/docker-dev-logs.sh
 ```
 
 #### Option C: Commande directe
@@ -152,10 +156,44 @@ QGIS → Extensions → Gérer les extensions
 
 ---
 
+## 🔍 Debugging et Logs
+
+### Voir les logs en temps réel
+
+```bash
+# Option 1: Avec Makefile (recommandé)
+make docker-dev-logs
+
+# Option 2: Avec script
+./scripts/docker-dev-logs.sh
+
+# Option 3: Après démarrage du container
+docker logs -f qgis_eCH_0271_plugin
+```
+
+### Redémarrer le plugin après modification du code
+
+```bash
+# Arrêter QGIS
+docker stop qgis_eCH_0271_plugin
+
+# Redémarrer avec logs
+make docker-dev-logs
+```
+
+### Accéder au shell du container
+
+```bash
+docker exec -it qgis_eCH_0271_plugin bash
+```
+
+---
+
 ## 📝 Fichiers modifiés
 
 ✅ `eCH_0271_plugin_dialog.py` - Auto-load métadonnées QGIS
 ✅ `Makefile` - Cibles Docker ajoutées
+✅ `scripts/docker-dev-logs.sh` - Script avec logs en temps réel
 ✅ `run-qgis-dev.sh` - Script de lancement
 ✅ `setup-qgis-manual.sh` - Setup manuel (alternative)
 ✅ `test/test_metadata_autoload.py` - Tests unitaires (10/10 ✓)

@@ -71,7 +71,7 @@ class eCH0271:
 
         # Declare instance attributes
         self.actions = []
-        self.menu = self.tr(u'&eCH0271 Metadata Plugin')
+        self.menu = self.tr(u'&eCH-0271 Metadata')
 
         # Check if plugin was started the first time in current QGIS session
         # Must be set in initGui() to survive plugin reloads
@@ -206,7 +206,7 @@ class eCH0271:
         """Removes the plugin menu item and icon from QGIS GUI."""
         for action in self.actions:
             self.iface.removePluginMenu(
-                self.tr(u'&eCH0271 Metadata Plugin'),
+                self.tr(u'&eCH-0271 Metadata'),
                 action)
             self.iface.removeToolBarIcon(action)
 

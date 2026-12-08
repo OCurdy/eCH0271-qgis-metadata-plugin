@@ -10,7 +10,7 @@
    </rect>
   </property>
   <property name="windowTitle" >
-   <string>eCH0271 Metadata Plugin</string>
+   <string>eCH-0271 Metadata</string>
   </property>
   <widget class="QDialogButtonBox" name="button_box" >
    <property name="geometry" >

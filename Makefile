@@ -312,3 +312,35 @@ docker-clean:
 	@echo "Cleaning up QGIS development container data..."
 	@rm -rf $(QGIS_DATA_DIR)
 	@echo "Cleaned: $(QGIS_DATA_DIR)"
+
+.PHONY: docker-dev-logs
+docker-dev-logs:
+	@echo
+	@echo "🚀 Starting QGIS with live logs..."
+	@echo
+	@mkdir -p $(QGIS_DATA_DIR)
+	@echo "🔐 Ensuring X11 access from Docker..."
+	@xhost +local:docker 2>/dev/null || xhost +local: 2>/dev/null || true
+	@echo "✓ X11 access configured"
+	@echo
+	@# Stop existing container if running
+	@docker stop qgis_$(PLUGINNAME) 2>/dev/null || true
+	@sleep 1
+	@echo "📦 Starting container in background..."
+	@docker run -d --rm --name qgis_$(PLUGINNAME) \
+		-v /tmp/.X11-unix:/tmp/.X11-unix:rw \
+		-v $(HOME)/.Xauthority:$(HOME)/.Xauthority:rw \
+		-v $(QGIS_DATA_DIR):/root/.local/share/QGIS \
+		-v $(CURDIR):/root/.local/share/QGIS/QGIS3/profiles/default/python/plugins/$(PLUGIN_VOLUME_NAME) \
+		-e DISPLAY=$(DISPLAY) \
+		-e QT_X11_NO_MITSHM=1 \
+		-e LIBGL_ALWAYS_SOFTWARE=1 \
+		-e LANG=C.UTF-8 \
+		-e LC_ALL=C.UTF-8 \
+		-e QT_QPA_PLATFORM=xcb \
+		qgis/qgis:$(QGIS_VERSION) qgis
+	@echo "✅ Container started: qgis_$(PLUGINNAME)"
+	@echo ""
+	@echo "📋 Streaming logs (Ctrl+C to stop)..."
+	@echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+	@docker logs -f qgis_$(PLUGINNAME)
