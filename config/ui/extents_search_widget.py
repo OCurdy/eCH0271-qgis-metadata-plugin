@@ -101,6 +101,50 @@ class ExtentsSearchWidget(QWidget):
         if len(search_term) >= 2:
             self._perform_search(search_term)
     
+    def _get_localized_title(self, result: dict, language: str) -> str:
+        """
+        Extract the localized title for an extent based on selected language.
+        
+        GeoNetwork returns resourceTitleObject with language-specific keys:
+        - 'default': fallback title
+        - 'langfra': French (fra)
+        - 'langger': German (ger)
+        - 'langita': Italian (ita)
+        - 'langeng': English (eng)
+        - 'langroh': Romansh (roh)
+        
+        Args:
+            result: Search result dict from service
+            language: Selected language code (fra, ger, ita, eng, roh)
+            
+        Returns:
+            Localized title string
+        """
+        # Map language codes to resourceTitleObject keys
+        lang_map = {
+            'fra': 'langfre',
+            'ger': 'langger',
+            'ita': 'langita',
+            'eng': 'langeng',
+            'roh': 'langroh',
+        }
+        
+        lang_key = lang_map.get(language, 'default')
+        
+        # Try to get from resourceTitleObject if available (from GeoNetwork API)
+        if 'resourceTitleObject' in result:
+            title_obj = result['resourceTitleObject']
+            if isinstance(title_obj, dict):
+                # Try language-specific key first
+                if lang_key in title_obj:
+                    return title_obj[lang_key]
+                # Fallback to default
+                if 'default' in title_obj:
+                    return title_obj['default']
+        
+        # Fallback to basic title field
+        return result.get('title', 'Untitled')
+    
     def _perform_search(self, search_term: str):
         """
         Perform extent search using service.
@@ -123,10 +167,10 @@ class ExtentsSearchWidget(QWidget):
             self.details_label.setText("No results found")
             return
         
-        # Populate suggestions list with titles only
+        # Populate suggestions list with language-specific titles
         for result in results:
-            # Display: Extent title (the main identifier)
-            display_text = result['title']
+            # Get language-specific title from resourceTitleObject if available
+            display_text = self._get_localized_title(result, language)
             item = QListWidgetItem(display_text)
             
             # Store complete result data

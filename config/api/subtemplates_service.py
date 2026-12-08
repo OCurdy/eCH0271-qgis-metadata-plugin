@@ -98,6 +98,7 @@ class SubtemplatesService:
                 result = {
                     'uuid': hit.get('_id', ''),
                     'title': source.get('resourceTitleObject', {}).get('default', 'Untitled'),
+                    'resourceTitleObject': source.get('resourceTitleObject', {}),  # Include full localized titles
                     'email': source.get('email', ''),
                     'org': source.get('Org', ''),
                     'changeDate': source.get('changeDate', ''),

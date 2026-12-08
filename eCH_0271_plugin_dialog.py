@@ -427,6 +427,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         data_str = item.data(Qt.UserRole)
         if data_str:
             data = json.loads(data_str)
+            uuid = data.get('uuid', '')
             # Name field should contain the contact person, not the organization
             self.resource_poc_name.setText(data.get('contact_person', '') or data.get('name', ''))
             self.resource_poc_email.setText(data.get('email', ''))
@@ -435,6 +436,28 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.resource_poc_multilingual = json.loads(data.get('multilingual', '{}'))
             self.resource_poc_multilingual_org = json.loads(data.get('multilingual_org', '{}'))
             self.resource_poc_contact_person = data.get('contact_person', '')
+            
+            # Fetch and store the complete XML from GeoNetwork (like for extents)
+            if uuid:
+                try:
+                    subtemplate_mgr = SubtemplateManager()
+                    xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
+                    
+                    if xml_text:
+                        # Store complete XML for later export
+                        self.resource_poc_subtemplate_uuid = uuid
+                        self.resource_poc_subtemplate_xml = xml_text
+                        print(f"[Resource POC] XML fetched successfully ({len(xml_text)} chars)")
+                        print(f"[Resource POC] UUID: {uuid}")
+                    else:
+                        print(f"[Resource POC] Warning: could not fetch XML for UUID {uuid}")
+                        self.resource_poc_subtemplate_uuid = None
+                        self.resource_poc_subtemplate_xml = None
+                except Exception as e:
+                    print(f"[Resource POC] Error fetching XML: {e}")
+                    self.resource_poc_subtemplate_uuid = None
+                    self.resource_poc_subtemplate_xml = None
+            
             self.resource_poc_results.clear()
             self.resource_poc_search.clear()
 
@@ -455,6 +478,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         data_str = item.data(Qt.UserRole)
         if data_str:
             data = json.loads(data_str)
+            uuid = data.get('uuid', '')
             # Name field should contain the contact person, not the organization
             self.resource_owner_name.setText(data.get('contact_person', '') or data.get('name', ''))
             self.resource_owner_email.setText(data.get('email', ''))
@@ -463,6 +487,28 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.resource_owner_multilingual = json.loads(data.get('multilingual', '{}'))
             self.resource_owner_multilingual_org = json.loads(data.get('multilingual_org', '{}'))
             self.resource_owner_contact_person = data.get('contact_person', '')
+            
+            # Fetch and store the complete XML from GeoNetwork (like for extents)
+            if uuid:
+                try:
+                    subtemplate_mgr = SubtemplateManager()
+                    xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
+                    
+                    if xml_text:
+                        # Store complete XML for later export
+                        self.resource_owner_subtemplate_uuid = uuid
+                        self.resource_owner_subtemplate_xml = xml_text
+                        print(f"[Resource Owner] XML fetched successfully ({len(xml_text)} chars)")
+                        print(f"[Resource Owner] UUID: {uuid}")
+                    else:
+                        print(f"[Resource Owner] Warning: could not fetch XML for UUID {uuid}")
+                        self.resource_owner_subtemplate_uuid = None
+                        self.resource_owner_subtemplate_xml = None
+                except Exception as e:
+                    print(f"[Resource Owner] Error fetching XML: {e}")
+                    self.resource_owner_subtemplate_uuid = None
+                    self.resource_owner_subtemplate_xml = None
+            
             self.resource_owner_results.clear()
             self.resource_owner_search.clear()
 
@@ -483,6 +529,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         data_str = item.data(Qt.UserRole)
         if data_str:
             data = json.loads(data_str)
+            uuid = data.get('uuid', '')
+            
             # Name field should contain the contact person, not the organization
             self.metadata_contact_name.setText(data.get('contact_person', '') or data.get('name', ''))
             self.metadata_contact_email.setText(data.get('email', ''))
@@ -491,6 +539,28 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.metadata_contact_multilingual = json.loads(data.get('multilingual', '{}'))
             self.metadata_contact_multilingual_org = json.loads(data.get('multilingual_org', '{}'))
             self.metadata_contact_contact_person = data.get('contact_person', '')
+            
+            # Fetch and store the complete XML from GeoNetwork (like for extents)
+            if uuid:
+                try:
+                    subtemplate_mgr = SubtemplateManager()
+                    xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
+                    
+                    if xml_text:
+                        # Store complete XML for later export
+                        self.metadata_contact_subtemplate_uuid = uuid
+                        self.metadata_contact_subtemplate_xml = xml_text
+                        print(f"[Metadata Contact] XML fetched successfully ({len(xml_text)} chars)")
+                        print(f"[Metadata Contact] UUID: {uuid}")
+                    else:
+                        print(f"[Metadata Contact] Warning: could not fetch XML for UUID {uuid}")
+                        self.metadata_contact_subtemplate_uuid = None
+                        self.metadata_contact_subtemplate_xml = None
+                except Exception as e:
+                    print(f"[Metadata Contact] Error fetching XML: {e}")
+                    self.metadata_contact_subtemplate_uuid = None
+                    self.metadata_contact_subtemplate_xml = None
+            
             self.metadata_contact_results.clear()
             self.metadata_contact_search.clear()
 
@@ -560,8 +630,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 multilingual_org, contact_person = self._extract_resourceTitleObject(source.get('resourceTitleObject', {}))
                 org_name = multilingual_org.get('de') or multilingual_org.get('fr') or list(multilingual_org.values())[0] if multilingual_org else 'Unknown'
                 
-                # Extract email
+                # Extract email and UUID
                 email = source.get('email', '') or ''
+                uuid = hit.get('_id', '')
                 
                 # Create display item
                 # Show: "Organization Name - Contact Person (email)" if person exists
@@ -572,8 +643,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     display_text += f" ({email})"
                 
                 item = QListWidgetItem(display_text)
-                # Store data in item (with multilingual organization names and contact person)
+                # Store data in item (with multilingual organization names, contact person, and UUID)
                 item.setData(Qt.UserRole, json.dumps({
+                    'uuid': uuid,  # Include UUID for fetching full XML
                     'name': org_name,
                     'contact_person': contact_person or '',  # Store contact person separately
                     'email': email,
@@ -648,10 +720,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         return multilingual_org, contact_person
 
     def _on_extent_search_clicked(self):
-        """Toggle extent search widget visibility."""
-        is_visible = self.extent_search_widget.isVisible()
-        self.extent_search_widget.setVisible(not is_visible)
-        self.extent_search_button.setText('🔍 Hide Search' if not is_visible else '🔍 Search Extent')
+        """Clear/reset the extent search widget for a fresh search."""
+        # Clear search input and results
+        self.extent_search_widget.search_input.setText('')
+        self.extent_search_widget.suggestions.clear()
+        self.extent_search_widget.details_label.setText('')
     
     def _on_extent_selected(self, uuid: str, metadata: dict):
         """Handle extent subtemplate selection from search results.
@@ -679,7 +752,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.extent_description.setText(metadata.get('title', ''))
                 
                 # Hide search widget after selection
-                self.extent_search_widget.setVisible(False)
+                self.extent_search_widget.setVisible(True)
                 self.extent_search_button.setText('🔍 Search Extent')
                 
                 print(f"[Extent Selection] XML fetched successfully ({len(xml_text)} chars)")
@@ -741,7 +814,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Extent search widget (hidden by default)
         self.extent_search_widget = ExtentSearchWidget()
         self.extent_search_widget.extent_selected.connect(self._on_extent_selected)
-        self.extent_search_widget.setVisible(False)
+        self.extent_search_widget.setVisible(True)
         extent_layout.addWidget(self.extent_search_widget)
         
         # Coordinates (form layout)
@@ -766,9 +839,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         coord_layout.addRow(self._t('north', 'North'), self.north)
         extent_layout.addLayout(coord_layout)
         
-        # Store subtemplate UUID for export
+        # Store subtemplate UUIDs and XML for export
         self.extent_subtemplate_uuid = None
         self.extent_subtemplate_xml = None
+        self.metadata_contact_subtemplate_uuid = None
+        self.metadata_contact_subtemplate_xml = None
+        self.resource_poc_subtemplate_uuid = None
+        self.resource_poc_subtemplate_xml = None
+        self.resource_owner_subtemplate_uuid = None
+        self.resource_owner_subtemplate_xml = None
         
         layout.addWidget(extent_group)
 
@@ -1030,6 +1109,34 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         item = table.item(row, column)
         return item.text().strip() if item else ''
 
+    def _copy_element(self, elem):
+        """Create a deep copy of an XML element."""
+        return ET.fromstring(ET.tostring(elem))
+
+    def _extract_ci_responsibility_from_subtemplate(self, subtemplate_xml):
+        """Extract CI_Responsibility element from subtemplate XML.
+        
+        Returns the CI_Responsibility element, or None if not found.
+        Handles both cases: when root is CI_Responsibility or when it's nested.
+        """
+        try:
+            subtemplate_root = ET.fromstring(subtemplate_xml.encode('utf-8'))
+            
+            # Check if root itself is CI_Responsibility (most common case)
+            if 'CI_Responsibility' in subtemplate_root.tag:
+                return subtemplate_root
+            
+            # Otherwise search for it
+            ci_resp_elem = subtemplate_root.find('.//{http://www.opengis.net/ont/gml}CI_Responsibility')
+            if ci_resp_elem is None:
+                # Try without namespace
+                ci_resp_elem = subtemplate_root.find('.//CI_Responsibility')
+            
+            return ci_resp_elem
+        except Exception as e:
+            print(f"[Extract CI_Responsibility] Error: {e}")
+            return None
+
     def _append_ci_responsibility(self, parent, tag_name, name, email, role, uuidref=None, multilingual_names=None):
         """Append CI_Responsibility element with optional multilingual name support.
         
@@ -1176,7 +1283,35 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             'codeList': 'http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#MD_ScopeCode',
             'codeListValue': 'dataset'})
 
-        if self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
+        # Add metadata contact - use full subtemplate XML if available
+        if self.metadata_contact_subtemplate_uuid and self.metadata_contact_subtemplate_xml:
+            # Use complete XML from GeoNetwork subtemplate
+            try:
+                ci_resp_elem = self._extract_ci_responsibility_from_subtemplate(self.metadata_contact_subtemplate_xml)
+                
+                if ci_resp_elem is not None:
+                    # Wrap in contact element and add to root
+                    contact_elem = ET.SubElement(root, self.q('mdb', 'contact'))
+                    contact_elem.append(self._copy_element(ci_resp_elem))
+                    print(f"[Metadata Contact Export] Using subtemplate XML (UUID: {self.metadata_contact_subtemplate_uuid})")
+                else:
+                    print(f"[Metadata Contact Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data")
+                    # Fallback to form-based construction
+                    if self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
+                        self._append_ci_responsibility(
+                            root, 'mdb:contact', self.metadata_contact_name.text().strip(),
+                            self.metadata_contact_email.text().strip(), 'pointOfContact',
+                            multilingual_names=self.metadata_contact_multilingual)
+            except Exception as e:
+                print(f"[Metadata Contact Export] Error: {e}")
+                # Fallback to form-based construction
+                if self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
+                    self._append_ci_responsibility(
+                        root, 'mdb:contact', self.metadata_contact_name.text().strip(),
+                        self.metadata_contact_email.text().strip(), 'pointOfContact',
+                        multilingual_names=self.metadata_contact_multilingual)
+        elif self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
+            # Fallback: construct from form fields if no subtemplate XML
             self._append_ci_responsibility(
                 root, 'mdb:contact', self.metadata_contact_name.text().strip(),
                 self.metadata_contact_email.text().strip(), 'pointOfContact',
@@ -1267,11 +1402,69 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         status_code.set('codeList', 'http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#MD_ProgressCode')
         status_code.set('codeListValue', self.status.currentData() or self.status.currentText())
 
-        self._append_ci_responsibility(
-            identification, 'mri:pointOfContact', self.resource_poc_name.text().strip(),
-            self.resource_poc_email.text().strip(), 'pointOfContact',
-            multilingual_names=self.resource_poc_multilingual)
-        if self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
+        # Add resource POC - use full subtemplate XML if available
+        if self.resource_poc_subtemplate_uuid and self.resource_poc_subtemplate_xml:
+            # Use complete XML from GeoNetwork subtemplate
+            try:
+                ci_resp_elem = self._extract_ci_responsibility_from_subtemplate(self.resource_poc_subtemplate_xml)
+                
+                if ci_resp_elem is not None:
+                    # Wrap in pointOfContact element and add to identification
+                    poc_elem = ET.SubElement(identification, self.q('mri', 'pointOfContact'))
+                    poc_elem.append(self._copy_element(ci_resp_elem))
+                    print(f"[Resource POC Export] Using subtemplate XML (UUID: {self.resource_poc_subtemplate_uuid})")
+                else:
+                    print(f"[Resource POC Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data")
+                    # Fallback to form-based construction
+                    if self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
+                        self._append_ci_responsibility(
+                            identification, 'mri:pointOfContact', self.resource_poc_name.text().strip(),
+                            self.resource_poc_email.text().strip(), 'pointOfContact',
+                            multilingual_names=self.resource_poc_multilingual)
+            except Exception as e:
+                print(f"[Resource POC Export] Error: {e}")
+                # Fallback to form-based construction
+                if self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
+                    self._append_ci_responsibility(
+                        identification, 'mri:pointOfContact', self.resource_poc_name.text().strip(),
+                        self.resource_poc_email.text().strip(), 'pointOfContact',
+                        multilingual_names=self.resource_poc_multilingual)
+        elif self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
+            # Fallback: construct from form fields if no subtemplate XML
+            self._append_ci_responsibility(
+                identification, 'mri:pointOfContact', self.resource_poc_name.text().strip(),
+                self.resource_poc_email.text().strip(), 'pointOfContact',
+                multilingual_names=self.resource_poc_multilingual)
+        
+        # Add data owner - use full subtemplate XML if available
+        if self.resource_owner_subtemplate_uuid and self.resource_owner_subtemplate_xml:
+            # Use complete XML from GeoNetwork subtemplate
+            try:
+                ci_resp_elem = self._extract_ci_responsibility_from_subtemplate(self.resource_owner_subtemplate_xml)
+                
+                if ci_resp_elem is not None:
+                    # Wrap in pointOfContact element and add to identification
+                    owner_elem = ET.SubElement(identification, self.q('mri', 'pointOfContact'))
+                    owner_elem.append(self._copy_element(ci_resp_elem))
+                    print(f"[Resource Owner Export] Using subtemplate XML (UUID: {self.resource_owner_subtemplate_uuid})")
+                else:
+                    print(f"[Resource Owner Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data")
+                    # Fallback to form-based construction
+                    if self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
+                        self._append_ci_responsibility(
+                            identification, 'mri:pointOfContact', self.resource_owner_name.text().strip(),
+                            self.resource_owner_email.text().strip(), 'owner',
+                            multilingual_names=self.resource_owner_multilingual)
+            except Exception as e:
+                print(f"[Resource Owner Export] Error: {e}")
+                # Fallback to form-based construction
+                if self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
+                    self._append_ci_responsibility(
+                        identification, 'mri:pointOfContact', self.resource_owner_name.text().strip(),
+                        self.resource_owner_email.text().strip(), 'owner',
+                        multilingual_names=self.resource_owner_multilingual)
+        elif self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
+            # Fallback: construct from form fields if no subtemplate XML
             self._append_ci_responsibility(
                 identification, 'mri:pointOfContact', self.resource_owner_name.text().strip(),
                 self.resource_owner_email.text().strip(), 'owner',
