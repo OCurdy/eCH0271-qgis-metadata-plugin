@@ -1720,7 +1720,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 plugin_dir,
                 'eCH-0271-1-0-0',
                 'standards.iso.org',
-                'iso',
                 '19115',
                 '-3',
                 'eCH-0271-1-0-0.xsd'),
@@ -1776,25 +1775,59 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         return False, 'Le XML n’est pas valide selon eCH-0271-1-0-0.xsd:\n{}'.format(errors)
 
     def export_metadata(self):
-        """Exporte le XML sans vérification XSD. Permet l'export même si le XML n'est pas valide."""
+        """Export metadata as eCH-0271 XML to file."""
         if not self.validate():
             return False
+        
         path, _ = QFileDialog.getSaveFileName(
             self, 'Exporter les métadonnées eCH-0271', '',
             'XML eCH-0271 (*.xml)')
         if not path:
             return False
+        
         if not path.lower().endswith('.xml'):
             path += '.xml'
+        
         try:
+            # Build XML
             xml_root = self.build_xml()
             xml_bytes = ET.tostring(xml_root, encoding='utf-8', xml_declaration=True)
+            
+            # Validate XSD before export (optional warning)
+            valid, validation_msg = self.validate_against_xsd(xml_bytes)
+            if not valid:
+                reply = QMessageBox.warning(
+                    self, 'Validation XSD échouée',
+                    f'{validation_msg}\n\nContinuer l\'export malgré tout?',
+                    QMessageBox.Yes | QMessageBox.No)
+                if reply != QMessageBox.Yes:
+                    return False
+            
+            # Write to file
             with open(path, 'wb') as xml_file:
                 xml_file.write(xml_bytes)
+            
+            # Verify file was written
+            if not os.path.isfile(path):
+                QMessageBox.critical(self, "Erreur d'export", 
+                    f"Le fichier n'a pas pu être créé:\n{path}")
+                return False
+            
+            file_size = os.path.getsize(path)
+            if file_size == 0:
+                QMessageBox.critical(self, "Erreur d'export", 
+                    f"Le fichier a été créé mais est vide:\n{path}")
+                return False
+            
             QMessageBox.information(
                 self, 'Export réussi',
-                'Métadonnées exportées vers:\n{}'.format(path))
+                f'Métadonnées exportées vers:\n{path}\n({file_size} bytes)')
             return True
+            
+        except IOError as exc:
+            QMessageBox.critical(self, "Erreur d'écriture", 
+                f"Impossible d'écrire le fichier:\n{str(exc)}")
+            return False
         except Exception as exc:
             QMessageBox.critical(self, "Erreur d'export", str(exc))
             return False
