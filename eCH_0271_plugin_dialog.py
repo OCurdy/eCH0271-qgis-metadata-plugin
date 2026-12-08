@@ -1121,6 +1121,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         # Clean up GML elements
         gml_ns = '{http://www.opengis.net/gml/3.2}'
+        counter = {}
         
         # Iterate through all elements to fix GML attributes
         for el in copy.iter():
@@ -1129,8 +1130,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # For GML elements that need an id
             if tag_local in ('MultiSurface', 'Polygon', 'LineString', 'Point', 'MultiPoint', 'MultiLineString'):
                 # Add gml:id if missing
-                if f'{gml_ns}id' not in el.attrib:
-                    el.set(f'{gml_ns}id', f'geo_{tag_local}_{id(el)}')
+                gml_id_key = f'{gml_ns}id'
+                if gml_id_key not in el.attrib:
+                    # Use a readable format like _ms1, _p1, etc
+                    prefix = {'MultiSurface': 'ms', 'Polygon': 'p', 'LineString': 'ls', 
+                              'Point': 'pt', 'MultiPoint': 'mpt', 'MultiLineString': 'mls'}
+                    type_prefix = prefix.get(tag_local, 'geo')
+                    counter[type_prefix] = counter.get(type_prefix, 0) + 1
+                    el.set(gml_id_key, f'_{type_prefix}{counter[type_prefix]}')
             
             # Remove invalid srsName from LinearRing (not allowed by schema)
             if tag_local == 'LinearRing':
