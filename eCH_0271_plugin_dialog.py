@@ -1363,7 +1363,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         metadata_standard = ET.SubElement(root, self.q('mdb', 'metadataStandard'))
         standard_citation = ET.SubElement(metadata_standard, self.q('cit', 'CI_Citation'))
         standard_title = ET.SubElement(standard_citation, self.q('cit', 'title'))
+        standard_title.set(self.q('xsi', 'type'), 'lan:PT_FreeText_PropertyType')
         ET.SubElement(standard_title, self.q('gco', 'CharacterString')).text = 'eCH-0271'
+        # Add PT_FreeText with at least German translation
+        free_text = ET.SubElement(standard_title, self.q('lan', 'PT_FreeText'))
+        text_group = ET.SubElement(free_text, self.q('lan', 'textGroup'))
+        localised = ET.SubElement(text_group, self.q('lan', 'LocalisedCharacterString'), {'locale': '#DE'})
+        localised.text = 'eCH-0271'
 
         for language in ('FR', 'IT', 'EN'):
             locale = ET.SubElement(root, self.q('mdb', 'otherLocale'))
