@@ -1210,12 +1210,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 
                 # Add multilingual free text
                 free_text = ET.SubElement(name_element, self.q('lan', 'PT_FreeText'))
-                lang_map = {'de': 'ger', 'fr': 'fre', 'it': 'ita', 'en': 'eng', 'rm': 'roh'}
+                # Map lowercase language codes to uppercase LANGUAGES format
+                lang_to_uppercase = {'de': 'DE', 'fr': 'FR', 'it': 'IT', 'en': 'EN', 'rm': 'RM'}
                 
-                for lang, iso_code in lang_map.items():
+                for lang, uppercase_lang in lang_to_uppercase.items():
                     if lang in multilingual_names and multilingual_names[lang]:
                         locale_string = ET.SubElement(free_text, self.q('lan', 'LocalisedCharacterString'))
-                        locale_string.set('locale', f'#{iso_code}')
+                        locale_string.set('locale', f'#{uppercase_lang}')
                         locale_string.text = multilingual_names[lang]
             else:
                 # Simple text without multilingual
