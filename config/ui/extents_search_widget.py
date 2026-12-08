@@ -19,7 +19,7 @@ class ExtentsSearchWidget(QWidget):
     
     Features:
     - Query GeoNetwork API for extent subtemplates via SubtemplatesService
-    - Live search suggestions
+    - Display extent details (title, coordinates, organization)
     - Multilingual support
     - Offline error handling
     - UUID-based retrieval for full XML
@@ -76,19 +76,20 @@ class ExtentsSearchWidget(QWidget):
         search_layout.addWidget(self.search_button)
         layout.addLayout(search_layout)
         
-        # Suggestions list
-        suggestions_label = QLabel('Suggestions:')
+        # Suggestions list - display extent titles with details
+        suggestions_label = QLabel('Available Extents:')
         layout.addWidget(suggestions_label)
         
         self.suggestions = QListWidget()
-        self.suggestions.setMaximumHeight(200)
+        self.suggestions.setMaximumHeight(300)
         self.suggestions.itemClicked.connect(self._on_extent_clicked)
         layout.addWidget(self.suggestions)
         
-        # Info label
-        self.info = QLabel('')
-        self.info.setStyleSheet('color: gray; font-size: 11px;')
-        layout.addWidget(self.info)
+        # Details display area
+        self.details_label = QLabel('')
+        self.details_label.setStyleSheet('color: gray; font-size: 10px;')
+        self.details_label.setWordWrap(True)
+        layout.addWidget(self.details_label)
     
     def _on_search_changed(self, text: str):
         """Handle search input changes - only show button when text exists."""
@@ -108,6 +109,7 @@ class ExtentsSearchWidget(QWidget):
             search_term: Search query
         """
         self.suggestions.clear()
+        self.details_label.setText('')
         language = self.lang_selector.currentText()
         
         # Search using service (type='extent' for EX_Extent)
@@ -118,27 +120,46 @@ class ExtentsSearchWidget(QWidget):
         )
         
         if not results:
-            self.info.setText("No results found")
+            self.details_label.setText("No results found")
             return
         
-        self.info.setText(f"Found {len(results)} results")
-        
-        # Populate suggestions list
+        # Populate suggestions list with titles only
         for result in results:
-            # Display: "Title\nUUID..."
-            display_text = f"{result['title']}\n{result['uuid'][:8]}..."
+            # Display: Extent title (the main identifier)
+            display_text = result['title']
             item = QListWidgetItem(display_text)
             
             # Store complete result data
             item.setData(Qt.UserRole, result)
             
             self.suggestions.addItem(item)
+        
+        # Show summary
+        self.details_label.setText(f"Found {len(results)} extent(s). Click to view details.")
     
     def _on_extent_clicked(self, item: QListWidgetItem):
-        """Handle extent selection."""
+        """Handle extent selection and display details."""
         metadata = item.data(Qt.UserRole)
+        
+        # Build details text with all available information
+        details_parts = [
+            f"<b>Extent:</b> {metadata['title']}",
+        ]
+        
+        # Add organization if available
+        if metadata.get('org'):
+            details_parts.append(f"<b>Organization:</b> {metadata['org']}")
+        
+        # Add email if available
+        if metadata.get('email'):
+            details_parts.append(f"<b>Contact:</b> {metadata['email']}")
+        
+        # Add change date if available
+        if metadata.get('changeDate'):
+            details_parts.append(f"<b>Modified:</b> {metadata['changeDate']}")
+        
+        # Display details
+        self.details_label.setText('<br>'.join(details_parts))
         
         # Emit signal with extent metadata
         self.extent_selected.emit(metadata['uuid'], metadata)
-        
-        self.info.setText(f"Selected: {metadata['title']}")
