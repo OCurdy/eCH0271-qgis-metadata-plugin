@@ -1141,9 +1141,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             
             # Remove invalid srsName from LinearRing (not allowed by schema)
             if tag_local == 'LinearRing':
-                srsName_key = f'{gml_ns}srsName'
-                if srsName_key in el.attrib:
-                    del el.attrib[srsName_key]
+                # Try multiple possible srsName key formats
+                srsName_keys = [
+                    f'{gml_ns}srsName',  # Namespaced
+                    'srsName',  # Unnamespaced
+                ]
+                for srsName_key in srsName_keys:
+                    if srsName_key in el.attrib:
+                        del el.attrib[srsName_key]
         
         return copy
 
@@ -1741,6 +1746,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if function:
                 function_element = ET.SubElement(ci_online, self.q('cit', 'function'))
                 function_code = ET.SubElement(function_element, self.q('cit', 'CI_OnLineFunctionCode'))
+                function_code.set('codeList', 'http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#CI_OnLineFunctionCode')
                 function_code.set('codeListValue', function)
 
         ET.indent(root, space='  ')
