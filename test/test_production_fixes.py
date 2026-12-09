@@ -20,7 +20,6 @@ from unittest.mock import Mock, MagicMock, patch
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from config.thesaurus_manager import ThesaurusManager
-from config.thesaurus_search_widget import ThesaurusSearchWidget
 
 
 class TestProductionFixes(unittest.TestCase):
@@ -114,42 +113,43 @@ class TestProductionFixes(unittest.TestCase):
         self.assertIsNotNone(ident_index)
         self.assertLess(ref_sys_index, ident_index)
 
-    def test_5_thesaurus_search_widget_cache_structure(self):
-        """Test that ThesaurusSearchWidget._populate_cache() uses correct structure.
+    def test_5_thesaurus_manager_metadata(self):
+        """Test that ThesaurusManager provides correct static metadata.
         
-        Fix for: Search widget cache not initializing - returns "No matches found"
+        Verifies thesaurus metadata is available without RDF file parsing.
         """
-        # Create mock ThesaurusManager
-        mock_manager = Mock(spec=ThesaurusManager)
+        # Create ThesaurusManager instance
+        manager = ThesaurusManager()
         
-        # Mock thesaurus list and concepts
-        mock_manager.get_thesauri_list.return_value = ['test_thesaurus']
+        # Test 1: get_thesauri_list() returns all keys
+        thesauri_list = manager.get_thesauri_list()
+        self.assertIsInstance(thesauri_list, list)
+        self.assertIn('local.theme.geocat.ch', thesauri_list)
+        self.assertIn('external.theme.gemet', thesauri_list)
         
-        # Concepts must have 'id' and 'prefLabel' keys
-        mock_concepts = [
-            {
-                'id': 'concept_123',
-                'prefLabel': {
-                    'DE': 'Begriff',
-                    'FR': 'Concept',
-                    'EN': 'Concept'
-                }
-            }
-        ]
-        mock_manager.get_concepts_by_thesaurus.return_value = mock_concepts
+        # Test 2: get_thesaurus() returns correct metadata
+        geocat_meta = manager.get_thesaurus('local.theme.geocat.ch')
+        self.assertIn('title', geocat_meta)
+        self.assertIn('url', geocat_meta)
+        self.assertIn('type', geocat_meta)
+        self.assertIn('identifier', geocat_meta)
         
-        # Verify concept structure
-        for concept in mock_concepts:
-            self.assertIn('id', concept)
-            self.assertIn('prefLabel', concept)
-            self.assertIsInstance(concept['id'], str)
-            self.assertIsInstance(concept['prefLabel'], dict)
-            
-            # Verify prefLabel has language codes
-            for lang_code, label_text in concept['prefLabel'].items():
-                self.assertIsInstance(lang_code, str)
-                self.assertIsInstance(label_text, str)
-                self.assertTrue(len(label_text) > 0)
+        self.assertEqual(geocat_meta['title'], 'geocat.ch')
+        self.assertIn('geocat', geocat_meta['url'])
+        
+        # Test 3: Helper methods work
+        title = manager.get_thesaurus_title('external.theme.gemet')
+        self.assertEqual(title, 'GEMET - Themes')
+        
+        url = manager.get_thesaurus_url('local.theme.geocat.ch')
+        self.assertIsInstance(url, str)
+        self.assertTrue(len(url) > 0)
+        
+        # Test 4: Fallback for unknown thesaurus
+        unknown_meta = manager.get_thesaurus('unknown.key')
+        self.assertEqual(unknown_meta['type'], 'unknown')
+        self.assertEqual(unknown_meta['title'], 'unknown.key')
+
 
     def test_6_basic_geodata_level_combobox_userdata(self):
         """Test that basic_geodata_level combobox stores codes in userData.
