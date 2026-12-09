@@ -44,6 +44,7 @@ class KeywordsService:
     def __init__(self):
         """Initialize the keywords service."""
         self.geonetwork_url = "https://www.geocat.ch/geonetwork/srv/api/registries/vocabularies/search"
+        self.cache = {}  # Simple dict cache for search results
     
     def search_keywords(self, search_term: str, language: str = 'fra', 
                        thesaurus_key: str = 'external.none.allThesaurus',
@@ -52,6 +53,7 @@ class KeywordsService:
         Search GeoNetwork API for keywords with multilingual labels.
         
         Uses the pLang parameter to fetch all language variants in a single request.
+        Results are cached locally to avoid duplicate API calls.
         
         Args:
             search_term: Search query
@@ -74,6 +76,14 @@ class KeywordsService:
         if not requests:
             print("[Keywords Service] requests library not available - offline mode")
             return []
+        
+        # Create cache key: "thesaurus:search_term:language"
+        cache_key = f"{thesaurus_key}:{search_term}:{language}"
+        
+        # Check cache first
+        if cache_key in self.cache:
+            print(f"[Keywords Service] Cache hit: {cache_key}")
+            return self.cache[cache_key]
         
         try:
             # Build pLang parameter with all available languages
@@ -128,6 +138,8 @@ class KeywordsService:
                 }
                 formatted.append(formatted_item)
             
+            # Store in cache before returning
+            self.cache[cache_key] = formatted
             return formatted
         
         except Exception as e:

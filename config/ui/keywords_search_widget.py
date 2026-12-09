@@ -8,7 +8,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QListWidget, QListWidgetItem,
     QLabel, QComboBox
 )
-from qgis.PyQt.QtCore import Qt, pyqtSignal
+from qgis.PyQt.QtCore import Qt, pyqtSignal, QTimer
 
 from ..api.keywords_service import KeywordsService
 
@@ -37,6 +37,13 @@ class KeywordsSearchWidget(QWidget):
         """
         super().__init__(parent)
         self.service = KeywordsService()
+        
+        # Debounce timer to avoid excessive API calls
+        self.search_timer = QTimer()
+        self.search_timer.setSingleShot(True)
+        self.search_timer.timeout.connect(self._do_search)
+        self.search_timer.setInterval(500)  # 500ms delay after user stops typing
+        
         self._init_ui()
     
     def _init_ui(self):
@@ -73,7 +80,7 @@ class KeywordsSearchWidget(QWidget):
         
         self.search_input = QLineEdit()
         self.search_input.setPlaceholderText('Type to search keywords...')
-        self.search_input.textChanged.connect(self._on_search_changed)
+        self.search_input.textChanged.connect(self._on_text_changed)
         
         search_layout.addWidget(search_label)
         search_layout.addWidget(QLabel('Lang:'))
@@ -95,9 +102,25 @@ class KeywordsSearchWidget(QWidget):
         self.info.setStyleSheet('color: gray; font-size: 11px;')
         layout.addWidget(self.info)
     
-    def _on_search_changed(self, text: str):
-        """Handle search input changes."""
+    def _on_text_changed(self, text: str):
+        """
+        Handle search input changes with debouncing.
+        
+        Resets the debounce timer on each keystroke, so the actual search
+        only happens 500ms after the user stops typing.
+        """
+        # Clear previous timer
+        self.search_timer.stop()
+        
+        # Clear suggestions immediately
         self.suggestions.clear()
+        
+        # Restart timer for debounced search
+        self.search_timer.start()
+    
+    def _do_search(self):
+        """Perform the actual search after debounce delay."""
+        text = self.search_input.text()
         
         if len(text) < 2:
             self.info.setText(f"Type at least 2 characters ({len(text)}/2)")

@@ -719,13 +719,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         return multilingual_org, contact_person
 
-    def _on_extent_search_clicked(self):
-        """Clear/reset the extent search widget for a fresh search."""
-        # Clear search input and results
-        self.extent_search_widget.search_input.setText('')
-        self.extent_search_widget.suggestions.clear()
-        self.extent_search_widget.details_label.setText('')
-    
     def _on_extent_selected(self, uuid: str, metadata: dict):
         """Handle extent subtemplate selection from search results.
         
@@ -753,7 +746,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 
                 # Hide search widget after selection
                 self.extent_search_widget.setVisible(True)
-                self.extent_search_button.setText('🔍 Search Extent')
                 
                 print(f"[Extent Selection] XML fetched successfully ({len(xml_text)} chars)")
                 QMessageBox.information(self, 'Success', 
@@ -799,19 +791,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         extent_group = QGroupBox(self._t('extent', 'Extent'))
         extent_layout = QVBoxLayout(extent_group)
         
-        # Description with search button
+        # Description label
         desc_layout = QHBoxLayout()
         desc_label = QLabel(self._t('extentDescription', 'Description'))
         self.extent_description = QLineEdit()
-        self.extent_search_button = QPushButton('🔍 Search Extent')
-        self.extent_search_button.setMaximumWidth(130)
-        self.extent_search_button.clicked.connect(self._on_extent_search_clicked)
         desc_layout.addWidget(desc_label)
         desc_layout.addWidget(self.extent_description, 1)
-        desc_layout.addWidget(self.extent_search_button)
         extent_layout.addLayout(desc_layout)
         
-        # Extent search widget (hidden by default)
+        # Extent search widget (always visible for search)
         self.extent_search_widget = ExtentSearchWidget()
         self.extent_search_widget.extent_selected.connect(self._on_extent_selected)
         self.extent_search_widget.setVisible(True)
@@ -1287,8 +1275,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         identifier = ET.SubElement(root, self.q('mdb', 'metadataIdentifier'))
         md_identifier = ET.SubElement(identifier, self.q('mcc', 'MD_Identifier'))
-        authority = ET.SubElement(md_identifier, self.q('mcc', 'authority'))
-        ET.SubElement(authority, self.q('gco', 'CharacterString')).text = 'urn:uuid'
         code = ET.SubElement(md_identifier, self.q('mcc', 'code'))
         ET.SubElement(code, self.q('gco', 'CharacterString')).text = str(uuid.uuid4())
 
@@ -1664,8 +1650,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             associated = ET.SubElement(identification, self.q('mri', 'associatedResource'))
             md_associated = ET.SubElement(associated, self.q('mri', 'MD_AssociatedResource'))
             if any(title_values):
+                # Wrap name in CI_Citation with title element (required by eCH-0271)
+                name_element = ET.SubElement(md_associated, self.q('mri', 'name'))
+                ci_citation = ET.SubElement(name_element, self.q('cit', 'CI_Citation'))
                 fields = {language: QLineEdit(title_values[index]) for index, language in enumerate(LANGUAGES)}
-                self._free_text(md_associated, 'mri', 'name', fields)
+                self._free_text(ci_citation, 'cit', 'title', fields)
             association = ET.SubElement(md_associated, self.q('mri', 'associationType'))
             association_code = ET.SubElement(association, self.q('mri', 'DS_AssociationTypeCode'))
             association_code.set('codeList', 'http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#DS_AssociationTypeCode')
