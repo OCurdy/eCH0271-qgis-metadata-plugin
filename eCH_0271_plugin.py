@@ -250,14 +250,22 @@ class eCH0271:
         Args:
             pos: Position where context menu was requested
         """
-        # Get the layer at the clicked position
-        item = self.iface.layerTreeView().itemAt(pos)
+        layer_tree = self.iface.layerTreeView()
+        
+        # Get the item at the clicked position using indexAt
+        index = layer_tree.indexAt(pos)
+        if not index.isValid():
+            return
+        
+        # Get the layer tree item from the model
+        model = layer_tree.model()
+        item = model.itemFromIndex(index)
         
         if not item:
             return
         
         # Get the layer from the tree item
-        layer = self.iface.layerTreeView().layerForTreeItem(item)
+        layer = item.layer()
         
         if not layer:
             return
@@ -271,7 +279,7 @@ class eCH0271:
         menu.addAction(action)
         
         # Show menu at cursor position
-        menu.exec_(self.iface.layerTreeView().mapToGlobal(pos))
+        menu.exec_(layer_tree.mapToGlobal(pos))
     
     def edit_layer_metadata(self, layer):
         """Edit eCH-0271 metadata for a specific layer.
