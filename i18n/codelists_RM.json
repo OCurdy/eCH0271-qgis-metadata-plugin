@@ -52,17 +52,6 @@
     "utilitiesCommunication_Utilities": "Q2 Wasser- und Abfallsysteme",
     "utilitiesCommunication_Communication": "Q3 Kommunikation"
   },
-  "associationTypes": {
-    "": "Negina",
-    "crossReference": "Referenzas cruscadas",
-    "largerWorkCitation": "Lavur pli granda",
-    "partOfSeamlessDatabase": "Part da ina banca da datas transparenta",
-    "source": "Funtauna",
-    "stereoMate": "Pair stereo",
-    "isComposedOf": "Cumpunà da",
-    "collectiveTitle": "Titel collectiv",
-    "series": "Seria"
-  },
   "legalTerms": {
     "": "Negina licenza",
     "ASK": "Opendata ASK: Libra da duvrair. Duvrair commerzial mo cun autorisaziun dal furnider da datas.",
@@ -179,5 +168,40 @@
     "planned": "Planifscha",
     "required": "Requisì",
     "underDevelopment": "En svilup"
+  },
+  "messages": {
+    "requiredFieldTitle": "Champ necessari",
+    "pleaseEnterTitle": "Per plaschair endatescha almain ina titla.",
+    "pleaseEnterAbstract": "Per plaschair endatescha almain ina descripziun.",
+    "pleaseEnterContact": "Per plaschair endatescha la contact principala da la risorsa.",
+    "exportSuccessTitle": "Export reussì",
+    "exportedToFile": "Metadatas exportadas envers:\n{path}\n({size} bytes)",
+    "xsdValidationFailed": "Validaziun XSD betg reussida",
+    "continueExportAnyway": "{msg}\n\nContinuar l'export?",
+    "exportErrorTitle": "Errur d'export",
+    "fileNotCreated": "La datoteca n'ha betg vegnì creada:\n{path}",
+    "fileIsEmpty": "La datoteca è vegnida creada, ma è vida:\n{path}",
+    "writeErrorTitle": "Errur d'escritura",
+    "unableWriteFile": "Impussibel d'escritir la datoteca:\n{exc}",
+    "noLayerAvailable": "Nagin layer disponibel",
+    "successTitle": "Reussida",
+    "metadataLoadedFromLayer": "Metadatas chargadas dal layer",
+    "noEch0271Metadata": "Nagin metadaa eCH-0271 chatschà. Metadatas QGIS natifs han vegnì chargads.",
+    "errorTitle": "Errur",
+    "loadErrorTitle": "Errur da chargament",
+    "loadErrorMsg": "Errur durant il chargament dals metadatas: {exc}",
+    "loadedFromXml": "Metadatas chargadas da XML",
+    "parseErrorTitle": "Errur da parsing",
+    "parseErrorMsg": "Errur da parsing XML: {exc}",
+    "validationErrorTitle": "Errur da validaziun",
+    "metadataSavedToLayer": "Metadatas memorisadas en il layer",
+    "saveErrorTitle": "Errur da memorisaziun",
+    "saveErrorMsg": "Errur durant la memorisaziun dals metadatas: {exc}",
+    "extentSelectedTitle": "Extent tschernì",
+    "extentSelectedMsg": "Extent tschernì: {title}\n\nUUID: {uuid}\n\nL'XML cumplà dall'extent vegn t'enscunfunà en l'export.",
+    "extentFetchFailedTitle": "Errur",
+    "extentFetchFailedMsg": "Errur durant la recuperaziun dall'XML extent da GeoNetwork.\nUUID: {uuid}",
+    "extentSelectionErrorTitle": "Errur",
+    "extentSelectionErrorMsg": "Errur durant la tscherna dall'extent: {exc}"
   }
 }

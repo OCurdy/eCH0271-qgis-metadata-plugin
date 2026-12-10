@@ -52,17 +52,6 @@
     "utilitiesCommunication_Utilities": "Q2 Water and Waste Systems",
     "utilitiesCommunication_Communication": "Q3 Communication"
   },
-  "associationTypes": {
-    "": "None",
-    "crossReference": "Cross reference",
-    "largerWorkCitation": "Larger work",
-    "partOfSeamlessDatabase": "Part of seamless database",
-    "source": "Source",
-    "stereoMate": "Stereo mate",
-    "isComposedOf": "Is composed of",
-    "collectiveTitle": "Collective title",
-    "series": "Series"
-  },
   "legalTerms": {
     "": "No license",
     "ASK": "OpendataASK: Open use. Use for commercial purposes requires permission of the data owner.",
@@ -179,5 +168,40 @@
     "planned": "Planned",
     "required": "Required",
     "underDevelopment": "Under Development"
+  },
+  "messages": {
+    "requiredFieldTitle": "Required field",
+    "pleaseEnterTitle": "Please enter at least one title.",
+    "pleaseEnterAbstract": "Please enter at least one abstract.",
+    "pleaseEnterContact": "Please enter the resource point of contact.",
+    "exportSuccessTitle": "Export successful",
+    "exportedToFile": "Metadata exported to:\n{path}\n({size} bytes)",
+    "xsdValidationFailed": "XSD validation failed",
+    "continueExportAnyway": "{msg}\n\nContinue export anyway?",
+    "exportErrorTitle": "Export error",
+    "fileNotCreated": "The file could not be created:\n{path}",
+    "fileIsEmpty": "The file was created but is empty:\n{path}",
+    "writeErrorTitle": "Write error",
+    "unableWriteFile": "Unable to write the file:\n{exc}",
+    "noLayerAvailable": "No layer available",
+    "successTitle": "Success",
+    "metadataLoadedFromLayer": "Metadata loaded from layer",
+    "noEch0271Metadata": "No eCH-0271 metadata found. QGIS native metadata has been loaded.",
+    "errorTitle": "Error",
+    "loadErrorTitle": "Load error",
+    "loadErrorMsg": "Error loading metadata: {exc}",
+    "loadedFromXml": "Metadata loaded from XML",
+    "parseErrorTitle": "Parse error",
+    "parseErrorMsg": "Error parsing XML: {exc}",
+    "validationErrorTitle": "Validation error",
+    "metadataSavedToLayer": "Metadata saved to layer",
+    "saveErrorTitle": "Save error",
+    "saveErrorMsg": "Error saving metadata: {exc}",
+    "extentSelectedTitle": "Extent selected",
+    "extentSelectedMsg": "Extent selected: {title}\n\nUUID: {uuid}\n\nThe complete extent XML will be inserted into the export.",
+    "extentFetchFailedTitle": "Error",
+    "extentFetchFailedMsg": "Failed to fetch extent XML from GeoNetwork.\nUUID: {uuid}",
+    "extentSelectionErrorTitle": "Error",
+    "extentSelectionErrorMsg": "Error selecting extent: {exc}"
   }
 }

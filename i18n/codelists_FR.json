@@ -52,17 +52,6 @@
     "utilitiesCommunication_Utilities": "Q2 Systèmes d'eau et de déchets",
     "utilitiesCommunication_Communication": "Q3 Communication"
   },
-  "associationTypes": {
-    "": "Aucun",
-    "crossReference": "Références croisées",
-    "largerWorkCitation": "Travail plus vaste",
-    "partOfSeamlessDatabase": "Partie d'une base de données transparente",
-    "source": "Source",
-    "stereoMate": "Paire stéréo",
-    "isComposedOf": "Composé de",
-    "collectiveTitle": "Titre collectif",
-    "series": "Série"
-  },
   "legalTerms": {
     "": "Pas de licence",
     "ASK": "Opendata ASK: Utilisation libre. Utilisation commerciale uniquement avec l'autorisation du fournisseur des données.",
@@ -179,5 +168,40 @@
     "planned": "Planifié",
     "required": "Requis",
     "underDevelopment": "En développement"
+  },
+  "messages": {
+    "requiredFieldTitle": "Champ requis",
+    "pleaseEnterTitle": "Veuillez renseigner au moins un titre.",
+    "pleaseEnterAbstract": "Veuillez renseigner au moins un résumé.",
+    "pleaseEnterContact": "Veuillez renseigner le point of contact de la ressource.",
+    "exportSuccessTitle": "Export réussi",
+    "exportedToFile": "Métadonnées exportées vers:\n{path}\n({size} bytes)",
+    "xsdValidationFailed": "Validation XSD échouée",
+    "continueExportAnyway": "{msg}\n\nContinuer l'export malgré tout?",
+    "exportErrorTitle": "Erreur d'export",
+    "fileNotCreated": "Le fichier n'a pas pu être créé:\n{path}",
+    "fileIsEmpty": "Le fichier a été créé mais est vide:\n{path}",
+    "writeErrorTitle": "Erreur d'écriture",
+    "unableWriteFile": "Impossible d'écrire le fichier:\n{exc}",
+    "noLayerAvailable": "Aucune couche disponible",
+    "successTitle": "Succès",
+    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche",
+    "noEch0271Metadata": "Aucune métadonnée eCH-0271 trouvée. Les métadonnées QGIS natives ont été chargées.",
+    "errorTitle": "Erreur",
+    "loadErrorTitle": "Erreur de chargement",
+    "loadErrorMsg": "Erreur lors du chargement des métadonnées: {exc}",
+    "loadedFromXml": "Métadonnées chargées du XML",
+    "parseErrorTitle": "Erreur de parsing",
+    "parseErrorMsg": "Erreur parsing XML: {exc}",
+    "validationErrorTitle": "Erreur de validation",
+    "metadataSavedToLayer": "Métadonnées sauvegardées dans la couche",
+    "saveErrorTitle": "Erreur de sauvegarde",
+    "saveErrorMsg": "Erreur lors de la sauvegarde des métadonnées: {exc}",
+    "extentSelectedTitle": "Extent sélectionné",
+    "extentSelectedMsg": "Extent sélectionné: {title}\n\nUUID: {uuid}\n\nL'XML complet de l'extent sera inséré dans l'export.",
+    "extentFetchFailedTitle": "Erreur",
+    "extentFetchFailedMsg": "Échec de la récupération de l'XML extent depuis GeoNetwork.\nUUID: {uuid}",
+    "extentSelectionErrorTitle": "Erreur",
+    "extentSelectionErrorMsg": "Erreur lors de la sélection de l'extent: {exc}"
   }
 }

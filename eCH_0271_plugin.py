@@ -21,10 +21,10 @@
  *                                                                         *
  ***************************************************************************/
 """
-from qgis.PyQt.QtCore import QLocale, QTranslator, QCoreApplication, Qt
+from qgis.PyQt.QtCore import QLocale, QTranslator, QCoreApplication
 from qgis.core import QgsSettings
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction, QMenu
+from qgis.PyQt.QtWidgets import QAction
 
 # Import the code for the dialog
 from .eCH_0271_plugin_dialog import eCH0271Dialog
@@ -198,11 +198,28 @@ class eCH0271:
             callback=self.run,
             parent=self.iface.mainWindow())
 
-        # Add context menu for layer right-click
-        layer_tree = self.iface.layerTreeView()
-        layer_tree.setContextMenuPolicy(Qt.CustomContextMenu)
-        layer_tree.customContextMenuRequested.connect(
-            self.show_layer_context_menu)
+        # Create action for layer right-click context menu
+        self.layer_metadata_action = QAction(
+            QIcon(icon_path),
+            self.tr(u'eCH-0271 Metadata'),
+            self.iface.mainWindow()
+        )
+        self.layer_metadata_action.setObjectName('eCH0271LayerMetadata')
+        self.layer_metadata_action.triggered.connect(self.on_layer_metadata_action)
+        
+        # Add action to context menu for all layer types
+        try:
+            from qgis.core import QgsMapLayerType
+            for layer_type in [QgsMapLayerType.VectorLayer, QgsMapLayerType.RasterLayer]:
+                self.iface.addCustomActionForLayerType(
+                    self.layer_metadata_action,
+                    "",  # Menu name (empty for root)
+                    layer_type,
+                    True  # Add to context menu
+                )
+        except (ImportError, AttributeError):
+            # Fallback for older QGIS versions
+            pass
 
         # will be set False in run()
         self.first_start = True
@@ -210,6 +227,15 @@ class eCH0271:
 
     def unload(self):
         """Removes the plugin menu item and icon from QGIS GUI."""
+        # Remove custom layer actions
+        try:
+            from qgis.core import QgsMapLayerType
+            for layer_type in [QgsMapLayerType.VectorLayer, QgsMapLayerType.RasterLayer]:
+                self.iface.removeCustomActionForLayerType(self.layer_metadata_action)
+        except (ImportError, AttributeError):
+            pass
+        
+        # Remove standard actions
         for action in self.actions:
             self.iface.removePluginMenu(
                 self.tr(u'&eCH-0271 Metadata'),
@@ -244,42 +270,13 @@ class eCH0271:
         if result:
             self.dlg.export_metadata()
     
-    def show_layer_context_menu(self, pos):
-        """Show context menu for layer right-click.
+    def on_layer_metadata_action(self):
+        """Handle eCH-0271 Metadata action from layer context menu."""
+        # Get the active layer
+        layer = self.iface.activeLayer()
         
-        Args:
-            pos: Position where context menu was requested
-        """
-        layer_tree = self.iface.layerTreeView()
-        
-        # Get the item at the clicked position using indexAt
-        index = layer_tree.indexAt(pos)
-        if not index.isValid():
-            return
-        
-        # Get the layer tree item from the model
-        model = layer_tree.model()
-        item = model.itemFromIndex(index)
-        
-        if not item:
-            return
-        
-        # Get the layer from the tree item
-        layer = item.layer()
-        
-        if not layer:
-            return
-        
-        # Create context menu
-        menu = QMenu()
-        
-        # Add the eCH-0271 Metadata action
-        action = QAction(self.tr(u'eCH-0271 Metadata'), menu)
-        action.triggered.connect(lambda: self.edit_layer_metadata(layer))
-        menu.addAction(action)
-        
-        # Show menu at cursor position
-        menu.exec_(layer_tree.mapToGlobal(pos))
+        if layer:
+            self.edit_layer_metadata(layer)
     
     def edit_layer_metadata(self, layer):
         """Edit eCH-0271 metadata for a specific layer.

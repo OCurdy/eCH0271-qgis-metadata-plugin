@@ -744,18 +744,21 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.extent_search_widget.setVisible(True)
                 
                 print(f"[Extent Selection] XML fetched successfully ({len(xml_text)} chars)")
-                QMessageBox.information(self, 'Success', 
-                    f'Extent selected: {metadata.get("title", "")}\n\n'
-                    f'UUID: {uuid}\n\n'
-                    f'The complete extent XML will be inserted into the export.')
+                msg_title = self.translation_manager.get_message('extentSelectedTitle')
+                msg_text = self.translation_manager.get_message('extentSelectedMsg', 
+                                                                  title=metadata.get("title", ""),
+                                                                  uuid=uuid)
+                QMessageBox.information(self, msg_title, msg_text)
             else:
-                QMessageBox.warning(self, 'Error', 
-                    f'Failed to fetch extent XML from GeoNetwork.\n'
-                    f'UUID: {uuid}')
+                msg_title = self.translation_manager.get_message('extentFetchFailedTitle')
+                msg_text = self.translation_manager.get_message('extentFetchFailedMsg', uuid=uuid)
+                QMessageBox.warning(self, msg_title, msg_text)
         
         except Exception as e:
             print(f"[Extent Selection] Error: {e}")
-            QMessageBox.critical(self, 'Error', f'Error selecting extent: {str(e)}')
+            msg_title = self.translation_manager.get_message('extentSelectionErrorTitle')
+            msg_text = self.translation_manager.get_message('extentSelectionErrorMsg', exc=str(e))
+            QMessageBox.critical(self, msg_title, msg_text)
 
     def _build_status_tab(self):
         scroll, page = self._scroll_tab()
@@ -1304,13 +1307,19 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
     def validate(self):
         if not any(field.text().strip() for field in self.title_fields.values()):
-            QMessageBox.warning(self, 'Champ requis', 'Veuillez renseigner au moins un titre.')
+            msg_title = self.translation_manager.get_message('requiredFieldTitle')
+            msg_text = self.translation_manager.get_message('pleaseEnterTitle')
+            QMessageBox.warning(self, msg_title, msg_text)
             return False
         if not any(field.toPlainText().strip() for field in self.abstract_fields.values()):
-            QMessageBox.warning(self, 'Champ requis', 'Veuillez renseigner au moins un résumé.')
+            msg_title = self.translation_manager.get_message('requiredFieldTitle')
+            msg_text = self.translation_manager.get_message('pleaseEnterAbstract')
+            QMessageBox.warning(self, msg_title, msg_text)
             return False
         if not self.resource_poc_name.text().strip():
-            QMessageBox.warning(self, 'Champ requis', 'Veuillez renseigner le point of contact de la ressource.')
+            msg_title = self.translation_manager.get_message('requiredFieldTitle')
+            msg_text = self.translation_manager.get_message('pleaseEnterContact')
+            QMessageBox.warning(self, msg_title, msg_text)
             return False
         return True
 
@@ -1876,9 +1885,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Validate XSD before export (optional warning)
             valid, validation_msg = self.validate_against_xsd(xml_bytes)
             if not valid:
+                msg_title = self.translation_manager.get_message('xsdValidationFailed')
+                msg_text = self.translation_manager.get_message('continueExportAnyway', msg=validation_msg)
                 reply = QMessageBox.warning(
-                    self, 'Validation XSD échouée',
-                    f'{validation_msg}\n\nContinuer l\'export malgré tout?',
+                    self, msg_title, msg_text,
                     QMessageBox.Yes | QMessageBox.No)
                 if reply != QMessageBox.Yes:
                     return False
@@ -1889,27 +1899,31 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             
             # Verify file was written
             if not os.path.isfile(path):
-                QMessageBox.critical(self, "Erreur d'export", 
-                    f"Le fichier n'a pas pu être créé:\n{path}")
+                msg_title = self.translation_manager.get_message('exportErrorTitle')
+                msg_text = self.translation_manager.get_message('fileNotCreated', path=path)
+                QMessageBox.critical(self, msg_title, msg_text)
                 return False
             
             file_size = os.path.getsize(path)
             if file_size == 0:
-                QMessageBox.critical(self, "Erreur d'export", 
-                    f"Le fichier a été créé mais est vide:\n{path}")
+                msg_title = self.translation_manager.get_message('exportErrorTitle')
+                msg_text = self.translation_manager.get_message('fileIsEmpty', path=path)
+                QMessageBox.critical(self, msg_title, msg_text)
                 return False
             
-            QMessageBox.information(
-                self, 'Export réussi',
-                f'Métadonnées exportées vers:\n{path}\n({file_size} bytes)')
+            msg_title = self.translation_manager.get_message('exportSuccessTitle')
+            msg_text = self.translation_manager.get_message('exportedToFile', path=path, size=file_size)
+            QMessageBox.information(self, msg_title, msg_text)
             return True
             
         except IOError as exc:
-            QMessageBox.critical(self, "Erreur d'écriture", 
-                f"Impossible d'écrire le fichier:\n{str(exc)}")
+            msg_title = self.translation_manager.get_message('writeErrorTitle')
+            msg_text = self.translation_manager.get_message('unableWriteFile', exc=str(exc))
+            QMessageBox.critical(self, msg_title, msg_text)
             return False
         except Exception as exc:
-            QMessageBox.critical(self, "Erreur d'export", str(exc))
+            msg_title = self.translation_manager.get_message('exportErrorTitle')
+            QMessageBox.critical(self, msg_title, str(exc))
             return False
 
     def validate_xml(self):
@@ -1922,16 +1936,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             xml_bytes = ET.tostring(xml, encoding='utf-8', xml_declaration=True)
             valid, validation_message = self.validate_against_xsd(xml_bytes)
             if valid:
-                QMessageBox.information(
-                    self, 'Validation réussie',
-                    validation_message)
+                msg_title = self.translation_manager.get_message('successTitle')
+                QMessageBox.information(self, msg_title, validation_message)
             else:
-                QMessageBox.critical(
-                    self, 'Validation échouée',
-                    validation_message)
+                msg_title = self.translation_manager.get_message('validationErrorTitle')
+                QMessageBox.critical(self, msg_title, validation_message)
             return valid
         except Exception as exc:
-            QMessageBox.critical(self, "Erreur de validation", str(exc))
+            msg_title = self.translation_manager.get_message('validationErrorTitle')
+            QMessageBox.critical(self, msg_title, str(exc))
             return False
     
     def set_layer(self, layer: QgsMapLayer) -> None:
@@ -1950,7 +1963,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             True if successful, False otherwise
         """
         if not self.layer:
-            QMessageBox.warning(self, "Erreur", "Aucune couche disponible")
+            msg_title = self.translation_manager.get_message('errorTitle')
+            msg_text = self.translation_manager.get_message('noLayerAvailable')
+            QMessageBox.warning(self, msg_title, msg_text)
             return False
         
         try:
@@ -1960,28 +1975,22 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if xml_string:
                 # Parse XML and populate form
                 self._populate_form_from_xml(xml_string)
-                QMessageBox.information(
-                    self, 
-                    "Succès", 
-                    "Métadonnées chargées depuis la couche"
-                )
+                msg_title = self.translation_manager.get_message('successTitle')
+                msg_text = self.translation_manager.get_message('metadataLoadedFromLayer')
+                QMessageBox.information(self, msg_title, msg_text)
                 return True
             else:
                 # Fallback to QGIS native metadata
                 self._populate_form_from_qgis_metadata()
-                QMessageBox.information(
-                    self,
-                    "Information",
-                    "Aucune métadonnée eCH-0271 trouvée. Les métadonnées QGIS natives ont été chargées."
-                )
+                msg_title = self.translation_manager.get_message('successTitle')
+                msg_text = self.translation_manager.get_message('noEch0271Metadata')
+                QMessageBox.information(self, msg_title, msg_text)
                 return False
         
         except Exception as e:
-            QMessageBox.critical(
-                self,
-                "Erreur de chargement",
-                f"Erreur lors du chargement des métadonnées: {str(e)}"
-            )
+            msg_title = self.translation_manager.get_message('loadErrorTitle')
+            msg_text = self.translation_manager.get_message('loadErrorMsg', exc=str(e))
+            QMessageBox.critical(self, msg_title, msg_text)
             return False
     
     def _populate_form_from_xml(self, xml_string: str) -> None:
@@ -2028,10 +2037,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     if index >= 0:
                         self.maintenance_frequency.setCurrentIndex(index)
             
-            QMessageBox.information(self, "Succès", "Métadonnées chargées du XML")
+            msg_title = self.translation_manager.get_message('successTitle')
+            msg_text = self.translation_manager.get_message('loadedFromXml')
+            QMessageBox.information(self, msg_title, msg_text)
         
         except ET.ParseError as e:
-            QMessageBox.critical(self, "Erreur de parsing", f"Erreur parsing XML: {str(e)}")
+            msg_title = self.translation_manager.get_message('parseErrorTitle')
+            msg_text = self.translation_manager.get_message('parseErrorMsg', exc=str(e))
+            QMessageBox.critical(self, msg_title, msg_text)
     
     def _populate_form_from_qgis_metadata(self) -> None:
         """Populate form from QGIS native metadata.
@@ -2282,7 +2295,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             True if successful
         """
         if not self.layer:
-            QMessageBox.warning(self, "Erreur", "Aucune couche disponible")
+            msg_title = self.translation_manager.get_message('errorTitle')
+            msg_text = self.translation_manager.get_message('noLayerAvailable')
+            QMessageBox.warning(self, msg_title, msg_text)
             return False
         
         try:
@@ -2303,24 +2318,18 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 }
                 self.metadata_manager.update_qgis_metadata(metadata_dict)
                 
-                QMessageBox.information(
-                    self,
-                    "Succès",
-                    "Métadonnées sauvegardées dans la couche"
-                )
+                msg_title = self.translation_manager.get_message('successTitle')
+                msg_text = self.translation_manager.get_message('metadataSavedToLayer')
+                QMessageBox.information(self, msg_title, msg_text)
                 return True
             else:
-                QMessageBox.critical(
-                    self,
-                    "Erreur",
-                    "Erreur lors de la sauvegarde des métadonnées"
-                )
+                msg_title = self.translation_manager.get_message('saveErrorTitle')
+                msg_text = self.translation_manager.get_message('saveErrorMsg', exc='Unknown error')
+                QMessageBox.critical(self, msg_title, msg_text)
                 return False
         
         except Exception as e:
-            QMessageBox.critical(
-                self,
-                "Erreur de sauvegarde",
-                f"Erreur: {str(e)}"
-            )
+            msg_title = self.translation_manager.get_message('saveErrorTitle')
+            msg_text = self.translation_manager.get_message('saveErrorMsg', exc=str(e))
+            QMessageBox.critical(self, msg_title, msg_text)
             return False

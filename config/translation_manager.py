@@ -172,6 +172,29 @@ class TranslationManager:
         """
         return self.translate(category, code, default or code)
     
+    def get_message(self, message_key: str, default: Optional[str] = None, **kwargs) -> str:
+        """Get a translated message.
+        
+        Args:
+            message_key: Message key (e.g., 'requiredFieldTitle', 'pleaseEnterTitle')
+            default: Default value if message not found
+            **kwargs: Format arguments for the message (e.g., path=..., exc=...)
+        
+        Returns:
+            Translated message, optionally formatted with kwargs
+        """
+        message = self.translate('messages', message_key, default or message_key)
+        
+        # Format message with kwargs if provided
+        if kwargs:
+            try:
+                message = message.format(**kwargs)
+            except KeyError:
+                # If formatting fails, return unformatted message
+                pass
+        
+        return message
+    
     def detect_qgis_language(self) -> str:
         """Detect QGIS application language and set it in translation manager.
         

@@ -52,17 +52,6 @@
     "utilitiesCommunication_Utilities": "Q2 Sistemi idrici e di smaltimento rifiuti",
     "utilitiesCommunication_Communication": "Q3 Comunicazione"
   },
-  "associationTypes": {
-    "": "Nessuno",
-    "crossReference": "Riferimenti incrociati",
-    "largerWorkCitation": "Lavoro più ampio",
-    "partOfSeamlessDatabase": "Parte di un database trasparente",
-    "source": "Fonte",
-    "stereoMate": "Coppia stereo",
-    "isComposedOf": "Composto da",
-    "collectiveTitle": "Titolo collettivo",
-    "series": "Serie"
-  },
   "legalTerms": {
     "": "Nessuna licenza",
     "ASK": "Opendata ASK: Libero utilizzo. Utilizzo a fini commerciali ammesso soltanto previo consenso del titolare dei dati.",
@@ -179,5 +168,40 @@
     "planned": "Pianificato",
     "required": "Richiesto",
     "underDevelopment": "In sviluppo"
+  },
+  "messages": {
+    "requiredFieldTitle": "Campo obbligatorio",
+    "pleaseEnterTitle": "Per favore inserisci almeno un titolo.",
+    "pleaseEnterAbstract": "Per favore inserisci almeno un abstract.",
+    "pleaseEnterContact": "Per favore inserisci il contatto principale della risorsa.",
+    "exportSuccessTitle": "Esportazione riuscita",
+    "exportedToFile": "Metadati esportati verso:\n{path}\n({size} bytes)",
+    "xsdValidationFailed": "Validazione XSD fallita",
+    "continueExportAnyway": "{msg}\n\nContinuare l'esportazione comunque?",
+    "exportErrorTitle": "Errore di esportazione",
+    "fileNotCreated": "Il file non è stato creato:\n{path}",
+    "fileIsEmpty": "Il file è stato creato ma è vuoto:\n{path}",
+    "writeErrorTitle": "Errore di scrittura",
+    "unableWriteFile": "Impossibile scrivere il file:\n{exc}",
+    "noLayerAvailable": "Nessun layer disponibile",
+    "successTitle": "Successo",
+    "metadataLoadedFromLayer": "Metadati caricati dal layer",
+    "noEch0271Metadata": "Nessun metadato eCH-0271 trovato. I metadati QGIS nativi sono stati caricati.",
+    "errorTitle": "Errore",
+    "loadErrorTitle": "Errore di caricamento",
+    "loadErrorMsg": "Errore durante il caricamento dei metadati: {exc}",
+    "loadedFromXml": "Metadati caricati da XML",
+    "parseErrorTitle": "Errore di parsing",
+    "parseErrorMsg": "Errore di parsing XML: {exc}",
+    "validationErrorTitle": "Errore di validazione",
+    "metadataSavedToLayer": "Metadati salvati nel layer",
+    "saveErrorTitle": "Errore di salvataggio",
+    "saveErrorMsg": "Errore durante il salvataggio dei metadati: {exc}",
+    "extentSelectedTitle": "Extent selezionato",
+    "extentSelectedMsg": "Extent selezionato: {title}\n\nUUID: {uuid}\n\nL'XML completo dell'extent sarà inserito nell'esportazione.",
+    "extentFetchFailedTitle": "Errore",
+    "extentFetchFailedMsg": "Errore nel recupero dell'XML extent da GeoNetwork.\nUUID: {uuid}",
+    "extentSelectionErrorTitle": "Errore",
+    "extentSelectionErrorMsg": "Errore durante la selezione dell'extent: {exc}"
   }
 }
