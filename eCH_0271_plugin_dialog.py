@@ -1008,6 +1008,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addWidget(online_group)
         layout.addStretch()
         self.tabs.addTab(scroll, self._t('tabAccess', 'Access & contact'))
+        
+        # Initialize with one empty row
+        self._add_online_row()
 
     def _add_online_row(self):
         """Add a new row to the online resources table with protocol combo box."""
@@ -1015,7 +1018,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.online_table.insertRow(row)
         # Columns 0, 2, 3, 4, 5: URL, Name, Descriptions, Function (QLineEdit)
         for col in [0, 2, 3, 4, 5]:
-            self.online_table.setItem(row, col, QTableWidgetItem(''))
+            item = QTableWidgetItem('')
+            item.setFlags(item.flags() | Qt.ItemIsEditable)
+            self.online_table.setItem(row, col, item)
         # Column 1: Protocol (QComboBox)
         combo = QComboBox()
         for code in PROTOCOL_CODES:
@@ -1029,7 +1034,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.associated_table.insertRow(row)
         # Columns 0-4: Title fields (QLineEdit)
         for col in range(5):
-            self.associated_table.setItem(row, col, QTableWidgetItem(''))
+            item = QTableWidgetItem('')
+            item.setFlags(item.flags() | Qt.ItemIsEditable)
+            self.associated_table.setItem(row, col, item)
         # Column 5: Association type (QComboBox)
         combo = QComboBox()
         for code in ASSOCIATION_TYPES_CODES:
@@ -1064,6 +1071,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         associated_buttons.addStretch()
         associated_layout.addLayout(associated_buttons)
         layout.addWidget(associated_group)
+        
+        # Initialize with one empty row
+        self._add_associated_row()
 
         basic_group = QGroupBox(self._t('tabAssociated', 'Associated & other'))
         basic_layout = QFormLayout(basic_group)
