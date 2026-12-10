@@ -287,6 +287,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             icon = '▼' if checked else '►'
             toggle_button.setText(f'{icon} {button_text}')
             for label_widget, field_widget in grid_widgets:
+                label_widget.setVisible(checked)
                 field_widget.setVisible(checked)
         
         toggle_button.clicked.connect(toggle_languages)
