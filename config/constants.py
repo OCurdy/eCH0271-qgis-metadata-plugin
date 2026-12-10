@@ -65,6 +65,14 @@ ASSOCIATION_TYPES_CODES = (
     'isDescribedBy',
 )
 
+# Online resource protocol types
+PROTOCOL_CODES = (
+    'WWW:LINK', 'WWW:DOWNLOAD-URL', 'OGC API - Coverages', 'OGC API - Features',
+    'OGC API - Maps', 'OGC API - Records', 'OGC:WMS', 'OGC:WFS', 'OGC:WCS',
+    'OGC:WMTS', 'OGC:WMC', 'ESRI:REST', 'CHTOPO:specialised-geoportal',
+    'MAP:Preview', 'OPENDATA:SWISS', 'WWW:DOWNLOAD-APP', 'Linked:data',
+)
+
 # Open Data license terms (codes and links are fixed)
 LEGAL_TERMS_CODES = (
     '', 'BY', 'BY-SA', 'ZERO',

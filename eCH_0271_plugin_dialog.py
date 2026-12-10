@@ -42,7 +42,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES, ASSOCIATION_TYPES_CODES
+from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES, ASSOCIATION_TYPES_CODES, PROTOCOL_CODES
 from .config.thesaurus_manager import ThesaurusManager
 from .config.geocat_search_widget import GeoNetworkSearchWidget
 from .config.contact_manager import ContactManager
@@ -989,16 +989,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addWidget(self.legal_constraint)
 
         # ===== ONLINE RESOURCES =====
-        online_group = QGroupBox('Online resources')
+        online_group = QGroupBox(self._t('onlineResources', 'Online resources'))
         online_layout = QVBoxLayout(online_group)
-        self.online_table = QTableWidget(1, 6)
+        self.online_table = QTableWidget(0, 6)
         self.online_table.setHorizontalHeaderLabels(
-            ['URL', 'Protocol', 'Name', 'Description DE', 'Description FR', 'Function'])
+            ['URL', self._t('protocol', 'Protocol'), 'Name', 'Description DE', 'Description FR', 'Function'])
         online_layout.addWidget(self.online_table)
         online_buttons = QHBoxLayout()
-        add_row = QPushButton('Ajouter')
-        remove_row = QPushButton('Supprimer')
-        add_row.clicked.connect(lambda: self.online_table.setRowCount(self.online_table.rowCount() + 1))
+        add_row = QPushButton(self._t('addRow', 'Add'))
+        remove_row = QPushButton(self._t('removeRow', 'Remove'))
+        add_row.clicked.connect(self._add_online_row)
         remove_row.clicked.connect(lambda: self.online_table.removeRow(self.online_table.currentRow())
                                    if self.online_table.currentRow() >= 0 else None)
         online_buttons.addWidget(add_row)
@@ -1008,6 +1008,20 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addWidget(online_group)
         layout.addStretch()
         self.tabs.addTab(scroll, self._t('tabAccess', 'Access & contact'))
+
+    def _add_online_row(self):
+        """Add a new row to the online resources table with protocol combo box."""
+        row = self.online_table.rowCount()
+        self.online_table.insertRow(row)
+        # Columns 0, 2, 3, 4, 5: URL, Name, Descriptions, Function (QLineEdit)
+        for col in [0, 2, 3, 4, 5]:
+            self.online_table.setItem(row, col, QTableWidgetItem(''))
+        # Column 1: Protocol (QComboBox)
+        combo = QComboBox()
+        for code in PROTOCOL_CODES:
+            label = self._t(code, code)
+            combo.addItem(label, code)
+        self.online_table.setCellWidget(row, 1, combo)
 
     def _add_associated_row(self):
         """Add a new row to the associated table with association type combo box."""
@@ -1732,7 +1746,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         for row in range(self.online_table.rowCount()):
             url = self._table_text(self.online_table, row, 0)
-            protocol = self._table_text(self.online_table, row, 1)
+            protocol = self._table_combo_code(self.online_table, row, 1)
             name = self._table_text(self.online_table, row, 2)
             description_de = self._table_text(self.online_table, row, 3)
             description_fr = self._table_text(self.online_table, row, 4)

@@ -134,7 +134,9 @@
     "titleRm": "Titolo RM",
     "associationType": "Tipo di associazione",
     "addRow": "Aggiungi",
-    "removeRow": "Rimuovi"
+    "removeRow": "Rimuovi",
+    "onlineResources": "Risorse online",
+    "protocol": "Protocollo"
   },
   "associationTypes": {
     "crossReference": "Riferimento incrociato",
@@ -149,6 +151,25 @@
     "isTemporalStateOf": "È stato temporale di",
     "isDescriptionOf": "È descrizione di",
     "isDescribedBy": "È descritto da"
+  },
+  "protocolTypes": {
+    "WWW:LINK": "Indirizzo web (URL)",
+    "WWW:DOWNLOAD-URL": "File per il download (URL)",
+    "OGC API - Coverages": "OGC API - Coverages",
+    "OGC API - Features": "OGC API - Features",
+    "OGC API - Maps": "OGC API - Maps",
+    "OGC API - Records": "OGC API - Records",
+    "OGC:WMS": "OGC-WMS Web Map Service",
+    "OGC:WFS": "OGC-WFS Web Feature Service",
+    "OGC:WCS": "OGC-WCS Web Coverage Service",
+    "OGC:WMTS": "OGC-WMTS Web Map Tile Service",
+    "OGC:WMC": "OGC-WMC Web Map Context",
+    "ESRI:REST": "Servizi REST ArcGIS",
+    "CHTOPO:specialised-geoportal": "Geoportale specializzato",
+    "MAP:Preview": "Anteprima map.geo.admin.ch",
+    "OPENDATA:SWISS": "Permalink opendata.swiss",
+    "WWW:DOWNLOAD-APP": "App di download (geoshop)",
+    "Linked:data": "Dati collegati"
   },
   "progressCodes": {
     "completed": "Completato",

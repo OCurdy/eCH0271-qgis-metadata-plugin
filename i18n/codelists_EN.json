@@ -134,7 +134,9 @@
     "titleRm": "Title RM",
     "associationType": "Association type",
     "addRow": "Add",
-    "removeRow": "Remove"
+    "removeRow": "Remove",
+    "onlineResources": "Online resources",
+    "protocol": "Protocol"
   },
   "associationTypes": {
     "crossReference": "Cross reference",
@@ -149,6 +151,25 @@
     "isTemporalStateOf": "Is temporal state of",
     "isDescriptionOf": "Is description of",
     "isDescribedBy": "Is described by"
+  },
+  "protocolTypes": {
+    "WWW:LINK": "Web address (URL)",
+    "WWW:DOWNLOAD-URL": "File for download (URL)",
+    "OGC API - Coverages": "OGC API - Coverages",
+    "OGC API - Features": "OGC API - Features",
+    "OGC API - Maps": "OGC API - Maps",
+    "OGC API - Records": "OGC API - Records",
+    "OGC:WMS": "OGC-WMS Web Map Service",
+    "OGC:WFS": "OGC-WFS Web Feature Service",
+    "OGC:WCS": "OGC-WCS Web Coverage Service",
+    "OGC:WMTS": "OGC-WMTS Web Map Tile Service",
+    "OGC:WMC": "OGC-WMC Web Map Context",
+    "ESRI:REST": "ArcGIS REST Services",
+    "CHTOPO:specialised-geoportal": "Specialised Geoportal",
+    "MAP:Preview": "map.geo.admin.ch preview",
+    "OPENDATA:SWISS": "Permalink opendata.swiss",
+    "WWW:DOWNLOAD-APP": "Download-APP (geoshop)",
+    "Linked:data": "Linked Data"
   },
   "progressCodes": {
     "completed": "Completed",
