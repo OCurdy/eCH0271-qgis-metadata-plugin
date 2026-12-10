@@ -2040,20 +2040,21 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self._extract_ci_responsibility_from_xml(contact_elem, 'metadata')
             
             # === RESOURCE POC & OWNER CONTACTS ===
-            # Find in pointOfContact and owner roles
+            # Find in pointOfContact and owner roles - need to distinguish by role
             if identification is not None:
-                for poc_elem in identification.findall('.//{' + NAMESPACES['mri'] + '}pointOfContact/{' + NAMESPACES['cit'] + '}CI_Responsibility'):
-                    self._extract_ci_responsibility_from_xml(poc_elem, 'poc')
-                    break  # Take first one
-                
-                for owner_elem in identification.findall('.//{' + NAMESPACES['mri'] + '}owner/{' + NAMESPACES['cit'] + '}CI_Responsibility'):
-                    self._extract_ci_responsibility_from_xml(owner_elem, 'owner')
-                    break  # Take first one
+                self._extract_contacts_by_role_from_xml(identification, root)
             
             # === REFERENCE SYSTEM ===
             ref_system_elem = root.find('.//{' + NAMESPACES['mrs'] + '}MD_ReferenceSystem/{' + NAMESPACES['mrs'] + '}referenceSystemIdentifier/{' + NAMESPACES['mcc'] + '}MD_Identifier/{' + NAMESPACES['mcc'] + '}code/{' + NAMESPACES['gco'] + '}CharacterString')
             if ref_system_elem is not None and ref_system_elem.text:
                 self.reference_system.setText(ref_system_elem.text)
+            
+            # === METADATA DATES (creation & revision) ===
+            self._extract_metadata_dates_from_xml(root)
+            
+            # === SUBTOPIC CATEGORY (eCH-0271 specific) ===
+            if identification is not None:
+                self._extract_subtopic_from_xml(identification)
             
             # === KEYWORDS ===
             if identification is not None:
@@ -2251,6 +2252,95 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         except Exception as e:
             print(f"Error populating from QGIS metadata: {e}")
+    
+    def _extract_metadata_dates_from_xml(self, root_elem) -> None:
+        """Extract metadata creation and revision dates from dateInfo elements.
+        
+        Args:
+            root_elem: Root XML element
+        """
+        try:
+            if root_elem is None:
+                return
+            
+            # Find all dateInfo elements
+            for date_info in root_elem.findall('.//{' + NAMESPACES['mdb'] + '}dateInfo/{' + NAMESPACES['cit'] + '}CI_Date'):
+                # Get date value
+                date_elem = date_info.find('./{' + NAMESPACES['cit'] + '}date/{' + NAMESPACES['gco'] + '}DateTime')
+                if date_elem is None:
+                    date_elem = date_info.find('./{' + NAMESPACES['cit'] + '}date/{' + NAMESPACES['gco'] + '}Date')
+                
+                date_value = date_elem.text if date_elem is not None else None
+                if not date_value:
+                    continue
+                
+                # Get date type
+                type_elem = date_info.find('./{' + NAMESPACES['cit'] + '}dateType/{' + NAMESPACES['cit'] + '}CI_DateTypeCode')
+                date_type = type_elem.get('codeListValue') if type_elem is not None else ''
+                
+                # Parse and set appropriate date widget
+                try:
+                    # Remove 'Z' suffix if present
+                    date_str = date_value.rstrip('Z')
+                    dt = QDateTime.fromString(date_str, Qt.ISODate)
+                    
+                    if date_type == 'creation':
+                        self.metadata_creation_date.setDateTime(dt)
+                    elif date_type == 'revision':
+                        self.metadata_revision_date.setDateTime(dt)
+                except:
+                    pass
+        
+        except Exception as e:
+            print(f"Error extracting metadata dates: {e}")
+    
+    def _extract_subtopic_from_xml(self, identification_elem) -> None:
+        """Extract subtopic category from eCH-0271 specific element.
+        
+        Args:
+            identification_elem: MD_DataIdentification element
+        """
+        try:
+            if identification_elem is None:
+                return
+            
+            subtopic_elem = identification_elem.find('.//{' + NAMESPACES['che'] + '}subTopicCategory/{' + NAMESPACES['che'] + '}CHE_MD_SubTopicCategoryCode')
+            if subtopic_elem is not None and subtopic_elem.get('codeListValue'):
+                code = subtopic_elem.get('codeListValue')
+                index = self.subtopic_category.findData(code)
+                if index >= 0:
+                    self.subtopic_category.setCurrentIndex(index)
+        
+        except Exception as e:
+            print(f"Error extracting subtopic category: {e}")
+    
+    def _extract_contacts_by_role_from_xml(self, identification_elem, root_elem) -> None:
+        """Extract contacts (POC and Owner) by their role attribute.
+        
+        Both POC and Owner are stored as pointOfContact elements, differentiated by role.
+        
+        Args:
+            identification_elem: MD_DataIdentification element
+            root_elem: Root XML element (for metadata contact)
+        """
+        try:
+            if identification_elem is None:
+                return
+            
+            # Find all pointOfContact elements and distinguish by role
+            for poc_elem in identification_elem.findall('.//{' + NAMESPACES['mri'] + '}pointOfContact/{' + NAMESPACES['cit'] + '}CI_Responsibility'):
+                # Get the role
+                role_elem = poc_elem.find('./{' + NAMESPACES['cit'] + '}role/{' + NAMESPACES['cit'] + '}CI_RoleCode')
+                role = role_elem.get('codeListValue') if role_elem is not None else 'pointOfContact'
+                
+                # Extract based on role
+                if role == 'owner':
+                    self._extract_ci_responsibility_from_xml(poc_elem, 'owner')
+                elif role == 'pointOfContact':
+                    self._extract_ci_responsibility_from_xml(poc_elem, 'poc')
+        
+        except Exception as e:
+            print(f"Error extracting contacts by role: {e}")
     
     def _extract_ci_responsibility_from_xml(self, ci_resp_elem, contact_type: str) -> None:
         """Extract CI_Responsibility data from XML element and populate form.
