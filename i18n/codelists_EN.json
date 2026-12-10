@@ -83,7 +83,7 @@
     "resourceProvider": "Resource provider"
   },
   "formLabels": {
-    "title": "Title (DE/FR/IT/EN/RM)",
+    "title": "Title",
     "alternateTitle": "Alternate title",
     "abstract": "Abstract",
     "citationDate": "Citation date",

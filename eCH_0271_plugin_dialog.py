@@ -248,16 +248,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         group = QGroupBox(label)
         group_layout = QVBoxLayout(group)
         
-        # Header with toggle button
-        header_layout = QHBoxLayout()
-        toggle_button = QPushButton('▼ Languages')
-        toggle_button.setMaximumWidth(120)
-        toggle_button.setCheckable(True)
-        toggle_button.setChecked(True)  # Expanded by default
-        header_layout.addStretch()
-        header_layout.addWidget(toggle_button)
-        group_layout.addLayout(header_layout)
-        
         # Grid for multilingual fields
         grid = QGridLayout()
         grid_widgets = []  # Track widgets for toggle
@@ -281,19 +271,28 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Add grid to group
         group_layout.addLayout(grid)
         
+        # Toggle button placed below the text fields
+        toggle_button = QPushButton(self._t('otherLanguages', 'Other languages'))
+        toggle_button.setMaximumWidth(150)
+        toggle_button.setCheckable(True)
+        toggle_button.setChecked(False)  # Collapsed by default
+        toggle_layout = QHBoxLayout()
+        toggle_layout.addStretch()
+        toggle_layout.addWidget(toggle_button)
+        group_layout.addLayout(toggle_layout)
+        
         # Create container widget for togglable content
         def toggle_languages(checked):
-            button_text = '▼ Languages' if checked else '► Languages'
-            toggle_button.setText(button_text)
+            button_text = self._t('otherLanguages', 'Other languages')
+            icon = '▼' if checked else '►'
+            toggle_button.setText(f'{icon} {button_text}')
             for label_widget, field_widget in grid_widgets:
-                label_widget.setVisible(checked)
                 field_widget.setVisible(checked)
         
         toggle_button.clicked.connect(toggle_languages)
         
         # Initially hide non-German languages
         toggle_languages(False)
-        toggle_button.setChecked(False)
         
         layout.addWidget(group)
         return fields
@@ -338,14 +337,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.geocat_search = GeoNetworkSearchWidget()
         self.geocat_search.keyword_selected.connect(self._on_keyword_selected_from_search)
         keywords_layout.addWidget(self.geocat_search)
-
-        # Type selection for keywords
-        type_form = QFormLayout()
-        self.keyword_type = QComboBox()
-        self.keyword_type.addItems(['theme', 'place', 'discipline', 'temporal'])
-        self.keyword_type.setCurrentIndex(0)  # Default to 'theme'
-        type_form.addRow('Keyword Type:', self.keyword_type)
-        keywords_layout.addLayout(type_form)
 
         # Selected keywords table (shows multilingues)
         self.keywords_table = QTableWidget(0, 6)
@@ -399,7 +390,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             'labels': labels_dict,
             'thesaurus_key': thesaurus_key,
             'uri': uri,
-            'type': self.keyword_type.currentText(),
+            'type': 'theme',  # Keywords are always of type 'theme'
         })
 
     def _remove_selected_keyword_row(self):
