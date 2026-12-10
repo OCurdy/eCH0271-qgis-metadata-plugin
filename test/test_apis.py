@@ -27,7 +27,7 @@ def test_keyword_api():
         print(f"URL: {url}")
         print(f"Params: {params}")
         
-        response = requests.get(url, params=params, timeout=5, verify=False)
+        response = requests.get(url, params=params, timeout=5)
         print(f"Status: {response.status_code}")
         
         if response.status_code == 200:
@@ -100,7 +100,6 @@ def test_contact_api():
             url,
             json=query_body,
             timeout=5,
-            verify=False,
             headers={'Content-Type': 'application/json'}
         )
         

@@ -113,8 +113,7 @@ class KeywordsService:
                     'accept': 'application/json',
                     'X-XSRF-TOKEN': 'null'
                 },
-                timeout=10,
-                verify=False
+                timeout=10
             )
             
             print(f"[Keywords Service] Status: {response.status_code}")

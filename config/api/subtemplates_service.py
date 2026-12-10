@@ -82,7 +82,7 @@ class SubtemplatesService:
             print(f"[Subtemplates Service] Type: {subtemplate_type} ({root_type})")
             print(f"[Subtemplates Service] Language: {language}")
             
-            response = requests.post(url, json=query, headers=headers, timeout=10, verify=False)
+            response = requests.post(url, json=query, headers=headers, timeout=10)
             print(f"[Subtemplates Service] Status: {response.status_code}")
             
             response.raise_for_status()
@@ -134,7 +134,7 @@ class SubtemplatesService:
             print(f"[Subtemplates Service] Fetching UUID: {uuid}")
             print(f"[Subtemplates Service] URL: {url}")
             
-            response = requests.get(url, timeout=10, verify=False)
+            response = requests.get(url, timeout=10)
             print(f"[Subtemplates Service] Status: {response.status_code}")
             
             response.raise_for_status()
