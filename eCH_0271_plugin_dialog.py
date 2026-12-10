@@ -412,12 +412,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         if len(text) >= 2:
             self._search_contacts_api(text, self.resource_poc_results, self.resource_poc_info)
     
-    def _on_resource_poc_search_clicked(self):
-        """Search button for resource POC contacts."""
-        text = self.resource_poc_search.text().strip()
-        if len(text) >= 2:
-            self._search_contacts_api(text, self.resource_poc_results, self.resource_poc_info)
-    
     def _on_resource_poc_selected(self, item):
         """Handle resource POC contact selection."""
         data_str = item.data(Qt.UserRole)
@@ -463,12 +457,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         if len(text) >= 2:
             self._search_contacts_api(text, self.resource_owner_results, self.resource_owner_info)
     
-    def _on_resource_owner_search_clicked(self):
-        """Search button for data owner contacts."""
-        text = self.resource_owner_search.text().strip()
-        if len(text) >= 2:
-            self._search_contacts_api(text, self.resource_owner_results, self.resource_owner_info)
-    
     def _on_resource_owner_selected(self, item):
         """Handle data owner contact selection."""
         data_str = item.data(Qt.UserRole)
@@ -511,12 +499,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     # ===== METADATA CONTACT SEARCH =====
     def _on_metadata_contact_search_changed(self, text):
         """Live search for metadata contact."""
-        if len(text) >= 2:
-            self._search_contacts_api(text, self.metadata_contact_results, self.metadata_contact_info)
-    
-    def _on_metadata_contact_search_clicked(self):
-        """Search button for metadata contact."""
-        text = self.metadata_contact_search.text().strip()
         if len(text) >= 2:
             self._search_contacts_api(text, self.metadata_contact_results, self.metadata_contact_info)
     
@@ -862,16 +844,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         metadata_group = QGroupBox(self._t('metadataContactLabel', 'Metadata Contact'))
         metadata_layout = QVBoxLayout(metadata_group)
         
-        # Metadata contact search bar
-        metadata_search_layout = QHBoxLayout()
+        # Metadata contact search bar (auto-search on text change)
         self.metadata_contact_search = QLineEdit()
         self.metadata_contact_search.setPlaceholderText(self._t('searchForContacts', 'Search for contact (min 2 chars)...'))
         self.metadata_contact_search.textChanged.connect(self._on_metadata_contact_search_changed)
-        self.metadata_contact_search_btn = QPushButton(self._t('extentSearch', 'Search'))
-        self.metadata_contact_search_btn.clicked.connect(self._on_metadata_contact_search_clicked)
-        metadata_search_layout.addWidget(self.metadata_contact_search, 1)
-        metadata_search_layout.addWidget(self.metadata_contact_search_btn)
-        metadata_layout.addLayout(metadata_search_layout)
+        metadata_layout.addWidget(self.metadata_contact_search)
         
         # Metadata contact results list
         self.metadata_contact_results = QListWidget()
@@ -907,16 +884,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         poc_widget = QWidget()
         poc_layout = QVBoxLayout(poc_widget)
         
-        # POC search bar
-        poc_search_layout = QHBoxLayout()
+        # POC search bar (auto-search on text change)
         self.resource_poc_search = QLineEdit()
         self.resource_poc_search.setPlaceholderText(self._t('searchForContacts', 'Search for contact (min 2 chars)...'))
         self.resource_poc_search.textChanged.connect(self._on_resource_poc_search_changed)
-        self.resource_poc_search_btn = QPushButton(self._t('extentSearch', 'Search'))
-        self.resource_poc_search_btn.clicked.connect(self._on_resource_poc_search_clicked)
-        poc_search_layout.addWidget(self.resource_poc_search, 1)
-        poc_search_layout.addWidget(self.resource_poc_search_btn)
-        poc_layout.addLayout(poc_search_layout)
+        poc_layout.addWidget(self.resource_poc_search)
         
         # POC results list
         self.resource_poc_results = QListWidget()
@@ -946,16 +918,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         owner_widget = QWidget()
         owner_layout = QVBoxLayout(owner_widget)
         
-        # Owner search bar
-        owner_search_layout = QHBoxLayout()
+        # Owner search bar (auto-search on text change)
         self.resource_owner_search = QLineEdit()
         self.resource_owner_search.setPlaceholderText(self._t('searchForContacts', 'Search for contact (min 2 chars)...'))
         self.resource_owner_search.textChanged.connect(self._on_resource_owner_search_changed)
-        self.resource_owner_search_btn = QPushButton(self._t('extentSearch', 'Search'))
-        self.resource_owner_search_btn.clicked.connect(self._on_resource_owner_search_clicked)
-        owner_search_layout.addWidget(self.resource_owner_search, 1)
-        owner_search_layout.addWidget(self.resource_owner_search_btn)
-        owner_layout.addLayout(owner_search_layout)
+        owner_layout.addWidget(self.resource_owner_search)
         
         # Owner results list
         self.resource_owner_results = QListWidget()
