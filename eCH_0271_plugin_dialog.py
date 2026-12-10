@@ -52,7 +52,6 @@ from .config.subtemplate_manager import SubtemplateManager
 from .config.extent_search_widget import ExtentSearchWidget
 
 from qgis.core import QgsMapLayer
-from qgis.gui import QgsGui
 
 
 FORM_CLASS, _ = uic.loadUiType(
@@ -2339,7 +2338,36 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """Open help in browser - geocat standards and models page."""
         help_url = 'https://info.geocat.ch/fr/normes-et-modeles'
         try:
-            QgsGui.openBrowser(help_url)
+            # Try different methods to open URL
+            # Method 1: Try QgsGui.openBrowser (QGIS 3.26+)
+            try:
+                from qgis.gui import QgsGui
+                if hasattr(QgsGui, 'openBrowser'):
+                    QgsGui.openBrowser(help_url)
+                    return
+            except (ImportError, AttributeError):
+                pass
+            
+            # Method 2: Try QDesktopServices
+            try:
+                from qgis.PyQt.QtCore import QUrl
+                from qgis.PyQt.QtGui import QDesktopServices
+                QDesktopServices.openUrl(QUrl(help_url))
+                return
+            except (ImportError, AttributeError):
+                pass
+            
+            # Method 3: Try webbrowser module
+            try:
+                import webbrowser
+                webbrowser.open(help_url, new=2)
+                return
+            except Exception:
+                pass
+            
+            # If all methods fail, show error
+            raise RuntimeError('No browser available')
+            
         except Exception as e:
             msg_title = self.translation_manager.get_message('helpOpenErrorTitle')
             msg_text = self.translation_manager.get_message('helpOpenErrorMsg', exc=str(e))

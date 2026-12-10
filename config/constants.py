@@ -25,12 +25,10 @@ NAMESPACES = {
 
 # Standard topic categories from ISO 19115
 TOPIC_CATEGORIES_CODES = (
-    'farming', 'biota', 'boundaries', 'climatologyMeteorologyAtmosphere',
-    'economy', 'elevation', 'environment', 'geoscientificInformation',
-    'health', 'imageryBaseMapsEarthCover', 'intelligenceMilitary',
-    'inlandWaters', 'location', 'oceans', 'planningCadastre',
-    'society', 'structure', 'transportation', 'utilitiesCommunication',
-    'extraTerrestrial', 'disaster',
+    'imageryBaseMapsEarthCover', 'location', 'elevation', 'boundaries', 'planningCadastre',
+    'geoscientificInformation','biota', 'oceans', 'inlandWaters', 'climatologyMeteorologyAtmosphere',
+    'environment', 'society', 'health', 'structure', 'transportation', 'utilitiesCommunication',
+    'intelligenceMilitary', 'farming', 'economy', 
 )
 
 # Maintenance update frequencies
