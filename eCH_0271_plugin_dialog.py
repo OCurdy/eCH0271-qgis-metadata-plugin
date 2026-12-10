@@ -1027,7 +1027,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Column 1: Protocol (QComboBox)
         combo = QComboBox()
         for code in PROTOCOL_CODES:
-            label = self._t(code, code)
+            label = self.translation_manager.translate('protocolTypes', code, code)
             combo.addItem(label, code)
         self.online_table.setCellWidget(row, 1, combo)
 
@@ -1043,7 +1043,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Column 5: Association type (QComboBox)
         combo = QComboBox()
         for code in ASSOCIATION_TYPES_CODES:
-            label = self._t(code, code)
+            label = self.translation_manager.translate('associationTypes', code, code)
             combo.addItem(label, code)
         self.associated_table.setCellWidget(row, 5, combo)
 
