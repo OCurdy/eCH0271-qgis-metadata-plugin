@@ -42,7 +42,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES
+from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES, ASSOCIATION_TYPES_CODES
 from .config.thesaurus_manager import ThesaurusManager
 from .config.geocat_search_widget import GeoNetworkSearchWidget
 from .config.contact_manager import ContactManager
@@ -1009,20 +1009,40 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addStretch()
         self.tabs.addTab(scroll, self._t('tabAccess', 'Access & contact'))
 
+    def _add_associated_row(self):
+        """Add a new row to the associated table with association type combo box."""
+        row = self.associated_table.rowCount()
+        self.associated_table.insertRow(row)
+        # Columns 0-4: Title fields (QLineEdit)
+        for col in range(5):
+            self.associated_table.setItem(row, col, QTableWidgetItem(''))
+        # Column 5: Association type (QComboBox)
+        combo = QComboBox()
+        for code in ASSOCIATION_TYPES_CODES:
+            label = self._t(code, code)
+            combo.addItem(label, code)
+        self.associated_table.setCellWidget(row, 5, combo)
+
     def _build_associated_tab(self):
         scroll, page = self._scroll_tab()
         layout = QVBoxLayout(page)
 
-        associated_group = QGroupBox('Associated resources')
+        associated_group = QGroupBox(self._t('associatedResources', 'Associated resources'))
         associated_layout = QVBoxLayout(associated_group)
-        self.associated_table = QTableWidget(1, 6)
-        self.associated_table.setHorizontalHeaderLabels(
-            ['Title DE', 'Title FR', 'Title IT', 'Title EN', 'Title RM', 'Association type'])
+        self.associated_table = QTableWidget(0, 6)
+        self.associated_table.setHorizontalHeaderLabels([
+            self._t('titleDe', 'Title DE'),
+            self._t('titleFr', 'Title FR'),
+            self._t('titleIt', 'Title IT'),
+            self._t('titleEn', 'Title EN'),
+            self._t('titleRm', 'Title RM'),
+            self._t('associationType', 'Association type')
+        ])
         associated_layout.addWidget(self.associated_table)
         associated_buttons = QHBoxLayout()
-        add_row = QPushButton('Ajouter')
-        remove_row = QPushButton('Supprimer')
-        add_row.clicked.connect(lambda: self.associated_table.setRowCount(self.associated_table.rowCount() + 1))
+        add_row = QPushButton(self._t('addRow', 'Add'))
+        remove_row = QPushButton(self._t('removeRow', 'Remove'))
+        add_row.clicked.connect(self._add_associated_row)
         remove_row.clicked.connect(lambda: self.associated_table.removeRow(self.associated_table.currentRow())
                                    if self.associated_table.currentRow() >= 0 else None)
         associated_buttons.addWidget(add_row)
@@ -1093,6 +1113,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _table_text(self, table, row, column):
         item = table.item(row, column)
         return item.text().strip() if item else ''
+
+    def _table_combo_code(self, table, row, column):
+        """Get the code (userData) from a QComboBox cell."""
+        widget = table.cellWidget(row, column)
+        if isinstance(widget, QComboBox):
+            return widget.currentData() or ''
+        return ''
 
     def _copy_element(self, elem):
         """Create a deep copy of an XML element, cleaning GML geometries.
@@ -1641,7 +1668,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         for row in range(self.associated_table.rowCount()):
             title_values = [self._table_text(self.associated_table, row, col) for col in range(5)]
-            association_type = self._table_text(self.associated_table, row, 5)
+            association_type = self._table_combo_code(self.associated_table, row, 5)
             if not any(title_values) and not association_type:
                 continue
             associated = ET.SubElement(identification, self.q('mri', 'associatedResource'))

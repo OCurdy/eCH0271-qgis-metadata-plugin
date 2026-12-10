@@ -125,7 +125,30 @@
     "metadataContactLabel": "Contact métadonnées",
     "contactResults": "Résultats",
     "contactNoSearch": "Aucune recherche",
-    "organizationLabel": "Organisation"
+    "organizationLabel": "Organisation",
+    "associatedResources": "Ressources associées",
+    "titleDe": "Titre DE",
+    "titleFr": "Titre FR",
+    "titleIt": "Titre IT",
+    "titleEn": "Titre EN",
+    "titleRm": "Titre RM",
+    "associationType": "Type d'association",
+    "addRow": "Ajouter",
+    "removeRow": "Supprimer"
+  },
+  "associationTypes": {
+    "crossReference": "Référence croisée",
+    "largerWorkCitation": "Citation de travail plus large",
+    "partOfSeamlessDatabase": "Partie de la base de données continue",
+    "stereoMate": "Orthophoto associée",
+    "isComposedOf": "Est composé de",
+    "collectiveTitle": "Titre commun",
+    "series": "Série",
+    "dependency": "Dépendance",
+    "revisionOf": "Révision de",
+    "isTemporalStateOf": "État temporel de",
+    "isDescriptionOf": "Description de",
+    "isDescribedBy": "Décrit par"
   },
   "progressCodes": {
     "completed": "Complété",

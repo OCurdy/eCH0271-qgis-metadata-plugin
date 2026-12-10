@@ -125,7 +125,30 @@
     "metadataContactLabel": "Contact metadata",
     "contactResults": "Resultats",
     "contactNoSearch": "Nagina tschertga",
-    "organizationLabel": "Organisaziun"
+    "organizationLabel": "Organisaziun",
+    "associatedResources": "Resursas associadas",
+    "titleDe": "Titel DE",
+    "titleFr": "Titel FR",
+    "titleIt": "Titel IT",
+    "titleEn": "Titel EN",
+    "titleRm": "Titel RM",
+    "associationType": "Tip d'associaziun",
+    "addRow": "Agiuntar",
+    "removeRow": "Stgir"
+  },
+  "associationTypes": {
+    "crossReference": "Referenza transversala",
+    "largerWorkCitation": "Citaziun da ina uvra pli gronda",
+    "partOfSeamlessDatabase": "Part da la basa da datas continua",
+    "stereoMate": "Stereo mate",
+    "isComposedOf": "Cumpona da",
+    "collectiveTitle": "Titel collectiv",
+    "series": "Seria",
+    "dependency": "Dependenza",
+    "revisionOf": "Revisiun da",
+    "isTemporalStateOf": "Stadi temporal da",
+    "isDescriptionOf": "Descripziun da",
+    "isDescribedBy": "Descrit da"
   },
   "progressCodes": {
     "completed": "Cumplet",

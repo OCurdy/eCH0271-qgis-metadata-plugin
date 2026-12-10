@@ -125,7 +125,30 @@
     "metadataContactLabel": "Metadata Contact",
     "contactResults": "Results",
     "contactNoSearch": "No search",
-    "organizationLabel": "Organization"
+    "organizationLabel": "Organization",
+    "associatedResources": "Associated resources",
+    "titleDe": "Title DE",
+    "titleFr": "Title FR",
+    "titleIt": "Title IT",
+    "titleEn": "Title EN",
+    "titleRm": "Title RM",
+    "associationType": "Association type",
+    "addRow": "Add",
+    "removeRow": "Remove"
+  },
+  "associationTypes": {
+    "crossReference": "Cross reference",
+    "largerWorkCitation": "Larger work citation",
+    "partOfSeamlessDatabase": "Part of seamless database",
+    "stereoMate": "Stereo mate",
+    "isComposedOf": "Is composed of",
+    "collectiveTitle": "Collective title",
+    "series": "Series",
+    "dependency": "Dependency",
+    "revisionOf": "Revision of",
+    "isTemporalStateOf": "Is temporal state of",
+    "isDescriptionOf": "Is description of",
+    "isDescribedBy": "Is described by"
   },
   "progressCodes": {
     "completed": "Completed",
