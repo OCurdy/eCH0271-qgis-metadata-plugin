@@ -176,12 +176,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         buttons_layout = QHBoxLayout()
         buttons_layout.addStretch()
         
-        # Add "Load from layer" button if layer is available
+        # Save button if layer is available
         if self.layer:
-            load_button = QPushButton('Charger depuis la couche')
-            load_button.clicked.connect(self.load_metadata_from_layer)
-            buttons_layout.addWidget(load_button)
-            
             save_button = QPushButton('Sauvegarder dans la couche')
             save_button.clicked.connect(self.save_metadata_to_layer)
             buttons_layout.addWidget(save_button)
