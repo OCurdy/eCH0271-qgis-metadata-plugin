@@ -202,6 +202,8 @@
     "extentFetchFailedTitle": "Errore",
     "extentFetchFailedMsg": "Errore nel recupero dell'XML extent da GeoNetwork.\nUUID: {uuid}",
     "extentSelectionErrorTitle": "Errore",
-    "extentSelectionErrorMsg": "Errore durante la selezione dell'extent: {exc}"
+    "extentSelectionErrorMsg": "Errore durante la selezione dell'extent: {exc}",
+    "helpOpenErrorTitle": "Errore",
+    "helpOpenErrorMsg": "Impossibile aprire il browser:\n{exc}"
   }
 }

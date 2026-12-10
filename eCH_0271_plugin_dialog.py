@@ -52,6 +52,7 @@ from .config.subtemplate_manager import SubtemplateManager
 from .config.extent_search_widget import ExtentSearchWidget
 
 from qgis.core import QgsMapLayer
+from qgis.gui import QgsGui
 
 
 FORM_CLASS, _ = uic.loadUiType(
@@ -189,6 +190,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         validate_button = QPushButton('Valider XML')
         validate_button.clicked.connect(self.validate_xml)
         buttons_layout.addWidget(validate_button)
+        
+        help_button = QPushButton('Aide')
+        help_button.clicked.connect(self.open_help)
+        buttons_layout.addWidget(help_button)
         
         close_button = QPushButton('Fermer')
         close_button.clicked.connect(self.reject)
@@ -2329,3 +2334,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             msg_text = self.translation_manager.get_message('saveErrorMsg', exc=str(e))
             QMessageBox.critical(self, msg_title, msg_text)
             return False
+    
+    def open_help(self) -> None:
+        """Open help in browser - geocat standards and models page."""
+        help_url = 'https://info.geocat.ch/fr/normes-et-modeles'
+        try:
+            QgsGui.openBrowser(help_url)
+        except Exception as e:
+            msg_title = self.translation_manager.get_message('helpOpenErrorTitle')
+            msg_text = self.translation_manager.get_message('helpOpenErrorMsg', exc=str(e))
+            QMessageBox.warning(self, msg_title, msg_text)

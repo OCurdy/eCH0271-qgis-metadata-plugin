@@ -202,6 +202,8 @@
     "extentFetchFailedTitle": "Errur",
     "extentFetchFailedMsg": "Errur durant la recuperaziun dall'XML extent da GeoNetwork.\nUUID: {uuid}",
     "extentSelectionErrorTitle": "Errur",
-    "extentSelectionErrorMsg": "Errur durant la tscherna dall'extent: {exc}"
+    "extentSelectionErrorMsg": "Errur durant la tscherna dall'extent: {exc}",
+    "helpOpenErrorTitle": "Errur",
+    "helpOpenErrorMsg": "Impussibel d'avrir il navigatur:\n{exc}"
   }
 }
