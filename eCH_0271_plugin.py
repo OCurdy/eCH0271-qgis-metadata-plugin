@@ -21,10 +21,10 @@
  *                                                                         *
  ***************************************************************************/
 """
-from qgis.PyQt.QtCore import QLocale, QTranslator, QCoreApplication
+from qgis.PyQt.QtCore import QLocale, QTranslator, QCoreApplication, Qt
 from qgis.core import QgsSettings
 from qgis.PyQt.QtGui import QIcon
-from qgis.PyQt.QtWidgets import QAction
+from qgis.PyQt.QtWidgets import QAction, QMenu
 
 # Import the code for the dialog
 from .eCH_0271_plugin_dialog import eCH0271Dialog
@@ -198,6 +198,12 @@ class eCH0271:
             callback=self.run,
             parent=self.iface.mainWindow())
 
+        # Add context menu for layer right-click
+        layer_tree = self.iface.layerTreeView()
+        layer_tree.setContextMenuPolicy(Qt.CustomContextMenu)
+        layer_tree.customContextMenuRequested.connect(
+            self.show_layer_context_menu)
+
         # will be set False in run()
         self.first_start = True
 
@@ -237,3 +243,53 @@ class eCH0271:
         # See if OK was pressed
         if result:
             self.dlg.export_metadata()
+    
+    def show_layer_context_menu(self, pos):
+        """Show context menu for layer right-click.
+        
+        Args:
+            pos: Position where context menu was requested
+        """
+        # Get the layer at the clicked position
+        item = self.iface.layerTreeView().itemAt(pos)
+        
+        if not item:
+            return
+        
+        # Get the layer from the tree item
+        layer = self.iface.layerTreeView().layerForTreeItem(item)
+        
+        if not layer:
+            return
+        
+        # Create context menu
+        menu = QMenu()
+        
+        # Add the eCH-0271 Metadata action
+        action = QAction(self.tr(u'eCH-0271 Metadata'), menu)
+        action.triggered.connect(lambda: self.edit_layer_metadata(layer))
+        menu.addAction(action)
+        
+        # Show menu at cursor position
+        menu.exec_(self.iface.layerTreeView().mapToGlobal(pos))
+    
+    def edit_layer_metadata(self, layer):
+        """Edit eCH-0271 metadata for a specific layer.
+        
+        Args:
+            layer: QGIS layer to edit metadata for
+        """
+        # Create the dialog with the selected layer
+        dlg = eCH0271Dialog(
+            layer=layer,
+            translation_manager=self.translation_manager
+        )
+        
+        # Show the dialog
+        dlg.show()
+        result = dlg.exec_()
+        
+        # Save metadata if OK was pressed
+        if result:
+            dlg.export_metadata()
+

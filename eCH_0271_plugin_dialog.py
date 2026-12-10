@@ -284,7 +284,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Create container widget for togglable content
         def toggle_languages(checked):
             button_text = self._t('otherLanguages', 'Other languages')
-            icon = '▼' if checked else '►'
+            icon = '-' if checked else '+'
             toggle_button.setText(f'{icon} {button_text}')
             for label_widget, field_widget in grid_widgets:
                 label_widget.setVisible(checked)
