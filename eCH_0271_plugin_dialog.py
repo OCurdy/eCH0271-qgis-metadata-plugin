@@ -42,7 +42,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES
+from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES
 from .config.thesaurus_manager import ThesaurusManager
 from .config.geocat_search_widget import GeoNetworkSearchWidget
 from .config.contact_manager import ContactManager
@@ -330,7 +330,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addLayout(form)
 
         # Keywords management section
-        keywords_group = QGroupBox('Keywords from Thesaurus')
+        keywords_group = QGroupBox(self._t('keywordsFromThesaurus', 'Keywords from Thesaurus'))
         keywords_layout = QVBoxLayout(keywords_group)
 
         # GeoNetwork search widget with live API suggestions
@@ -339,15 +339,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         keywords_layout.addWidget(self.geocat_search)
 
         # Selected keywords table (shows multilingues)
-        self.keywords_table = QTableWidget(0, 6)
+        self.keywords_table = QTableWidget(0, 7)
         self.keywords_table.setHorizontalHeaderLabels(
-            ['Keyword (DE)', 'FR', 'IT', 'EN', 'RM', 'Thesaurus'])
-        keywords_layout.addWidget(QLabel('Selected Keywords:'))
+            ['keyword', 'DE', 'FR', 'IT', 'EN', 'RM', 'Thesaurus'])
+        keywords_layout.addWidget(QLabel(self._t('selectedKeywords', 'Selected Keywords:')))
         keywords_layout.addWidget(self.keywords_table)
         
         # Remove button
         remove_button_layout = QHBoxLayout()
-        remove_button = QPushButton('Remove Selected')
+        remove_button = QPushButton(self._t('removeSelected', 'Remove Selected'))
         remove_button.clicked.connect(self._remove_selected_keyword_row)
         remove_button_layout.addStretch()
         remove_button_layout.addWidget(remove_button)
@@ -374,15 +374,19 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         row = self.keywords_table.rowCount()
         self.keywords_table.insertRow(row)
 
-        # Create cells with multilingual labels
-        for col, lang in enumerate(['DE', 'FR', 'IT', 'EN', 'RM']):
+        # First column: keyword (concept name)
+        cell = QTableWidgetItem(concept_name)
+        self.keywords_table.setItem(row, 0, cell)
+
+        # Create cells with multilingual labels (columns 1-5: DE, FR, IT, EN, RM)
+        for col, lang in enumerate(['DE', 'FR', 'IT', 'EN', 'RM'], start=1):
             label = labels_dict.get(lang.lower()) or labels_dict.get(lang) or ''
             cell = QTableWidgetItem(label)
             self.keywords_table.setItem(row, col, cell)
 
-        # Add thesaurus key in last column (not the full name)
+        # Add thesaurus key in last column (column 6)
         cell = QTableWidgetItem(thesaurus_key)
-        self.keywords_table.setItem(row, 5, cell)
+        self.keywords_table.setItem(row, 6, cell)
 
         # Store keyword data for export
         self.selected_keywords.append({
@@ -767,7 +771,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.metadata_revision_date.setDateTime(QDateTime.currentDateTime())
 
         self.status = QComboBox()
-        self.status.addItems(('completed', 'historicalArchive', 'onGoing', 'planned', 'required', 'underDevelopment'))
+        self._populate_combobox_with_translations(self.status, 'progressCodes', PROGRESS_CODES)
         self.maintenance_frequency = QComboBox()
         self._populate_combobox_with_translations(self.maintenance_frequency, 'maintenanceFrequencies', MAINTENANCE_FREQUENCIES_CODES)
         self.reference_system = QLineEdit('EPSG:2056')
@@ -792,6 +796,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         # Extent search widget (always visible for search)
         self.extent_search_widget = ExtentSearchWidget()
+        self.extent_search_widget.set_translation_function(self._t)
         self.extent_search_widget.extent_selected.connect(self._on_extent_selected)
         self.extent_search_widget.setVisible(True)
         extent_layout.addWidget(self.extent_search_widget)
@@ -850,15 +855,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_owner_contact_person = ''
         
         # ===== METADATA CONTACT (With search) =====
-        metadata_group = QGroupBox('Metadata Contact')
+        metadata_group = QGroupBox(self._t('metadataContactLabel', 'Metadata Contact'))
         metadata_layout = QVBoxLayout(metadata_group)
         
         # Metadata contact search bar
         metadata_search_layout = QHBoxLayout()
         self.metadata_contact_search = QLineEdit()
-        self.metadata_contact_search.setPlaceholderText('Search for contact (min 2 chars)...')
+        self.metadata_contact_search.setPlaceholderText(self._t('searchForContacts', 'Search for contact (min 2 chars)...'))
         self.metadata_contact_search.textChanged.connect(self._on_metadata_contact_search_changed)
-        self.metadata_contact_search_btn = QPushButton('Search')
+        self.metadata_contact_search_btn = QPushButton(self._t('extentSearch', 'Search'))
         self.metadata_contact_search_btn.clicked.connect(self._on_metadata_contact_search_clicked)
         metadata_search_layout.addWidget(self.metadata_contact_search, 1)
         metadata_search_layout.addWidget(self.metadata_contact_search_btn)
@@ -868,8 +873,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.metadata_contact_results = QListWidget()
         self.metadata_contact_results.itemClicked.connect(self._on_metadata_contact_selected)
         self.metadata_contact_results.setMaximumHeight(120)
-        self.metadata_contact_info = QLabel('No search')
-        metadata_layout.addWidget(QLabel('Results:'))
+        self.metadata_contact_info = QLabel(self._t('contactNoSearch', 'No search'))
+        metadata_layout.addWidget(QLabel(self._t('contactResults', 'Results:')))
         metadata_layout.addWidget(self.metadata_contact_results)
         metadata_layout.addWidget(self.metadata_contact_info)
         
@@ -881,7 +886,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         metadata_form.addRow(self._t('metadataContactName', 'Name'), self.metadata_contact_name)
         metadata_form.addRow(self._t('metadataContactEmail', 'Email'), self.metadata_contact_email)
-        metadata_form.addRow(self._t('metadataContactOrg', 'Organization'), self.metadata_contact_org)
+        metadata_form.addRow(self._t('organizationLabel', 'Organization'), self.metadata_contact_org)
         
         metadata_layout.addLayout(metadata_form)
         
@@ -901,9 +906,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # POC search bar
         poc_search_layout = QHBoxLayout()
         self.resource_poc_search = QLineEdit()
-        self.resource_poc_search.setPlaceholderText('Search for contact (min 2 chars)...')
+        self.resource_poc_search.setPlaceholderText(self._t('searchForContacts', 'Search for contact (min 2 chars)...'))
         self.resource_poc_search.textChanged.connect(self._on_resource_poc_search_changed)
-        self.resource_poc_search_btn = QPushButton('Search')
+        self.resource_poc_search_btn = QPushButton(self._t('extentSearch', 'Search'))
         self.resource_poc_search_btn.clicked.connect(self._on_resource_poc_search_clicked)
         poc_search_layout.addWidget(self.resource_poc_search, 1)
         poc_search_layout.addWidget(self.resource_poc_search_btn)
@@ -913,7 +918,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_poc_results = QListWidget()
         self.resource_poc_results.itemClicked.connect(self._on_resource_poc_selected)
         self.resource_poc_results.setMaximumHeight(120)
-        poc_layout.addWidget(QLabel('Results:'))
+        poc_layout.addWidget(QLabel(self._t('contactResults', 'Results:')))
         poc_layout.addWidget(self.resource_poc_results)
         
         # POC info label
@@ -928,7 +933,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_poc_org = QLineEdit()
         poc_form.addRow(self._t('pocName', 'Name'), self.resource_poc_name)
         poc_form.addRow(self._t('pocEmail', 'Email'), self.resource_poc_email)
-        poc_form.addRow(self._t('pocOrg', 'Organization'), self.resource_poc_org)
+        poc_form.addRow(self._t('organizationLabel', 'Organization'), self.resource_poc_org)
         poc_layout.addLayout(poc_form)
         
         contact_tabs.addTab(poc_widget, 'Point of Contact')
@@ -940,9 +945,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Owner search bar
         owner_search_layout = QHBoxLayout()
         self.resource_owner_search = QLineEdit()
-        self.resource_owner_search.setPlaceholderText('Search for contact (min 2 chars)...')
+        self.resource_owner_search.setPlaceholderText(self._t('searchForContacts', 'Search for contact (min 2 chars)...'))
         self.resource_owner_search.textChanged.connect(self._on_resource_owner_search_changed)
-        self.resource_owner_search_btn = QPushButton('Search')
+        self.resource_owner_search_btn = QPushButton(self._t('extentSearch', 'Search'))
         self.resource_owner_search_btn.clicked.connect(self._on_resource_owner_search_clicked)
         owner_search_layout.addWidget(self.resource_owner_search, 1)
         owner_search_layout.addWidget(self.resource_owner_search_btn)
@@ -952,7 +957,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_owner_results = QListWidget()
         self.resource_owner_results.itemClicked.connect(self._on_resource_owner_selected)
         self.resource_owner_results.setMaximumHeight(120)
-        owner_layout.addWidget(QLabel('Results:'))
+        owner_layout.addWidget(QLabel(self._t('contactResults', 'Results:')))
         owner_layout.addWidget(self.resource_owner_results)
         
         # Owner info label
@@ -967,7 +972,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_owner_org = QLineEdit()
         owner_form.addRow(self._t('ownerName', 'Name'), self.resource_owner_name)
         owner_form.addRow(self._t('ownerEmail', 'Email'), self.resource_owner_email)
-        owner_form.addRow(self._t('ownerOrg', 'Organization'), self.resource_owner_org)
+        owner_form.addRow(self._t('organizationLabel', 'Organization'), self.resource_owner_org)
         owner_layout.addLayout(owner_form)
         
         contact_tabs.addTab(owner_widget, 'Owner of the Resource')

@@ -47,7 +47,7 @@ class ExtentsSearchWidget(QWidget):
         
         # Language selector (top row)
         lang_layout = QHBoxLayout()
-        lang_label = QLabel('Language:')
+        lang_label = QLabel(self._translate('extentLanguage', 'Language:'))
         
         self.lang_selector = QComboBox()
         self.lang_selector.addItems(['fra', 'ger', 'ita', 'eng', 'roh'])
@@ -60,14 +60,14 @@ class ExtentsSearchWidget(QWidget):
         
         # Search bar with button (second row)
         search_layout = QHBoxLayout()
-        search_label = QLabel('Search:')
+        search_label = QLabel(self._translate('extentSearch', 'Search:'))
         
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText('Type to search extents...')
+        self.search_input.setPlaceholderText(self._translate('extentSearchPlaceholder', 'Type to search extents...'))
         self.search_input.textChanged.connect(self._on_search_changed)
         self.search_input.returnPressed.connect(self._on_search_clicked)
         
-        self.search_button = QPushButton('Search')
+        self.search_button = QPushButton(self._translate('extentSearch', 'Search'))
         self.search_button.clicked.connect(self._on_search_clicked)
         self.search_button.setMaximumWidth(80)
         
@@ -77,7 +77,7 @@ class ExtentsSearchWidget(QWidget):
         layout.addLayout(search_layout)
         
         # Suggestions list - display extent titles with details
-        suggestions_label = QLabel('Available Extents:')
+        suggestions_label = QLabel(self._translate('extentAvailable', 'Available Extents:'))
         layout.addWidget(suggestions_label)
         
         self.suggestions = QListWidget()
@@ -90,6 +90,19 @@ class ExtentsSearchWidget(QWidget):
         self.details_label.setStyleSheet('color: gray; font-size: 10px;')
         self.details_label.setWordWrap(True)
         layout.addWidget(self.details_label)
+    
+    def _translate(self, key, default):
+        """Translate UI text. Override in subclass for actual translations."""
+        return default
+    
+    def set_translation_function(self, translate_func):
+        """
+        Set external translation function.
+        
+        Args:
+            translate_func: Function taking (key, default) and returning translated string
+        """
+        self._translate = translate_func
     
     def _on_search_changed(self, text: str):
         """Handle search input changes - only show button when text exists."""

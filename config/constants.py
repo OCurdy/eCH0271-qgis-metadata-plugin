@@ -40,6 +40,12 @@ MAINTENANCE_FREQUENCIES_CODES = (
     'notPlanned', 'periodic', 'unknown', 'biennially',
 )
 
+# MD_ProgressCode - Status codes
+PROGRESS_CODES = (
+    'completed', 'historicalArchive', 'obsolete', 'ongoing', 'planned',
+    'required', 'underDevelopment',
+)
+
 # Swiss-specific topic categories
 SUBTOPIC_CATEGORIES_CODES = (
     'imageryBaseMapsEarthCover_BaseMaps', 'imageryBaseMapsEarthCover_EarthCover',

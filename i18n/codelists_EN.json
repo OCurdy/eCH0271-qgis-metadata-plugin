@@ -113,6 +113,27 @@
     "tabIdentification": "Identification",
     "tabStatus": "Status & extents",
     "tabAccess": "Access & contact",
-    "tabAssociated": "Associated & other"
+    "tabAssociated": "Associated & other",
+    "keywordsFromThesaurus": "Keywords from Thesaurus",
+    "selectedKeywords": "Selected Keywords",
+    "removeSelected": "Remove Selected",
+    "extentLanguage": "Language",
+    "extentSearch": "Search",
+    "extentAvailable": "Available Extents",
+    "extentSearchPlaceholder": "Type to search extents...",
+    "searchForContacts": "Search for contacts (min 2 chars)",
+    "metadataContactLabel": "Metadata Contact",
+    "contactResults": "Results",
+    "contactNoSearch": "No search",
+    "organizationLabel": "Organization"
+  },
+  "progressCodes": {
+    "completed": "Completed",
+    "historicalArchive": "Historical Archive",
+    "obsolete": "Obsolete",
+    "ongoing": "Ongoing",
+    "planned": "Planned",
+    "required": "Required",
+    "underDevelopment": "Under Development"
   }
 }

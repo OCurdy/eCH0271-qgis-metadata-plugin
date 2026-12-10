@@ -113,6 +113,27 @@
     "tabIdentification": "Identificaziun",
     "tabStatus": "Status e extensiun",
     "tabAccess": "Access e contact",
-    "tabAssociated": "Associà e auter"
+    "tabAssociated": "Associà e auter",
+    "keywordsFromThesaurus": "Pleds-clav dal Thesaurus",
+    "selectedKeywords": "Pleds-clav tschernids",
+    "removeSelected": "Stgir tschernids",
+    "extentLanguage": "Lingua",
+    "extentSearch": "Tschertga",
+    "extentAvailable": "Extensiuns disponiblas",
+    "extentSearchPlaceholder": "Tippa per tschertgar extensiuns...",
+    "searchForContacts": "Tschertga contacts (min 2 caracters)",
+    "metadataContactLabel": "Contact metadata",
+    "contactResults": "Resultats",
+    "contactNoSearch": "Nagina tschertga",
+    "organizationLabel": "Organisaziun"
+  },
+  "progressCodes": {
+    "completed": "Cumplet",
+    "historicalArchive": "Archiv historic",
+    "obsolete": "Obsolet",
+    "ongoing": "En curs",
+    "planned": "Planifscha",
+    "required": "Requisì",
+    "underDevelopment": "En svilup"
   }
 }

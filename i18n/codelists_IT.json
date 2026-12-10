@@ -113,6 +113,27 @@
     "tabIdentification": "Identificazione",
     "tabStatus": "Stato ed estensione",
     "tabAccess": "Accesso e contatto",
-    "tabAssociated": "Associato e altro"
+    "tabAssociated": "Associato e altro",
+    "keywordsFromThesaurus": "Parole chiave dal Thesaurus",
+    "selectedKeywords": "Parole chiave selezionate",
+    "removeSelected": "Rimuovi selezionati",
+    "extentLanguage": "Lingua",
+    "extentSearch": "Ricerca",
+    "extentAvailable": "Estensioni disponibili",
+    "extentSearchPlaceholder": "Digita per cercare le estensioni...",
+    "searchForContacts": "Cerca contatti (min 2 caratteri)",
+    "metadataContactLabel": "Contatto metadati",
+    "contactResults": "Risultati",
+    "contactNoSearch": "Nessuna ricerca",
+    "organizationLabel": "Organizzazione"
+  },
+  "progressCodes": {
+    "completed": "Completato",
+    "historicalArchive": "Archivio storico",
+    "obsolete": "Obsoleto",
+    "ongoing": "In corso",
+    "planned": "Pianificato",
+    "required": "Richiesto",
+    "underDevelopment": "In sviluppo"
   }
 }
