@@ -50,6 +50,10 @@ from .config.translation_manager import TranslationManager
 from .config.layer_metadata_manager import LayerMetadataManager
 from .config.subtemplate_manager import SubtemplateManager
 from .config.extent_search_widget import ExtentSearchWidget
+from .config.api.geonetwork_service import GeoNetworkService
+from .config.credentials_manager import CredentialsManager
+from .config.ui.geonetwork_login_dialog import GeoNetworkLoginDialog
+from .config.ui.geonetwork_upload_dialog import GeoNetworkUploadDialog
 
 from qgis.core import QgsMapLayer
 
@@ -139,6 +143,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.translation_manager.detect_qgis_language()
         else:
             self.translation_manager = translation_manager
+        
+        # Initialize GeoCAT services
+        self.geonetwork_service = GeoNetworkService()
+        self.credentials_manager = CredentialsManager()
+        self.geocat_logged_in = False
+        self.geocat_username = None
 
         # Initialize thesaurus manager
         plugin_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -188,6 +198,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         export_button = QPushButton(self.translation_manager.get_ui_string('export_button'))
         export_button.clicked.connect(self.export_metadata)
         buttons_layout.addWidget(export_button)
+        
+        # GeoCAT buttons
+        self.geocat_login_button = QPushButton(self.translation_manager.get_ui_string('loginGeocat'))
+        self.geocat_login_button.clicked.connect(self._on_geocat_login_clicked)
+        buttons_layout.addWidget(self.geocat_login_button)
+        
+        self.geocat_push_button = QPushButton(self.translation_manager.get_ui_string('pushToGeocat'))
+        self.geocat_push_button.clicked.connect(self._on_geocat_push_clicked)
+        self.geocat_push_button.setEnabled(False)  # Disabled until logged in
+        buttons_layout.addWidget(self.geocat_push_button)
         
         validate_button = QPushButton(self.translation_manager.get_ui_string('validate_button'))
         validate_button.clicked.connect(self.validate_xml)
@@ -3002,6 +3022,155 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             msg_text = self.translation_manager.get_message('saveErrorMsg', exc=str(e))
             QMessageBox.critical(self, msg_title, msg_text)
             return False
+    
+    def _on_geocat_login_clicked(self):
+        """Handle GeoCAT login button click."""
+        dialog = GeoNetworkLoginDialog(self)
+        dialog.login_successful.connect(self._on_geocat_login_successful)
+        dialog.login_failed.connect(self._on_geocat_login_failed)
+        
+        if dialog.exec_() == QDialog.Accepted:
+            # Get the authenticated service from dialog
+            self.geonetwork_service = dialog.get_geonetwork_service()
+            if self.geonetwork_service.is_authenticated():
+                self._update_geocat_status(True)
+    
+    def _on_geocat_login_successful(self, message: str):
+        """Handle successful GeoCAT login."""
+        user_info = self.geonetwork_service.get_user_info()
+        self.geocat_username = user_info.get('username', 'Unknown') if user_info else 'Unknown'
+        self.geocat_logged_in = True
+        self._update_geocat_status(True)
+        
+        QMessageBox.information(
+            self,
+            self.translation_manager.get_ui_string('geocatConnectionStatus'),
+            message
+        )
+    
+    def _on_geocat_login_failed(self, message: str):
+        """Handle failed GeoCAT login."""
+        self.geocat_logged_in = False
+        self._update_geocat_status(False)
+        QMessageBox.critical(
+            self,
+            self.translation_manager.get_ui_string('geocatConnectionStatus'),
+            message
+        )
+    
+    def _update_geocat_status(self, logged_in: bool):
+        """Update GeoCAT button states based on login status."""
+        if logged_in:
+            self.geocat_login_button.setText(
+                f"{self.translation_manager.get_ui_string('geocatLogout')} ({self.geocat_username})"
+            )
+            self.geocat_push_button.setEnabled(True)
+        else:
+            self.geocat_login_button.setText(
+                self.translation_manager.get_ui_string('loginGeocat')
+            )
+            self.geocat_push_button.setEnabled(False)
+    
+    def _generate_xml_in_memory(self) -> tuple:
+        """Generate XML in memory without file dialog.
+        
+        Returns:
+            Tuple of (xml_bytes: bytes or None, temp_path: str or None)
+        """
+        if not self.validate():
+            return None, None
+        
+        try:
+            # Build XML
+            xml_root = self.build_xml()
+            xml_bytes = ET.tostring(xml_root, encoding='utf-8', xml_declaration=True)
+            
+            # Validate XSD
+            valid, validation_msg = self.validate_against_xsd(xml_bytes)
+            if not valid:
+                reply = QMessageBox.warning(
+                    self,
+                    self.translation_manager.get_message('xsdValidationFailed'),
+                    validation_msg,
+                    QMessageBox.Yes | QMessageBox.No
+                )
+                if reply != QMessageBox.Yes:
+                    return None, None
+            
+            # Save to temporary file
+            import tempfile
+            temp_fd, temp_path = tempfile.mkstemp(suffix='.xml', prefix='ech0271_')
+            os.write(temp_fd, xml_bytes)
+            os.close(temp_fd)
+            
+            return xml_bytes, temp_path
+        
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                self.translation_manager.get_message('exportErrorTitle'),
+                str(e)
+            )
+            return None, None
+    
+    def _on_geocat_push_clicked(self):
+        """Handle push to GeoCAT button click."""
+        if not self.geocat_logged_in:
+            QMessageBox.warning(
+                self,
+                self.translation_manager.get_ui_string('geocatConnectionStatus'),
+                self.translation_manager.get_ui_string('geocatLoginRequired')
+            )
+            return
+        
+        # Generate XML in memory
+        xml_bytes, temp_path = self._generate_xml_in_memory()
+        if not temp_path:
+            return
+        
+        try:
+            # Show upload dialog
+            upload_dialog = GeoNetworkUploadDialog(
+                self.geonetwork_service,
+                temp_path,
+                self
+            )
+            upload_dialog.upload_successful.connect(
+                lambda msg, data: self._on_geocat_upload_successful(msg, data, temp_path)
+            )
+            upload_dialog.upload_failed.connect(
+                lambda msg: self._on_geocat_upload_failed(msg, temp_path)
+            )
+            
+            upload_dialog.exec_()
+        
+        except Exception as e:
+            QMessageBox.critical(
+                self,
+                self.translation_manager.get_message('exportErrorTitle'),
+                str(e)
+            )
+            # Clean up temp file
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+    
+    def _on_geocat_upload_successful(self, message: str, response_data: dict, temp_path: str):
+        """Handle successful GeoCAT upload."""
+        # Clean up temporary file
+        try:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+        except Exception:
+            pass
+    
+    def _on_geocat_upload_failed(self, message: str, temp_path: str):
+        """Handle failed GeoCAT upload."""
+        # Clean up temporary file
+        try:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+        except Exception:
+            pass
     
     def open_help(self) -> None:
         """Open help in browser - geocat standards and models page."""
