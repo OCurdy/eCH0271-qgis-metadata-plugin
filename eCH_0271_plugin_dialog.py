@@ -996,10 +996,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # ===== ONLINE RESOURCES =====
         online_group = QGroupBox(self._t('onlineResources', 'Online resources'))
         online_layout = QVBoxLayout(online_group)
-        self.online_table = QTableWidget(0, 6)
+        self.online_table = QTableWidget(0, 11)
         self.online_table.setHorizontalHeaderLabels(
-            ['URL', self._t('protocol', 'Protocol'), self._t('name', 'Name'), 
-             self._t('descriptionDe', 'Description DE'), self._t('descriptionFr', 'Description FR'), 
+            ['URL', self._t('protocol', 'Protocol'), 
+             self._t('nameDe', 'Name DE'), self._t('nameFr', 'Name FR'), 
+             self._t('nameIt', 'Name IT'), self._t('nameEn', 'Name EN'),
+             self._t('descriptionDe', 'Description DE'), self._t('descriptionFr', 'Description FR'),
+             self._t('descriptionIt', 'Description IT'), self._t('descriptionEn', 'Description EN'),
              self._t('function', 'Function')])
         online_layout.addWidget(self.online_table)
         online_buttons = QHBoxLayout()
@@ -1023,8 +1026,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """Add a new row to the online resources table with protocol combo box."""
         row = self.online_table.rowCount()
         self.online_table.insertRow(row)
-        # Columns 0, 2, 3, 4, 5: URL, Name, Descriptions, Function (QLineEdit)
-        for col in [0, 2, 3, 4, 5]:
+        # Columns 0, 2-5 (names), 6-9 (descriptions), 10 (function): QLineEdit
+        for col in [0, 2, 3, 4, 5, 6, 7, 8, 9, 10]:
             item = QTableWidgetItem('')
             item.setFlags(item.flags() | Qt.ItemIsEditable)
             self.online_table.setItem(row, col, item)
@@ -1770,11 +1773,18 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         for row in range(self.online_table.rowCount()):
             url = self._table_text(self.online_table, row, 0)
             protocol = self._table_combo_code(self.online_table, row, 1)
-            name = self._table_text(self.online_table, row, 2)
-            description_de = self._table_text(self.online_table, row, 3)
-            description_fr = self._table_text(self.online_table, row, 4)
-            function = self._table_text(self.online_table, row, 5)
-            if not any((url, protocol, name, description_de, description_fr, function)):
+            # Read name fields (columns 2-5: DE, FR, IT, EN)
+            name_de = self._table_text(self.online_table, row, 2)
+            name_fr = self._table_text(self.online_table, row, 3)
+            name_it = self._table_text(self.online_table, row, 4)
+            name_en = self._table_text(self.online_table, row, 5)
+            # Read description fields (columns 6-9: DE, FR, IT, EN)
+            description_de = self._table_text(self.online_table, row, 6)
+            description_fr = self._table_text(self.online_table, row, 7)
+            description_it = self._table_text(self.online_table, row, 8)
+            description_en = self._table_text(self.online_table, row, 9)
+            function = self._table_text(self.online_table, row, 10)
+            if not any((url, protocol, name_de, name_fr, name_it, name_en, description_de, description_fr, description_it, description_en, function)):
                 continue
             online = ET.SubElement(digital_options, self.q('mrd', 'onLine'))
             ci_online = ET.SubElement(online, self.q('cit', 'CI_OnlineResource'))
@@ -1784,15 +1794,48 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if protocol:
                 protocol_element = ET.SubElement(ci_online, self.q('cit', 'protocol'))
                 ET.SubElement(protocol_element, self.q('gco', 'CharacterString')).text = protocol
-            if name:
-                name_element = ET.SubElement(ci_online, self.q('cit', 'name'))
-                ET.SubElement(name_element, self.q('gco', 'CharacterString')).text = name
-            if description_de or description_fr:
-                fields = {
-                    'DE': QLineEdit(description_de),
-                    'FR': QLineEdit(description_fr),
+            # Write name with multilingual support
+            if name_de or name_fr or name_it or name_en:
+                name_fields = {
+                    'DE': name_de or '',
+                    'FR': name_fr or '',
+                    'IT': name_it or '',
+                    'EN': name_en or '',
                 }
-                self._free_text(ci_online, 'cit', 'description', fields)
+                # Remove empty values but keep the structure
+                name_fields = {k: v for k, v in name_fields.items() if v}
+                if name_fields:
+                    name_element = ET.SubElement(ci_online, self.q('cit', 'name'))
+                    name_element.set(self.q('xsi', 'type'), 'lan:PT_FreeText_PropertyType')
+                    # Use first available value as default
+                    default_name = next(iter(name_fields.values()))
+                    ET.SubElement(name_element, self.q('gco', 'CharacterString')).text = default_name
+                    # Add multilingual translations
+                    free_text = ET.SubElement(name_element, self.q('lan', 'PT_FreeText'))
+                    for language in ['DE', 'FR', 'IT', 'EN']:
+                        if language in name_fields and name_fields[language]:
+                            text_group = ET.SubElement(free_text, self.q('lan', 'textGroup'))
+                            localised = ET.SubElement(
+                                text_group, self.q('lan', 'LocalisedCharacterString'),
+                                {'locale': '#' + language})
+                            localised.text = name_fields[language]
+            # Write description with multilingual support
+            if description_de or description_fr or description_it or description_en:
+                desc_fields = {
+                    'DE': description_de or '',
+                    'FR': description_fr or '',
+                    'IT': description_it or '',
+                    'EN': description_en or '',
+                }
+                # Remove empty values but keep the structure
+                desc_fields = {k: v for k, v in desc_fields.items() if v}
+                if desc_fields:
+                    self._free_text(ci_online, 'cit', 'description', {
+                        'DE': QLineEdit(desc_fields.get('DE', '')),
+                        'FR': QLineEdit(desc_fields.get('FR', '')),
+                        'IT': QLineEdit(desc_fields.get('IT', '')),
+                        'EN': QLineEdit(desc_fields.get('EN', '')),
+                    })
             if function:
                 function_element = ET.SubElement(ci_online, self.q('cit', 'function'))
                 function_code = ET.SubElement(function_element, self.q('cit', 'CI_OnLineFunctionCode'))
@@ -2627,31 +2670,63 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if proto_elem is not None and proto_elem.text:
                     protocol = proto_elem.text
                 
-                # Extract name
-                name = ''
-                name_elem = online_res.find('.//{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
-                if name_elem is not None and name_elem.text:
-                    name = name_elem.text
+                # Extract name (multilingual: DE, FR, IT, EN)
+                name_de = ''
+                name_fr = ''
+                name_it = ''
+                name_en = ''
+                name_elem = online_res.find('.//{' + NAMESPACES['cit'] + '}name')
+                if name_elem is not None:
+                    # Get default value (usually DE)
+                    default_val = name_elem.find('./{' + NAMESPACES['gco'] + '}CharacterString')
+                    if default_val is not None and default_val.text:
+                        name_de = default_val.text
+                    
+                    # Get multilingual values
+                    free_text = name_elem.find('.//{' + NAMESPACES['lan'] + '}PT_FreeText')
+                    if free_text is not None:
+                        for text_group in free_text.findall('.//{' + NAMESPACES['lan'] + '}textGroup'):
+                            localized = text_group.find('.//{' + NAMESPACES['lan'] + '}LocalisedCharacterString')
+                            if localized is not None:
+                                locale = localized.get('locale', '').lstrip('#').upper()
+                                if localized.text:
+                                    if locale == 'DE':
+                                        name_de = localized.text
+                                    elif locale == 'FR':
+                                        name_fr = localized.text
+                                    elif locale == 'IT':
+                                        name_it = localized.text
+                                    elif locale == 'EN':
+                                        name_en = localized.text
                 
-                # Extract description (multilingual)
+                # Extract description (multilingual: DE, FR, IT, EN)
                 desc_de = ''
                 desc_fr = ''
+                desc_it = ''
+                desc_en = ''
                 desc_elem = online_res.find('.//{' + NAMESPACES['cit'] + '}description')
                 if desc_elem is not None:
-                    # Get default value
+                    # Get default value (usually DE)
                     default_val = desc_elem.find('./{' + NAMESPACES['gco'] + '}CharacterString')
                     if default_val is not None and default_val.text:
                         desc_de = default_val.text
                     
-                    # Get FR value
+                    # Get multilingual values
                     free_text = desc_elem.find('.//{' + NAMESPACES['lan'] + '}PT_FreeText')
                     if free_text is not None:
                         for text_group in free_text.findall('.//{' + NAMESPACES['lan'] + '}textGroup'):
                             localized = text_group.find('.//{' + NAMESPACES['lan'] + '}LocalisedCharacterString')
                             if localized is not None:
                                 locale = localized.get('locale', '').lstrip('#').upper()
-                                if locale == 'FR' and localized.text:
-                                    desc_fr = localized.text
+                                if localized.text:
+                                    if locale == 'DE':
+                                        desc_de = localized.text
+                                    elif locale == 'FR':
+                                        desc_fr = localized.text
+                                    elif locale == 'IT':
+                                        desc_it = localized.text
+                                    elif locale == 'EN':
+                                        desc_en = localized.text
                 
                 # Extract function
                 function = ''
@@ -2660,27 +2735,32 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     function = func_elem.get('codeListValue')
                 
                 # Add row
-                if url or protocol or name or desc_de or desc_fr or function:
+                if url or protocol or name_de or name_fr or name_it or name_en or desc_de or desc_fr or desc_it or desc_en or function:
                     row = self.online_table.rowCount()
                     self.online_table.insertRow(row)
                     
-                    # Add columns
+                    # Add columns: URL, Protocol, Name DE, Name FR, Name IT, Name EN, Desc DE, Desc FR, Desc IT, Desc EN, Function
                     self.online_table.setItem(row, 0, QTableWidgetItem(url))
                     self.online_table.setItem(row, 1, QTableWidgetItem(protocol))
-                    self.online_table.setItem(row, 2, QTableWidgetItem(name))
-                    self.online_table.setItem(row, 3, QTableWidgetItem(desc_de))
-                    self.online_table.setItem(row, 4, QTableWidgetItem(desc_fr))
+                    self.online_table.setItem(row, 2, QTableWidgetItem(name_de))
+                    self.online_table.setItem(row, 3, QTableWidgetItem(name_fr))
+                    self.online_table.setItem(row, 4, QTableWidgetItem(name_it))
+                    self.online_table.setItem(row, 5, QTableWidgetItem(name_en))
+                    self.online_table.setItem(row, 6, QTableWidgetItem(desc_de))
+                    self.online_table.setItem(row, 7, QTableWidgetItem(desc_fr))
+                    self.online_table.setItem(row, 8, QTableWidgetItem(desc_it))
+                    self.online_table.setItem(row, 9, QTableWidgetItem(desc_en))
                     
                     # Add function combo
                     func_combo = QComboBox()
                     # Copy from first row's combo if exists
-                    if self.online_table.cellWidget(0, 5):
-                        for i in range(self.online_table.cellWidget(0, 5).count()):
+                    if self.online_table.cellWidget(0, 1):
+                        for i in range(self.online_table.cellWidget(0, 1).count()):
                             func_combo.addItem(
-                                self.online_table.cellWidget(0, 5).itemText(i),
-                                self.online_table.cellWidget(0, 5).itemData(i)
+                                self.online_table.cellWidget(0, 1).itemText(i),
+                                self.online_table.cellWidget(0, 1).itemData(i)
                             )
-                    self.online_table.setCellWidget(row, 5, func_combo)
+                    self.online_table.setCellWidget(row, 10, func_combo)
                     
                     # Set function value
                     if function:

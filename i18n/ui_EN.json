@@ -249,6 +249,12 @@
     "lang_ger": "German",
     "lang_ita": "Italian",
     "lang_eng": "English",
-    "lang_roh": "Romansh"
+    "lang_roh": "Romansh",
+    "nameDe": "Name DE",
+    "nameFr": "Name FR",
+    "nameIt": "Name IT",
+    "nameEn": "Name EN",
+    "descriptionIt": "Description IT",
+    "descriptionEn": "Description EN"
   }
 }
