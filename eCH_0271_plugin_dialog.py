@@ -158,9 +158,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         # Translate tab titles
         self.tabs.setTabText(0, self.translation_manager.translate_ui('formLabels', 'tabIdentification', 'Identification'))
-        self.tabs.setTabText(1, self.translation_manager.translate_ui('formLabels', 'tabStatus', 'Status & extents'))
-        self.tabs.setTabText(2, self.translation_manager.translate_ui('formLabels', 'tabAccess', 'Access & contact'))
-        self.tabs.setTabText(3, self.translation_manager.translate_ui('formLabels', 'tabAssociated', 'Associated & other'))
+        self.tabs.setTabText(1, self.translation_manager.translate_ui('formLabels', 'tabStatus', 'Status and extents'))
+        self.tabs.setTabText(2, self.translation_manager.translate_ui('formLabels', 'tabAccess', 'Access and contact'))
+        self.tabs.setTabText(3, self.translation_manager.translate_ui('formLabels', 'tabAssociated', 'Associated and other'))
 
         layout = QVBoxLayout(self)
         layout.setContentsMargins(12, 12, 12, 12)
@@ -852,10 +852,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addWidget(extent_group)
 
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t('tabStatus', 'Status & extents'))
+        self.tabs.addTab(scroll, self._t('tabStatus', 'Status and extents'))
 
     def _build_access_tab(self):
-        """Build Access & Contact tab with simplified structure."""
+        """Build Access and Contact tab with simplified structure."""
         scroll, page = self._scroll_tab()
         layout = QVBoxLayout(page)
         
@@ -904,7 +904,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addWidget(metadata_group)
         
         # ===== DATA CONTACT (Tabbed: POC + Owner) =====
-        data_contact_group = QGroupBox('Data Contact')
+        data_contact_group = QGroupBox(self._t('dataContact', 'Data Contact'))
         data_contact_layout = QVBoxLayout(data_contact_group)
         
         # Create tabs for POC and Owner
@@ -937,12 +937,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_poc_name = QLineEdit()
         self.resource_poc_email = QLineEdit()
         self.resource_poc_org = QLineEdit()
-        poc_form.addRow(self._t('pocName', 'Name'), self.resource_poc_name)
-        poc_form.addRow(self._t('pocEmail', 'Email'), self.resource_poc_email)
+        poc_form.addRow(self._t('name', 'Name'), self.resource_poc_name)
+        poc_form.addRow(self._t('email', 'Email'), self.resource_poc_email)
         poc_form.addRow(self._t('organizationLabel', 'Organization'), self.resource_poc_org)
         poc_layout.addLayout(poc_form)
         
-        contact_tabs.addTab(poc_widget, 'Point of Contact')
+        contact_tabs.addTab(poc_widget, self._t('pointOfContact', 'Point of Contact'))
         
         # OWNER TAB
         owner_widget = QWidget()
@@ -971,12 +971,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_owner_name = QLineEdit()
         self.resource_owner_email = QLineEdit()
         self.resource_owner_org = QLineEdit()
-        owner_form.addRow(self._t('ownerName', 'Name'), self.resource_owner_name)
-        owner_form.addRow(self._t('ownerEmail', 'Email'), self.resource_owner_email)
+        owner_form.addRow(self._t('name', 'Name'), self.resource_owner_name)
+        owner_form.addRow(self._t('email', 'Email'), self.resource_owner_email)
         owner_form.addRow(self._t('organizationLabel', 'Organization'), self.resource_owner_org)
         owner_layout.addLayout(owner_form)
         
-        contact_tabs.addTab(owner_widget, 'Owner of the Resource')
+        contact_tabs.addTab(owner_widget, self._t('ownerOfResource', 'Owner of the Resource'))
         
         data_contact_layout.addWidget(contact_tabs)
         layout.addWidget(data_contact_group)
@@ -993,7 +993,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         online_layout = QVBoxLayout(online_group)
         self.online_table = QTableWidget(0, 6)
         self.online_table.setHorizontalHeaderLabels(
-            ['URL', self._t('protocol', 'Protocol'), 'Name', 'Description DE', 'Description FR', 'Function'])
+            ['URL', self._t('protocol', 'Protocol'), self._t('name', 'Name'), 
+             self._t('descriptionDe', 'Description DE'), self._t('descriptionFr', 'Description FR'), 
+             self._t('function', 'Function')])
         online_layout.addWidget(self.online_table)
         online_buttons = QHBoxLayout()
         add_row = QPushButton(self._t('addRow', 'Add'))
@@ -1007,7 +1009,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         online_layout.addLayout(online_buttons)
         layout.addWidget(online_group)
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t('tabAccess', 'Access & contact'))
+        self.tabs.addTab(scroll, self._t('tabAccess', 'Access and contact'))
         
         # Initialize with one empty row
         self._add_online_row()
@@ -1075,7 +1077,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Initialize with one empty row
         self._add_associated_row()
 
-        basic_group = QGroupBox(self._t('tabAssociated', 'Associated & other'))
+        basic_group = QGroupBox(self._t('tabAssociated', 'Associated and other'))
         basic_layout = QFormLayout(basic_group)
         self.basic_geodata = QCheckBox(self.translation_manager.get_ui_string('basic_geodata_label'))
         self.basic_geodata_id = QLineEdit()
@@ -1088,7 +1090,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         basic_layout.addRow(self._t('basicGeodataLevel', 'Legal level'), self.basic_geodata_level)
         layout.addWidget(basic_group)
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t('tabAssociated', 'Associated & other'))
+        self.tabs.addTab(scroll, self._t('tabAssociated', 'Associated and other'))
 
     def _text(self, parent, tag_prefix, tag_name, text, lang=None):
         element = ET.SubElement(parent, self.q(tag_prefix, tag_name))
