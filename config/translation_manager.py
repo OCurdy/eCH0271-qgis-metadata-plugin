@@ -280,3 +280,29 @@ class TranslationManager:
         else:
             # Return QGIS format as-is
             return current
+    
+    def get_legal_terms_list(self) -> list:
+        """Get list of legal terms with their translated labels.
+        
+        Returns:
+            List of tuples (code, translated_label) from legalTerms section
+        """
+        translations = self.translations.get(self.current_language, {})
+        legal_terms = translations.get('legalTerms', {})
+        
+        # Return as list of tuples, preserving order: empty string first, then others
+        result = []
+        if '' in legal_terms:
+            result.append(('', legal_terms['']))
+        
+        # Add other terms in a consistent order
+        for key in ['OPEN', 'ASK', 'BY', 'BY_ASK', 'BY-SA', 'ZERO']:
+            if key in legal_terms:
+                result.append((key, legal_terms[key]))
+        
+        # Add any remaining terms
+        for key, value in legal_terms.items():
+            if key not in ('', 'OPEN', 'ASK', 'BY', 'BY_ASK', 'BY-SA', 'ZERO'):
+                result.append((key, value))
+        
+        return result

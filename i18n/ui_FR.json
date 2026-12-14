@@ -124,6 +124,7 @@
     "associationType": "Type d'association",
     "addRow": "Ajouter",
     "removeRow": "Supprimer",
+    "legalConstraints": "Contraintes légales / autres contraintes",
     "onlineResources": "Ressources en ligne",
     "protocol": "Protocole",
     "otherLanguages": "Autres langues",

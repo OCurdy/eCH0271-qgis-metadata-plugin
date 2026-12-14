@@ -62,16 +62,6 @@ FORM_CLASS, _ = uic.loadUiType(
 
 class eCH0271Dialog(QDialog, FORM_CLASS):
 
-    LEGAL_TERMS = (
-        ('', ''),
-        ('OPEN', 'Opendata OPEN: Freie Nutzung.'),
-        ('ASK', 'Opendata ASK: Freie Nutzung. Kommerzielle Nutzung nur mit Bewilligung des Datenlieferanten zulässig.'),
-        ('BY', 'Opendata BY: Freie Nutzung. Quellenangabe ist Pflicht.'),
-        ('BY_ASK', 'Opendata BY ASK: Freie Nutzung. Quellenangabe ist Pflicht. Kommerzielle Nutzung nur mit Bewilligung des Datenlieferanten zulässig.'),
-        ('BY-SA', 'Opendata BY-SA: Freie Nutzung und Weitergabe. Quellenangabe und Weitergabe unter gleichen Bedingungen.'),
-        ('ZERO', 'Opendata ZERO: Freie Nutzung. Keine Pflicht zur Quellenangabe.'),
-    )
-
     def __init__(self, translation_manager=None, parent=None, layer=None):
         super(eCH0271Dialog, self).__init__(parent)
         self.setupUi(self)
@@ -354,6 +344,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         self.default_resource_locale = QComboBox()
         self.default_resource_locale.addItems(('DE', 'FR', 'IT', 'EN'))
+        # Pre-select current QGIS language
+        current_lang = self.translation_manager.get_current_language_code(target_format='qgis')
+        index = self.default_resource_locale.findData(current_lang)
+        if index >= 0:
+            self.default_resource_locale.setCurrentIndex(index)
+        
         self.topic_category = QComboBox()
         self._populate_combobox_with_translations(self.topic_category, 'topicCategories', TOPIC_CATEGORIES_CODES)
         self.subtopic_category = QComboBox()
@@ -986,9 +982,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addWidget(data_contact_group)
         
         # ===== LEGAL CONSTRAINTS =====
-        layout.addWidget(QLabel('Legal constraints / other constraints'))
+        layout.addWidget(QLabel(self._t('legalConstraints', 'Legal constraints / other constraints')))
         self.legal_constraint = QComboBox()
-        for key, label in self.LEGAL_TERMS:
+        for key, label in self.translation_manager.get_legal_terms_list():
             self.legal_constraint.addItem(label, key)
         layout.addWidget(self.legal_constraint)
 
