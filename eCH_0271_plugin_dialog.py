@@ -13,7 +13,8 @@ except ImportError:
     lxml_etree = None
 
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import Qt, QDateTime, QDate
+from qgis.PyQt.QtCore import Qt, QDateTime, QDate, QSize
+from qgis.PyQt.QtGui import QPixmap, QIcon
 from qgis.PyQt.QtWidgets import (
     
     QAction,
@@ -216,9 +217,22 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         all_buttons_layout.addLayout(buttons_layout)
         
-        # Second row: GeoCAT buttons (login, push)
+        # Second row: GeoCAT buttons (login, push) with logo
         geocat_buttons_layout = QHBoxLayout()
         geocat_buttons_layout.addStretch()
+        
+        # Add GeoCAT logo
+        plugin_dir = os.path.dirname(os.path.abspath(__file__))
+        logo_path = os.path.join(plugin_dir, 'resources', 'geocat_logo.svg')
+        
+        if os.path.exists(logo_path):
+            geocat_logo = QLabel()
+            geocat_pixmap = QPixmap(logo_path)
+            if not geocat_pixmap.isNull():
+                scaled_pixmap = geocat_pixmap.scaledToHeight(24, Qt.SmoothTransformation)
+                geocat_logo.setPixmap(scaled_pixmap)
+                geocat_logo.setToolTip('GeoCAT - Swiss Geospatial Metadata Catalog')
+                geocat_buttons_layout.addWidget(geocat_logo)
         
         self.geocat_login_button = QPushButton(self.translation_manager.get_ui_string('loginGeocat'))
         self.geocat_login_button.clicked.connect(self._on_geocat_login_clicked)
