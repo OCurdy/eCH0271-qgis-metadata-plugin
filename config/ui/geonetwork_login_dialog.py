@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
-"""GeoNetwork Login Dialog - User authentication for GeoCAT."""
+"""GeoNetwork Login Dialog - User authentication for geocat."""
 
+import os
 from qgis.PyQt.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, 
     QPushButton, QComboBox, QMessageBox, QCheckBox
@@ -14,7 +15,7 @@ from ..translation_manager import TranslationManager
 
 class GeoNetworkLoginDialog(QDialog):
     """
-    Dialog for authenticating with GeoNetwork/GeoCAT.
+    Dialog for authenticating with GeoNetwork/geocat.
     
     Features:
     - Username/password input
@@ -36,9 +37,12 @@ class GeoNetworkLoginDialog(QDialog):
         super().__init__(parent)
         self.geonetwork_service = GeoNetworkService()
         self.credentials_manager = CredentialsManager()
-        self.translator = TranslationManager()
         
-        self.setWindowTitle("Login to GeoCAT")
+        # Initialize translator with plugin directory
+        plugin_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        self.translator = TranslationManager(plugin_dir)
+        
+        self.setWindowTitle("Login to geocat")
         self.setModal(True)
         self.setMinimumWidth(400)
         
@@ -51,7 +55,7 @@ class GeoNetworkLoginDialog(QDialog):
         
         # Environment selection
         env_layout = QHBoxLayout()
-        env_label = QLabel("GeoCAT Environment:")
+        env_label = QLabel("geocat Environment:")
         self.environment_combo = QComboBox()
         self.environment_combo.addItems(['production', 'development'])
         saved_env = self.credentials_manager.get_saved_environment()
@@ -66,7 +70,7 @@ class GeoNetworkLoginDialog(QDialog):
         username_layout = QHBoxLayout()
         username_label = QLabel("Username:")
         self.username_input = QLineEdit()
-        self.username_input.setPlaceholderText("Enter your GeoCAT username")
+        self.username_input.setPlaceholderText("Enter your geocat username")
         username_layout.addWidget(username_label, 1)
         username_layout.addWidget(self.username_input, 2)
         layout.addLayout(username_layout)
@@ -76,7 +80,7 @@ class GeoNetworkLoginDialog(QDialog):
         password_label = QLabel("Password:")
         self.password_input = QLineEdit()
         self.password_input.setEchoMode(QLineEdit.Password)
-        self.password_input.setPlaceholderText("Enter your GeoCAT password")
+        self.password_input.setPlaceholderText("Enter your geocat password")
         password_layout.addWidget(password_label, 1)
         password_layout.addWidget(self.password_input, 2)
         layout.addLayout(password_layout)
