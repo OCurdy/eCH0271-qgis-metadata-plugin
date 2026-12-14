@@ -48,12 +48,12 @@ eCH0271-qgis-metadata-plugin/
 ├── 📋 i18n/                             # Internationalization
 │   ├── *.ts                             # Translation source files
 │   ├── *.qm                             # Compiled translations (binary)
-│   └── codelists_*.json                 # Multilingual codelists
-│       ├── codelists_DE.json            # German codelists
-│       ├── codelists_FR.json            # French codelists
-│       ├── codelists_IT.json            # Italian codelists
-│       ├── codelists_EN.json            # English codelists
-│       └── codelists_RM.json            # Romansh codelists
+│   └── ui_*.json                        # Multilingual UI translations
+│       ├── ui_DE.json                   # German translations
+│       ├── ui_FR.json                   # French translations
+│       ├── ui_IT.json                   # Italian translations
+│       ├── ui_EN.json                   # English translations
+│       └── ui_RM.json                   # Romansh translations
 │
 ├── 📖 help/                             # Help documentation
 │   ├── Makefile

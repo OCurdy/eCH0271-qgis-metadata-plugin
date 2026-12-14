@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Translation manager for loading localized codelists from JSON files."""
+"""Translation manager for loading localized UI translations from JSON files."""
 
 import json
 import os
@@ -25,7 +25,7 @@ class TranslationManager:
     def _load_all_translations(self) -> None:
         """Load all available translation files."""
         for lang in ('DE', 'EN', 'FR', 'IT', 'RM'):
-            filepath = self.i18n_dir / f'codelists_{lang}.json'
+            filepath = self.i18n_dir / f'ui_{lang}.json'
             if filepath.exists():
                 try:
                     with open(filepath, 'r', encoding='utf-8') as f:
