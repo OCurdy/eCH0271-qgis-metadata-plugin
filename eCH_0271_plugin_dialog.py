@@ -231,7 +231,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if not geocat_pixmap.isNull():
                 scaled_pixmap = geocat_pixmap.scaledToHeight(24, Qt.SmoothTransformation)
                 geocat_logo.setPixmap(scaled_pixmap)
-                geocat_logo.setToolTip('GeoCAT - Swiss Geospatial Metadata Catalog')
+                geocat_logo.setToolTip('geocat - Swiss Geospatial Metadata Catalog')
                 geocat_buttons_layout.addWidget(geocat_logo)
         
         self.geocat_login_button = QPushButton(self.translation_manager.get_ui_string('loginGeocat'))
