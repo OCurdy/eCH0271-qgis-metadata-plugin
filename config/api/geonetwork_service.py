@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""GeoNetwork Service - Authentication and metadata upload to GeoCAT.
+"""GeoNetwork Service - Authentication and metadata upload to geocat.
 
 Provides access to GeoNetwork API for uploading XML metadata records.
 """
@@ -17,7 +17,7 @@ from typing import Dict, Optional, Tuple, Any
 
 class GeoNetworkService:
     """
-    Provides authentication and upload functionality to GeoNetwork/GeoCAT.
+    Provides authentication and upload functionality to GeoNetwork/geocat.
     
     Features:
     - Basic authentication with username/password
@@ -27,7 +27,7 @@ class GeoNetworkService:
     - Error handling and logging
     """
     
-    # Available GeoCAT environments
+    # Available geocat environments
     ENVIRONMENTS = {
         'production': 'https://www.geocat.ch/geonetwork/srv/api',
         'development': 'https://geocat-int.dev.bgdi.ch/geonetwork/srv/api',
@@ -43,7 +43,7 @@ class GeoNetworkService:
         self.authenticated = False
     
     def set_environment(self, env: str) -> None:
-        """Set the GeoCAT environment (production or development).
+        """Set the geocat environment (production or development).
         
         Args:
             env: Environment name ('production' or 'development')
@@ -56,8 +56,8 @@ class GeoNetworkService:
         """Authenticate with GeoNetwork and retrieve XSRF token and group info.
         
         Args:
-            username: GeoCAT username
-            password: GeoCAT password
+            username: geocat username
+            password: geocat password
             environment: 'production' or 'development'
         
         Returns:

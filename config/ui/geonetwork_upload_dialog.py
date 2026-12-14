@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""GeoNetwork Upload Dialog - Upload metadata to GeoCAT."""
+"""GeoNetwork Upload Dialog - Upload metadata to geocat."""
 
 from qgis.PyQt.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
@@ -13,7 +13,7 @@ from ..api.geonetwork_service import GeoNetworkService
 
 class GeoNetworkUploadDialog(QDialog):
     """
-    Dialog for uploading metadata to GeoNetwork/GeoCAT.
+    Dialog for uploading metadata to GeoNetwork/geocat.
     
     Features:
     - Progress feedback
@@ -39,7 +39,7 @@ class GeoNetworkUploadDialog(QDialog):
         self.geonetwork_service = geonetwork_service
         self.xml_file_path = xml_file_path
         
-        self.setWindowTitle("Upload to GeoCAT")
+        self.setWindowTitle("Upload to geocat")
         self.setModal(True)
         self.setMinimumWidth(500)
         self.setMinimumHeight(300)
@@ -85,7 +85,7 @@ class GeoNetworkUploadDialog(QDialog):
         # Buttons
         button_layout = QHBoxLayout()
         
-        self.upload_button = QPushButton("Upload to GeoCAT")
+        self.upload_button = QPushButton("Upload to geocat")
         self.upload_button.clicked.connect(self._on_upload_clicked)
         button_layout.addWidget(self.upload_button)
         

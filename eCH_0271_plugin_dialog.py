@@ -144,7 +144,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         else:
             self.translation_manager = translation_manager
         
-        # Initialize GeoCAT services
+        # Initialize geocat services
         self.geonetwork_service = GeoNetworkService()
         self.credentials_manager = CredentialsManager()
         self.geocat_logged_in = False
@@ -199,7 +199,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         export_button.clicked.connect(self.export_metadata)
         buttons_layout.addWidget(export_button)
         
-        # GeoCAT buttons
+        # geocat buttons
         self.geocat_login_button = QPushButton(self.translation_manager.get_ui_string('loginGeocat'))
         self.geocat_login_button.clicked.connect(self._on_geocat_login_clicked)
         buttons_layout.addWidget(self.geocat_login_button)
@@ -3024,7 +3024,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             return False
     
     def _on_geocat_login_clicked(self):
-        """Handle GeoCAT login button click."""
+        """Handle geocat login button click."""
         dialog = GeoNetworkLoginDialog(self)
         dialog.login_successful.connect(self._on_geocat_login_successful)
         dialog.login_failed.connect(self._on_geocat_login_failed)
@@ -3036,7 +3036,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self._update_geocat_status(True)
     
     def _on_geocat_login_successful(self, message: str):
-        """Handle successful GeoCAT login."""
+        """Handle successful geocat login."""
         user_info = self.geonetwork_service.get_user_info()
         self.geocat_username = user_info.get('username', 'Unknown') if user_info else 'Unknown'
         self.geocat_logged_in = True
@@ -3049,7 +3049,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         )
     
     def _on_geocat_login_failed(self, message: str):
-        """Handle failed GeoCAT login."""
+        """Handle failed geocat login."""
         self.geocat_logged_in = False
         self._update_geocat_status(False)
         QMessageBox.critical(
@@ -3059,7 +3059,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         )
     
     def _update_geocat_status(self, logged_in: bool):
-        """Update GeoCAT button states based on login status."""
+        """Update geocat button states based on login status."""
         if logged_in:
             self.geocat_login_button.setText(
                 f"{self.translation_manager.get_ui_string('geocatLogout')} ({self.geocat_username})"
@@ -3114,7 +3114,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             return None, None
     
     def _on_geocat_push_clicked(self):
-        """Handle push to GeoCAT button click."""
+        """Handle push to geocat button click."""
         if not self.geocat_logged_in:
             QMessageBox.warning(
                 self,
@@ -3155,7 +3155,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 os.remove(temp_path)
     
     def _on_geocat_upload_successful(self, message: str, response_data: dict, temp_path: str):
-        """Handle successful GeoCAT upload."""
+        """Handle successful geocat upload."""
         # Clean up temporary file
         try:
             if os.path.exists(temp_path):
@@ -3164,7 +3164,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             pass
     
     def _on_geocat_upload_failed(self, message: str, temp_path: str):
-        """Handle failed GeoCAT upload."""
+        """Handle failed geocat upload."""
         # Clean up temporary file
         try:
             if os.path.exists(temp_path):

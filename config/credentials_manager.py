@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""Credentials Manager - Secure storage of GeoCAT credentials.
+"""Credentials Manager - Secure storage of geocat credentials.
 
-Stores and retrieves GeoCAT login credentials using QSettings.
+Stores and retrieves geocat login credentials using QSettings.
 """
 
 try:
@@ -12,7 +12,7 @@ except ImportError:
 
 class CredentialsManager:
     """
-    Manages storage and retrieval of GeoCAT credentials using QSettings.
+    Manages storage and retrieval of geocat credentials using QSettings.
     
     Features:
     - Store username, password, and base URL in QSettings
@@ -21,7 +21,7 @@ class CredentialsManager:
     - Multiple credential sets (future-proofing)
     """
     
-    SETTINGS_GROUP = "ECH0271/GeoCAT"
+    SETTINGS_GROUP = "ECH0271/geocat"
     
     def __init__(self):
         """Initialize the credentials manager."""
@@ -32,11 +32,11 @@ class CredentialsManager:
     
     def save_credentials(self, username: str, password: str, 
                         environment: str = 'production') -> bool:
-        """Save GeoCAT credentials to QSettings.
+        """Save geocat credentials to QSettings.
         
         Args:
-            username: GeoCAT username
-            password: GeoCAT password
+            username: geocat username
+            password: geocat password
             environment: 'production' or 'development'
         
         Returns:
@@ -56,7 +56,7 @@ class CredentialsManager:
             return False
     
     def load_credentials(self, environment: str = 'production') -> tuple:
-        """Load GeoCAT credentials from QSettings.
+        """Load geocat credentials from QSettings.
         
         Args:
             environment: 'production' or 'development'
