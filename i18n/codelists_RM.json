@@ -131,7 +131,8 @@
     "lang_ger": "Germanic",
     "lang_ita": "Talian",
     "lang_eng": "Englais",
-    "lang_roh": "Romanic"
+    "lang_roh": "Romanic",
+    "metadataLoadedFromLayer": "Metadatas chargadas dal layer"
   },
   "associationTypes": {
     "crossReference": "Referenza transversala",

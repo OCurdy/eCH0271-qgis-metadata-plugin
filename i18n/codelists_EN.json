@@ -100,9 +100,9 @@
     "basicGeodataId": "Basic geodata identifier",
     "basicGeodataLevel": "Basic geodata level",
     "tabIdentification": "Identification",
-    "tabStatus": "Status & extents",
-    "tabAccess": "Access & contact",
-    "tabAssociated": "Associated & other",
+    "tabStatus": "Status & Extents",
+    "tabAccess": "Access & Contact",
+    "tabAssociated": "Associated & Other",
     "keywordsFromThesaurus": "Keywords from Thesaurus",
     "selectedKeywords": "Selected Keywords",
     "removeSelected": "Remove Selected",
@@ -131,7 +131,8 @@
     "lang_ger": "German",
     "lang_ita": "Italian",
     "lang_eng": "English",
-    "lang_roh": "Romansh"
+    "lang_roh": "Romansh",
+    "metadataLoadedFromLayer": "Metadata loaded from layer"
   },
   "associationTypes": {
     "crossReference": "Cross reference",

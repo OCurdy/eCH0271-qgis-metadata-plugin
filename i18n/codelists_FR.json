@@ -131,7 +131,8 @@
     "lang_ger": "Allemand",
     "lang_ita": "Italien",
     "lang_eng": "Anglais",
-    "lang_roh": "Romanche"
+    "lang_roh": "Romanche",
+    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche"
   },
   "associationTypes": {
     "crossReference": "Référence croisée",

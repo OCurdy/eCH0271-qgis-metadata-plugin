@@ -99,10 +99,10 @@
     "dataOwnerEmail": "Data owner - Email",
     "basicGeodataId": "Basic geodata identifier",
     "basicGeodataLevel": "Basic geodata level",
-    "tabIdentification": "Identification",
-    "tabStatus": "Status & extents",
-    "tabAccess": "Access & contact",
-    "tabAssociated": "Associated & other",
+    "tabIdentification": "Identifikation",
+    "tabStatus": "Status & Umfang",
+    "tabAccess": "Zugriff & Kontakt",
+    "tabAssociated": "Zugeordnet & Sonstiges",
     "keywordsFromThesaurus": "Keywords from Thesaurus",
     "selectedKeywords": "Selected Keywords",
     "removeSelected": "Remove Selected",
@@ -131,7 +131,8 @@
     "lang_ger": "Deutsch",
     "lang_ita": "Italienisch",
     "lang_eng": "Englisch",
-    "lang_roh": "Rätoromanisch"
+    "lang_roh": "Rätoromanisch",
+    "metadataLoadedFromLayer": "Metadaten aus Layer geladen"
   },
   "associationTypes": {
     "crossReference": "Cross reference",
@@ -217,7 +218,7 @@
     "export_button": "XML exportieren",
     "validate_button": "XML validieren",
     "help_button": "Hilfe",
-    "close_button": "Schließen",
+    "close_button": "Schliessen",
     "title": "Erstellung von eCH-0271-Geometadaten",
     "select_layer": "Ebene auswählen",
     "multiple_layers": "Mehrere Ebenen gefunden. Wählen Sie die Ebene für die Metadaten:",
