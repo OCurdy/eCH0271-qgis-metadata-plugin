@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """GeoNetwork Upload Dialog - Upload metadata to geocat."""
 
+import os
 from qgis.PyQt.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, 
     QPushButton, QProgressBar, QTextEdit, QComboBox,
@@ -9,6 +10,7 @@ from qgis.PyQt.QtWidgets import (
 from qgis.PyQt.QtCore import Qt, pyqtSignal, QTimer
 
 from ..api.geonetwork_service import GeoNetworkService
+from ..translation_manager import TranslationManager
 
 
 class GeoNetworkUploadDialog(QDialog):
@@ -39,7 +41,11 @@ class GeoNetworkUploadDialog(QDialog):
         self.geonetwork_service = geonetwork_service
         self.xml_file_path = xml_file_path
         
-        self.setWindowTitle("Upload to geocat")
+        # Initialize translator with plugin directory
+        plugin_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+        self.translator = TranslationManager(plugin_dir)
+        
+        self.setWindowTitle(self.translator.get_ui_string('uploadTitle'))
         self.setModal(True)
         self.setMinimumWidth(500)
         self.setMinimumHeight(300)
@@ -51,17 +57,18 @@ class GeoNetworkUploadDialog(QDialog):
         layout = QVBoxLayout()
         
         # File info
-        file_label = QLabel(f"File: {self.xml_file_path.split('/')[-1]}")
+        file_label = QLabel(f"{self.translator.get_ui_string('file')}: {self.xml_file_path.split('/')[-1]}")
         file_label.setStyleSheet("font-weight: bold;")
         layout.addWidget(file_label)
         
         # UUID Processing mode
         uuid_layout = QHBoxLayout()
-        uuid_label = QLabel("UUID Processing:")
+        uuid_label = QLabel(self.translator.get_ui_string('uuidProcessing'))
         self.uuid_mode_combo = QComboBox()
         self.uuid_mode_combo.addItems(['OVERWRITE', 'GENERATEUUID'])
         self.uuid_mode_combo.setToolTip(
-            "OVERWRITE: Use existing UUID\nGENERATEUUID: Generate new UUID"
+            f"{self.translator.get_ui_string('uuidOverwrite')}: {self.translator.get_ui_string('uuidOverwrite')}\n"
+            f"{self.translator.get_ui_string('uuidGenerateNew')}: {self.translator.get_ui_string('uuidGenerateNew')}"
         )
         uuid_layout.addWidget(uuid_label)
         uuid_layout.addWidget(self.uuid_mode_combo)
@@ -85,11 +92,11 @@ class GeoNetworkUploadDialog(QDialog):
         # Buttons
         button_layout = QHBoxLayout()
         
-        self.upload_button = QPushButton("Upload to geocat")
+        self.upload_button = QPushButton(self.translator.get_ui_string('uploadToGeocat'))
         self.upload_button.clicked.connect(self._on_upload_clicked)
         button_layout.addWidget(self.upload_button)
         
-        self.close_button = QPushButton("Close")
+        self.close_button = QPushButton(self.translator.get_ui_string('closeButton'))
         self.close_button.clicked.connect(self.accept)
         button_layout.addWidget(self.close_button)
         
@@ -103,7 +110,7 @@ class GeoNetworkUploadDialog(QDialog):
         self.uuid_mode_combo.setEnabled(False)
         self.progress_bar.setVisible(True)
         self.status_text.setVisible(True)
-        self.status_text.setText("Starting upload...\n")
+        self.status_text.setText(f"{self.translator.get_ui_string('uploading')}\n")
         
         # Perform upload asynchronously
         QTimer.singleShot(0, self._perform_upload)
@@ -113,8 +120,9 @@ class GeoNetworkUploadDialog(QDialog):
         try:
             uuid_mode = self.uuid_mode_combo.currentText()
             
-            self._append_status(f"Uploading with UUID mode: {uuid_mode}\n")
-            self._append_status("Please wait...\n")
+            mode_text = self.translator.get_ui_string('uploadingWithMode').format(mode=uuid_mode)
+            self._append_status(f"{mode_text}\n")
+            self._append_status(f"{self.translator.get_ui_string('pleaseWait')}\n")
             
             success, message, response_data = self.geonetwork_service.upload_xml(
                 self.xml_file_path,
@@ -125,23 +133,23 @@ class GeoNetworkUploadDialog(QDialog):
             
             if success:
                 self._append_status(f"\n✓ {message}\n")
-                self._append_status("\nUpload completed successfully!")
+                self._append_status(f"\n{self.translator.get_ui_string('uploadedSuccessfully')}")
                 
                 if response_data:
                     self._append_status(f"\nResponse: {response_data}\n")
                 
                 self.upload_successful.emit(message, response_data or {})
-                QMessageBox.information(self, "Success", message)
+                QMessageBox.information(self, self.translator.get_ui_string('geocatConnectionStatus'), message)
             else:
                 self._append_status(f"\n✗ {message}\n")
                 self.upload_failed.emit(message)
-                QMessageBox.critical(self, "Upload Failed", message)
+                QMessageBox.critical(self, self.translator.get_ui_string('geocatConnectionStatus'), message)
         
         except Exception as e:
-            error_msg = f"Unexpected error: {str(e)}"
+            error_msg = f"{self.translator.get_ui_string('unexpectedError')}: {str(e)}"
             self._append_status(f"\n✗ {error_msg}\n")
             self.upload_failed.emit(error_msg)
-            QMessageBox.critical(self, "Error", error_msg)
+            QMessageBox.critical(self, self.translator.get_ui_string('unexpectedError'), error_msg)
         
         finally:
             self.progress_bar.setVisible(False)

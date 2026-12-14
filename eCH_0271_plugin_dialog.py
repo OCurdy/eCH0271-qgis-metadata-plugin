@@ -185,7 +185,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         layout.addWidget(self.tabs)
 
-        # Remplacer le button_box par deux boutons distincts
+        # Main buttons layout (vertical container for two rows of buttons)
+        all_buttons_layout = QVBoxLayout()
+        
+        # First row: Standard buttons (save, export, validate, help, close)
         buttons_layout = QHBoxLayout()
         buttons_layout.addStretch()
         
@@ -199,16 +202,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         export_button.clicked.connect(self.export_metadata)
         buttons_layout.addWidget(export_button)
         
-        # geocat buttons
-        self.geocat_login_button = QPushButton(self.translation_manager.get_ui_string('loginGeocat'))
-        self.geocat_login_button.clicked.connect(self._on_geocat_login_clicked)
-        buttons_layout.addWidget(self.geocat_login_button)
-        
-        self.geocat_push_button = QPushButton(self.translation_manager.get_ui_string('pushToGeocat'))
-        self.geocat_push_button.clicked.connect(self._on_geocat_push_clicked)
-        self.geocat_push_button.setEnabled(False)  # Disabled until logged in
-        buttons_layout.addWidget(self.geocat_push_button)
-        
         validate_button = QPushButton(self.translation_manager.get_ui_string('validate_button'))
         validate_button.clicked.connect(self.validate_xml)
         buttons_layout.addWidget(validate_button)
@@ -221,7 +214,24 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         close_button.clicked.connect(self.reject)
         buttons_layout.addWidget(close_button)
         
-        layout.addLayout(buttons_layout)
+        all_buttons_layout.addLayout(buttons_layout)
+        
+        # Second row: GeoCAT buttons (login, push)
+        geocat_buttons_layout = QHBoxLayout()
+        geocat_buttons_layout.addStretch()
+        
+        self.geocat_login_button = QPushButton(self.translation_manager.get_ui_string('loginGeocat'))
+        self.geocat_login_button.clicked.connect(self._on_geocat_login_clicked)
+        geocat_buttons_layout.addWidget(self.geocat_login_button)
+        
+        self.geocat_push_button = QPushButton(self.translation_manager.get_ui_string('pushToGeocat'))
+        self.geocat_push_button.clicked.connect(self._on_geocat_push_clicked)
+        self.geocat_push_button.setEnabled(False)  # Disabled until logged in
+        geocat_buttons_layout.addWidget(self.geocat_push_button)
+        
+        all_buttons_layout.addLayout(geocat_buttons_layout)
+        
+        layout.addLayout(all_buttons_layout)
         
         # Auto-load metadata from layer when dialog opens
         if self.layer:
@@ -1508,8 +1518,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         def qt_datetime_text(widget):
             return widget.dateTime().toString(Qt.ISODate) + 'Z' if widget.dateTime().isValid() else now
 
-        append_date_info(None, qt_datetime_text(self.metadata_creation_date), 'creation')
-        append_date_info(None, qt_datetime_text(self.metadata_revision_date), 'revision')
+        append_date_info(qt_datetime_text(self.metadata_creation_date), 'creation')
+        append_date_info(qt_datetime_text(self.metadata_revision_date), 'revision')
 
         metadata_standard = ET.SubElement(root, self.q('mdb', 'metadataStandard'))
         standard_citation = ET.SubElement(metadata_standard, self.q('cit', 'CI_Citation'))

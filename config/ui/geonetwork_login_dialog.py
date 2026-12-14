@@ -42,7 +42,7 @@ class GeoNetworkLoginDialog(QDialog):
         plugin_dir = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
         self.translator = TranslationManager(plugin_dir)
         
-        self.setWindowTitle("Login to geocat")
+        self.setWindowTitle(self.translator.get_ui_string('loginTitle'))
         self.setModal(True)
         self.setMinimumWidth(400)
         
@@ -55,7 +55,7 @@ class GeoNetworkLoginDialog(QDialog):
         
         # Environment selection
         env_layout = QHBoxLayout()
-        env_label = QLabel("geocat Environment:")
+        env_label = QLabel(self.translator.get_ui_string('geocatEnvironment'))
         self.environment_combo = QComboBox()
         self.environment_combo.addItems(['production', 'development'])
         saved_env = self.credentials_manager.get_saved_environment()
@@ -68,25 +68,25 @@ class GeoNetworkLoginDialog(QDialog):
         
         # Username input
         username_layout = QHBoxLayout()
-        username_label = QLabel("Username:")
+        username_label = QLabel(self.translator.get_ui_string('username'))
         self.username_input = QLineEdit()
-        self.username_input.setPlaceholderText("Enter your geocat username")
+        self.username_input.setPlaceholderText(self.translator.get_ui_string('username'))
         username_layout.addWidget(username_label, 1)
         username_layout.addWidget(self.username_input, 2)
         layout.addLayout(username_layout)
         
         # Password input
         password_layout = QHBoxLayout()
-        password_label = QLabel("Password:")
+        password_label = QLabel(self.translator.get_ui_string('password'))
         self.password_input = QLineEdit()
         self.password_input.setEchoMode(QLineEdit.Password)
-        self.password_input.setPlaceholderText("Enter your geocat password")
+        self.password_input.setPlaceholderText(self.translator.get_ui_string('password'))
         password_layout.addWidget(password_label, 1)
         password_layout.addWidget(self.password_input, 2)
         layout.addLayout(password_layout)
         
         # Save credentials checkbox
-        self.save_credentials_check = QCheckBox("Save credentials locally")
+        self.save_credentials_check = QCheckBox(self.translator.get_ui_string('saveCredentialsLocally'))
         layout.addWidget(self.save_credentials_check)
         
         # Status label
@@ -97,11 +97,11 @@ class GeoNetworkLoginDialog(QDialog):
         # Buttons
         button_layout = QHBoxLayout()
         
-        self.login_button = QPushButton("Login")
+        self.login_button = QPushButton(self.translator.get_ui_string('loginButton'))
         self.login_button.clicked.connect(self._on_login_clicked)
         button_layout.addWidget(self.login_button)
         
-        cancel_button = QPushButton("Cancel")
+        cancel_button = QPushButton(self.translator.get_ui_string('cancelButton'))
         cancel_button.clicked.connect(self.reject)
         button_layout.addWidget(cancel_button)
         
@@ -116,7 +116,7 @@ class GeoNetworkLoginDialog(QDialog):
         
         if username:
             self.username_input.setText(username)
-            self.status_label.setText("Saved credentials found")
+            self.status_label.setText(self.translator.get_ui_string('loggingIn'))
         
         if password:
             self.password_input.setText(password)
@@ -129,16 +129,18 @@ class GeoNetworkLoginDialog(QDialog):
         
         # Validation
         if not username:
-            QMessageBox.warning(self, "Validation Error", "Please enter username")
+            QMessageBox.warning(self, self.translator.get_ui_string('validationError'), 
+                              self.translator.get_ui_string('username'))
             return
         
         if not password:
-            QMessageBox.warning(self, "Validation Error", "Please enter password")
+            QMessageBox.warning(self, self.translator.get_ui_string('validationError'), 
+                              self.translator.get_ui_string('password'))
             return
         
         # Attempt login
         self.login_button.setEnabled(False)
-        self.status_label.setText("Logging in...")
+        self.status_label.setText(self.translator.get_ui_string('loggingIn'))
         QTimer.singleShot(0, lambda: self._perform_login(username, password, environment))
     
     def _perform_login(self, username: str, password: str, environment: str):
@@ -168,14 +170,14 @@ class GeoNetworkLoginDialog(QDialog):
                 self.status_label.setText(message)
                 self.status_label.setStyleSheet("color: red;")
                 self.login_failed.emit(message)
-                QMessageBox.critical(self, "Login Failed", message)
+                QMessageBox.critical(self, self.translator.get_ui_string('geocatConnectionStatus'), message)
         
         except Exception as e:
-            error_msg = f"Unexpected error: {str(e)}"
+            error_msg = f"{self.translator.get_ui_string('unexpectedError')}: {str(e)}"
             self.status_label.setText(error_msg)
             self.status_label.setStyleSheet("color: red;")
             self.login_failed.emit(error_msg)
-            QMessageBox.critical(self, "Error", error_msg)
+            QMessageBox.critical(self, self.translator.get_ui_string('unexpectedError'), error_msg)
         
         finally:
             self.login_button.setEnabled(True)
