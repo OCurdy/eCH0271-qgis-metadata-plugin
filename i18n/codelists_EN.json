@@ -125,7 +125,13 @@
     "addRow": "Add",
     "removeRow": "Remove",
     "onlineResources": "Online resources",
-    "protocol": "Protocol"
+    "protocol": "Protocol",
+    "otherLanguages": "Other languages",
+    "lang_fra": "French",
+    "lang_ger": "German",
+    "lang_ita": "Italian",
+    "lang_eng": "English",
+    "lang_roh": "Romansh"
   },
   "associationTypes": {
     "crossReference": "Cross reference",
@@ -218,6 +224,18 @@
     "layer_info": "Layer: {name} ({type})",
     "required_field_title": "Required Title",
     "please_enter_title": "Please enter a title",
-    "basic_geodata_label": "This resource is a basic geodata"
+    "basic_geodata_label": "This resource is a basic geodata",
+    "search": "Search:",
+    "lang": "Language:",
+    "suggestions": "Suggestions:",
+    "thesaurus": "Thesaurus:",
+    "placeholder_search": "Type to search keywords...",
+    "placeholder_extent": "Type to search extent...",
+    "placeholder_contact": "Type to search contacts...",
+    "lang_fra": "French",
+    "lang_ger": "German",
+    "lang_ita": "Italian",
+    "lang_eng": "English",
+    "lang_roh": "Romansh"
   }
 }

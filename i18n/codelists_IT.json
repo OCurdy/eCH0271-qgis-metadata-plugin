@@ -125,7 +125,13 @@
     "addRow": "Aggiungi",
     "removeRow": "Rimuovi",
     "onlineResources": "Risorse online",
-    "protocol": "Protocollo"
+    "protocol": "Protocollo",
+    "otherLanguages": "Altre lingue",
+    "lang_fra": "Francese",
+    "lang_ger": "Tedesco",
+    "lang_ita": "Italiano",
+    "lang_eng": "Inglese",
+    "lang_roh": "Romancio"
   },
   "associationTypes": {
     "crossReference": "Riferimento incrociato",
@@ -218,6 +224,18 @@
     "layer_info": "Layer: {name} ({type})",
     "required_field_title": "Titolo Obbligatorio",
     "please_enter_title": "Inserire un titolo",
-    "basic_geodata_label": "Questa risorsa è un dati geografici di base"
+    "basic_geodata_label": "Questa risorsa è un dati geografici di base",
+    "search": "Ricerca:",
+    "lang": "Lingua:",
+    "suggestions": "Suggerimenti:",
+    "thesaurus": "Thesaurus:",
+    "placeholder_search": "Digita per cercare parole chiave...",
+    "placeholder_extent": "Digita per cercare estensione...",
+    "placeholder_contact": "Digita per cercare contatti...",
+    "lang_fra": "Francese",
+    "lang_ger": "Tedesco",
+    "lang_ita": "Italiano",
+    "lang_eng": "Inglese",
+    "lang_roh": "Romancio"
   }
 }

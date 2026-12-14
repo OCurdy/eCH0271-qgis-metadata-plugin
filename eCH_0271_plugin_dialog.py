@@ -237,6 +237,17 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """
         return self.translation_manager.translate_ui('formLabels', key, default or key)
 
+    def _get_language_name(self, lang_code):
+        """Get translated language name.
+        
+        Args:
+            lang_code: QGIS language code (DE, FR, IT, EN, RM)
+            
+        Returns:
+            Translated language name or code if not found
+        """
+        return self.translation_manager.get_language_name(lang_code, format_type='qgis')
+
     def _populate_combobox_with_translations(self, combobox, category, codes):
         """Populate a combobox with translated items.
         
@@ -277,7 +288,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         grid_widgets = []  # Track widgets for toggle
         
         for row, language in enumerate(languages_ordered):
-            lang_label = QLabel(language)
+            lang_label = QLabel(self._get_language_name(language))
             if multiline:
                 field = QPlainTextEdit()
                 field.setMaximumHeight(75)
@@ -359,7 +370,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         keywords_layout = QVBoxLayout(keywords_group)
 
         # GeoNetwork search widget with live API suggestions
-        self.geocat_search = GeoNetworkSearchWidget()
+        self.geocat_search = GeoNetworkSearchWidget(translation_manager=self.translation_manager)
         self.geocat_search.keyword_selected.connect(self._on_keyword_selected_from_search)
         keywords_layout.addWidget(self.geocat_search)
 
@@ -805,8 +816,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         extent_layout.addLayout(desc_layout)
         
         # Extent search widget (always visible for search)
-        self.extent_search_widget = ExtentSearchWidget()
-        self.extent_search_widget.set_translation_function(self._t)
+        self.extent_search_widget = ExtentSearchWidget(translation_manager=self.translation_manager)
         self.extent_search_widget.extent_selected.connect(self._on_extent_selected)
         self.extent_search_widget.setVisible(True)
         extent_layout.addWidget(self.extent_search_widget)

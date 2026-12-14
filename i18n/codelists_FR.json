@@ -125,7 +125,13 @@
     "addRow": "Ajouter",
     "removeRow": "Supprimer",
     "onlineResources": "Ressources en ligne",
-    "protocol": "Protocole"
+    "protocol": "Protocole",
+    "otherLanguages": "Autres langues",
+    "lang_fra": "Français",
+    "lang_ger": "Allemand",
+    "lang_ita": "Italien",
+    "lang_eng": "Anglais",
+    "lang_roh": "Romanche"
   },
   "associationTypes": {
     "crossReference": "Référence croisée",
@@ -218,6 +224,18 @@
     "layer_info": "Couche: {name} ({type})",
     "required_field_title": "Titre obligatoire",
     "please_enter_title": "Veuillez entrer un titre",
-    "basic_geodata_label": "Cette ressource est une géodonnée de base"
+    "basic_geodata_label": "Cette ressource est une géodonnée de base",
+    "search": "Recherche:",
+    "lang": "Langue:",
+    "suggestions": "Suggestions:",
+    "thesaurus": "Thésaurus:",
+    "placeholder_search": "Tapez pour rechercher des mots-clés...",
+    "placeholder_extent": "Tapez pour rechercher une étendue...",
+    "placeholder_contact": "Tapez pour rechercher des contacts...",
+    "lang_fra": "Français",
+    "lang_ger": "Allemand",
+    "lang_ita": "Italien",
+    "lang_eng": "Anglais",
+    "lang_roh": "Romanche"
   }
 }

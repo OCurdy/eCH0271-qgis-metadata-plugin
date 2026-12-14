@@ -125,7 +125,13 @@
     "addRow": "Add",
     "removeRow": "Remove",
     "onlineResources": "Online resources",
-    "protocol": "Protocol"
+    "protocol": "Protocol",
+    "otherLanguages": "Weitere Sprachen",
+    "lang_fra": "Französisch",
+    "lang_ger": "Deutsch",
+    "lang_ita": "Italienisch",
+    "lang_eng": "Englisch",
+    "lang_roh": "Rätoromanisch"
   },
   "associationTypes": {
     "crossReference": "Cross reference",
@@ -218,6 +224,18 @@
     "layer_info": "Ebene: {name} ({type})",
     "required_field_title": "Erforderliche Titel",
     "please_enter_title": "Bitte geben Sie einen Titel ein",
-    "basic_geodata_label": "Diese Ressource ist eine Basis-Geodata"
+    "basic_geodata_label": "Diese Ressource ist eine Basis-Geodata",
+    "search": "Suche:",
+    "lang": "Sprache:",
+    "suggestions": "Vorschläge:",
+    "thesaurus": "Thesaurus:",
+    "placeholder_search": "Zum Suchen von Stichwörtern eingeben...",
+    "placeholder_extent": "Geben Sie Begriffe ein, um Umfang zu suchen...",
+    "placeholder_contact": "Zum Suchen von Kontakten eingeben...",
+    "lang_fra": "Französisch",
+    "lang_ger": "Deutsch",
+    "lang_ita": "Italienisch",
+    "lang_eng": "Englisch",
+    "lang_roh": "Rätoromanisch"
   }
 }

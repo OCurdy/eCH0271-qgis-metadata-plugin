@@ -206,3 +206,77 @@ class TranslationManager:
                 pass
         
         return message
+    
+    def get_language_name(self, lang_code: str, format_type: str = 'geo') -> str:
+        """Get translated language name.
+        
+        Maps between QGIS format (DE, FR, IT, EN, RM) and GeoNetwork format (fra, ger, ita, eng, roh).
+        
+        Args:
+            lang_code: Language code in either format:
+                - QGIS format: DE, FR, IT, EN, RM
+                - GeoNetwork format: fra, ger, ita, eng, roh
+            format_type: Input format ('qgis' or 'geo', default 'geo')
+        
+        Returns:
+            Translated language name
+        """
+        # Map language codes to translation keys
+        qgis_to_key = {
+            'DE': 'lang_ger',
+            'FR': 'lang_fra',
+            'IT': 'lang_ita',
+            'EN': 'lang_eng',
+            'RM': 'lang_roh',
+        }
+        
+        geo_to_key = {
+            'fra': 'lang_fra',
+            'ger': 'lang_ger',
+            'ita': 'lang_ita',
+            'eng': 'lang_eng',
+            'roh': 'lang_roh',
+        }
+        
+        # Select the appropriate mapping based on format_type
+        lang_map = qgis_to_key if format_type == 'qgis' else geo_to_key
+        
+        key = lang_map.get(lang_code)
+        if key:
+            # Try to find in formLabels first, then in ui section
+            result = self.translate('formLabels', key, None)
+            if result:
+                return result
+            result = self.translate('ui', key, None)
+            if result:
+                return result
+            # Fallback to language code
+            return lang_code
+        return lang_code
+    
+    def get_current_language_code(self, target_format: str = 'geo') -> str:
+        """Get current language code in specified format.
+        
+        Converts from QGIS internal format to GeoNetwork format or vice versa.
+        
+        Args:
+            target_format: Output format ('geo' or 'qgis', default 'geo')
+        
+        Returns:
+            Language code in target format
+        """
+        current = self.get_language()
+        
+        if target_format == 'geo':
+            # Convert QGIS format (DE, FR, IT, EN, RM) to GeoNetwork format (fra, ger, ita, eng, roh)
+            lang_map = {
+                'DE': 'ger',
+                'FR': 'fra',
+                'IT': 'ita',
+                'EN': 'eng',
+                'RM': 'roh',
+            }
+            return lang_map.get(current, 'fra')  # Default to French
+        else:
+            # Return QGIS format as-is
+            return current

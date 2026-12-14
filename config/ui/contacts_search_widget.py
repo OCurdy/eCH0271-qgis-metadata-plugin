@@ -28,15 +28,17 @@ class ContactsSearchWidget(QWidget):
     # Signals
     contact_selected = pyqtSignal(str, dict)  # (uuid, metadata_dict)
     
-    def __init__(self, parent=None):
+    def __init__(self, parent=None, translation_manager=None):
         """
         Initialize the contacts search widget.
         
         Args:
             parent: Parent widget
+            translation_manager: TranslationManager for UI translations and language detection
         """
         super().__init__(parent)
         self.service = SubtemplatesService()
+        self.translation_manager = translation_manager
         self._init_ui()
     
     def _init_ui(self):
@@ -47,11 +49,20 @@ class ContactsSearchWidget(QWidget):
         
         # Language selector (top row)
         lang_layout = QHBoxLayout()
-        lang_label = QLabel('Language:')
+        lang_label = QLabel(self._t('lang', 'Language:'))
         
         self.lang_selector = QComboBox()
-        self.lang_selector.addItems(['fra', 'ger', 'ita', 'eng', 'roh'])
-        self.lang_selector.setMaximumWidth(60)
+        language_codes = ['fra', 'ger', 'ita', 'eng', 'roh']
+        for lang_code in language_codes:
+            lang_name = self._get_language_name(lang_code)
+            self.lang_selector.addItem(lang_name, lang_code)
+        self.lang_selector.setMaximumWidth(100)
+        
+        # Pre-select current language
+        current_lang = self._get_current_language_code()
+        index = self.lang_selector.findData(current_lang)
+        if index >= 0:
+            self.lang_selector.setCurrentIndex(index)
         
         lang_layout.addWidget(lang_label)
         lang_layout.addWidget(self.lang_selector)
@@ -60,14 +71,14 @@ class ContactsSearchWidget(QWidget):
         
         # Search bar with button (second row)
         search_layout = QHBoxLayout()
-        search_label = QLabel('Search:')
+        search_label = QLabel(self._t('search', 'Search:'))
         
         self.search_input = QLineEdit()
-        self.search_input.setPlaceholderText('Type to search contacts...')
+        self.search_input.setPlaceholderText(self._t('placeholder_contact', 'Type to search contacts...'))
         self.search_input.textChanged.connect(self._on_search_changed)
         self.search_input.returnPressed.connect(self._on_search_clicked)
         
-        self.search_button = QPushButton('Search')
+        self.search_button = QPushButton(self._t('search', 'Search'))
         self.search_button.clicked.connect(self._on_search_clicked)
         self.search_button.setMaximumWidth(80)
         
@@ -77,7 +88,7 @@ class ContactsSearchWidget(QWidget):
         layout.addLayout(search_layout)
         
         # Suggestions list
-        suggestions_label = QLabel('Suggestions:')
+        suggestions_label = QLabel(self._t('suggestions', 'Suggestions:'))
         layout.addWidget(suggestions_label)
         
         self.suggestions = QListWidget()
@@ -89,6 +100,43 @@ class ContactsSearchWidget(QWidget):
         self.info = QLabel('')
         self.info.setStyleSheet('color: gray; font-size: 11px;')
         layout.addWidget(self.info)
+    
+    def _t(self, key: str, default: str) -> str:
+        """Get translated UI string.
+        
+        Args:
+            key: Translation key
+            default: Default value if translation not found
+            
+        Returns:
+            Translated string or default
+        """
+        if self.translation_manager:
+            return self.translation_manager.get_ui_string(key, default)
+        return default
+    
+    def _get_current_language_code(self) -> str:
+        """Get current language code in GeoNetwork format (fra, ger, ita, eng, roh).
+        
+        Returns:
+            Language code (fra, ger, ita, eng, roh)
+        """
+        if not self.translation_manager:
+            return 'fra'  # Default to French
+        return self.translation_manager.get_current_language_code(target_format='geo')
+    
+    def _get_language_name(self, lang_code: str) -> str:
+        """Get translated language name.
+        
+        Args:
+            lang_code: GeoNetwork language code (fra, ger, ita, eng, roh)
+            
+        Returns:
+            Translated language name or code if not found
+        """
+        if not self.translation_manager:
+            return lang_code
+        return self.translation_manager.get_language_name(lang_code, format_type='geo')
     
     def _on_search_changed(self, text: str):
         """Handle search input changes - only show button when text exists."""

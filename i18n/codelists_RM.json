@@ -125,7 +125,13 @@
     "addRow": "Agiuntar",
     "removeRow": "Stgir",
     "onlineResources": "Resursas online",
-    "protocol": "Protocol"
+    "protocol": "Protocol",
+    "otherLanguages": "Autras linguas",
+    "lang_fra": "Franzos",
+    "lang_ger": "Germanic",
+    "lang_ita": "Talian",
+    "lang_eng": "Englais",
+    "lang_roh": "Romanic"
   },
   "associationTypes": {
     "crossReference": "Referenza transversala",
@@ -218,6 +224,18 @@
     "layer_info": "Layer: {name} ({type})",
     "required_field_title": "Titel obligatori",
     "please_enter_title": "Plinaval trasmettar in titel",
-    "basic_geodata_label": "Questa resurscha è ina geodata dal basa"
+    "basic_geodata_label": "Questa resurscha è ina geodata dal basa",
+    "search": "Tschertga:",
+    "lang": "Lingua:",
+    "suggestions": "Sugestivas:",
+    "thesaurus": "Thesaurus:",
+    "placeholder_search": "Tippa per tschertgar pleds-clav...",
+    "placeholder_extent": "Tippa per tschertgar extensiun...",
+    "placeholder_contact": "Tippa per tschertgar contacts...",
+    "lang_fra": "Franzos",
+    "lang_ger": "Germanic",
+    "lang_ita": "Talian",
+    "lang_eng": "Englais",
+    "lang_roh": "Romanic"
   }
 }
