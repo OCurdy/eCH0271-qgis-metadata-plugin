@@ -207,7 +207,7 @@
     "helpOpenErrorMsg": "Unable to open browser:\n{exc}"
   },
   "ui": {
-    "save_button": "In der Ebene speichern",
+    "save_button": "Speichern",
     "export_button": "XML exportieren",
     "validate_button": "XML validieren",
     "help_button": "Hilfe",

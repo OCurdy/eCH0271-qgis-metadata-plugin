@@ -207,7 +207,7 @@
     "helpOpenErrorMsg": "Impussibel d'avrir il navigatur:\n{exc}"
   },
   "ui": {
-    "save_button": "Memorisar en il layer",
+    "save_button": "Memorisar",
     "export_button": "Exportar XML",
     "validate_button": "Validar XML",
     "help_button": "Agüd",

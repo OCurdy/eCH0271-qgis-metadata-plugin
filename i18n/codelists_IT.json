@@ -207,7 +207,7 @@
     "helpOpenErrorMsg": "Impossibile aprire il browser:\n{exc}"
   },
   "ui": {
-    "save_button": "Salva nel layer",
+    "save_button": "Salva",
     "export_button": "Esporta XML",
     "validate_button": "Convalida XML",
     "help_button": "Aiuto",

@@ -207,7 +207,7 @@
     "helpOpenErrorMsg": "Impossible d'ouvrir le navigateur:\n{exc}"
   },
   "ui": {
-    "save_button": "Sauvegarder dans la couche",
+    "save_button": "Sauvegarder",
     "export_button": "Exporter XML",
     "validate_button": "Valider XML",
     "help_button": "Aide",
