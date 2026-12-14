@@ -998,11 +998,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         online_layout = QVBoxLayout(online_group)
         self.online_table = QTableWidget(0, 11)
         self.online_table.setHorizontalHeaderLabels(
-            ['URL', self._t('protocol', 'Protocol'), 
-             self._t('nameDe', 'Name DE'), self._t('nameFr', 'Name FR'), 
-             self._t('nameIt', 'Name IT'), self._t('nameEn', 'Name EN'),
-             self._t('descriptionDe', 'Description DE'), self._t('descriptionFr', 'Description FR'),
-             self._t('descriptionIt', 'Description IT'), self._t('descriptionEn', 'Description EN'),
+            ['URL', self.translation_manager.get_ui_string('protocol', 'Protocol'), 
+             self.translation_manager.get_ui_string('nameDe', 'Name DE'),
+             self.translation_manager.get_ui_string('nameFr', 'Name FR'), 
+             self.translation_manager.get_ui_string('nameIt', 'Name IT'),
+             self.translation_manager.get_ui_string('nameEn', 'Name EN'),
+             self.translation_manager.get_ui_string('descriptionDe', 'Description DE'),
+             self.translation_manager.get_ui_string('descriptionFr', 'Description FR'),
+             self.translation_manager.get_ui_string('descriptionIt', 'Description IT'),
+             self.translation_manager.get_ui_string('descriptionEn', 'Description EN'),
              self._t('function', 'Function')])
         online_layout.addWidget(self.online_table)
         online_buttons = QHBoxLayout()
