@@ -19,12 +19,12 @@ class TranslationManager:
         self.plugin_dir = plugin_dir
         self.i18n_dir = Path(plugin_dir) / 'i18n'
         self.translations: Dict[str, Dict[str, Any]] = {}
-        self.current_language = 'DE'  # Default language
+        self.current_language = 'EN'  # Default to English, will be overridden by QGIS locale
         self._load_all_translations()
     
     def _load_all_translations(self) -> None:
         """Load all available translation files."""
-        for lang in ('DE', 'FR', 'IT', 'EN', 'RM'):
+        for lang in ('DE', 'EN', 'FR', 'IT', 'RM'):
             filepath = self.i18n_dir / f'codelists_{lang}.json'
             if filepath.exists():
                 try:
@@ -38,13 +38,13 @@ class TranslationManager:
         """Set the current language for translations.
         
         Args:
-            language: Language code (DE, FR, IT, EN, RM)
+            language: Language code (DE, EN, FR, IT, RM)
         """
         if language in self.translations:
             self.current_language = language
         else:
-            # Fallback to German if language not available
-            self.current_language = 'DE'
+            # Fallback to English if language not available
+            self.current_language = 'EN'
     
     def get_language(self) -> str:
         """Get the current language.
@@ -58,7 +58,7 @@ class TranslationManager:
         """Translate a code from a category.
         
         Args:
-            category: Category name (e.g., 'topicCategories', 'maintenanceFrequencies')
+            category: Category name (e.g., 'topicCategories', 'maintenanceFrequencies', 'ui')
             code: Code to translate
             default: Default value if translation not found
         
@@ -73,11 +73,11 @@ class TranslationManager:
         if result:
             return result
         
-        # Fallback to default language (German) if translation not found
-        if self.current_language != 'DE':
-            de_translations = self.translations.get('DE', {})
-            de_category = de_translations.get(category, {})
-            result = de_category.get(code)
+        # Fallback to English if translation not found
+        if self.current_language != 'EN':
+            en_translations = self.translations.get('EN', {})
+            en_category = en_translations.get(category, {})
+            result = en_category.get(code)
             if result:
                 return result
         
@@ -163,7 +163,7 @@ class TranslationManager:
         """Translate a UI label (alias for translate method, using current language).
         
         Args:
-            category: Category name (e.g., 'formLabels')
+            category: Category name (e.g., 'formLabels', 'ui')
             code: Code to translate
             default: Default value if translation not found
         
@@ -171,6 +171,18 @@ class TranslationManager:
             Translated text or default if not found
         """
         return self.translate(category, code, default or code)
+    
+    def get_ui_string(self, key: str, default: Optional[str] = None) -> str:
+        """Get a translated UI string.
+        
+        Args:
+            key: UI string key (e.g., 'save_button', 'export_button')
+            default: Default value if translation not found
+        
+        Returns:
+            Translated UI string or default if not found
+        """
+        return self.translate('ui', key, default or key)
     
     def get_message(self, message_key: str, default: Optional[str] = None, **kwargs) -> str:
         """Get a translated message.
@@ -199,7 +211,7 @@ class TranslationManager:
         """Detect QGIS application language and set it in translation manager.
         
         Returns:
-            Language code (DE, FR, IT, EN, RM) or 'DE' as fallback
+            Language code (DE, EN, FR, IT, RM) or 'EN' as fallback
         """
         try:
             from qgis.core import QgsApplication
@@ -207,15 +219,15 @@ class TranslationManager:
             # Map QGIS locale to our language codes
             lang_map = {
                 'de': 'DE',
+                'en': 'EN',
                 'fr': 'FR',
                 'it': 'IT',
-                'en': 'EN',
                 'rm': 'RM',
             }
-            lang_code = lang_map.get(qgis_locale.language().lower(), 'DE')
+            lang_code = lang_map.get(qgis_locale.language().lower(), 'EN')
             self.set_language(lang_code)
             return lang_code
         except Exception:
-            # Fallback to German if detection fails
-            self.set_language('DE')
-            return 'DE'
+            # Fallback to English if detection fails
+            self.set_language('EN')
+            return 'EN'

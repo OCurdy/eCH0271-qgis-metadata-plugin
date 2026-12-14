@@ -54,8 +54,10 @@ class eCH0271:
         
         # Detect QGIS interface language and set it in translation manager
         qgis_locale = QgsSettings().value('locale/userLocale', QLocale().name())
-        # Map QGIS locale to our supported languages (DE, FR, IT, EN, RM)
         self._set_plugin_language(qgis_locale)
+        
+        # Detect QGIS language using its native method (more reliable)
+        self.translation_manager.detect_qgis_language()
         
         # initialize Qt translation (for UI strings)
         locale = qgis_locale[0:2]
@@ -95,7 +97,7 @@ class eCH0271:
             'RM': 'RM',  # Romansh
         }
         
-        plugin_language = language_mapping.get(locale_prefix, 'DE')
+        plugin_language = language_mapping.get(locale_prefix, 'EN')
         self.translation_manager.set_language(plugin_language)
 
     # noinspection PyMethodMayBeStatic

@@ -205,5 +205,18 @@
     "extentSelectionErrorMsg": "Errur durant la tscherna dall'extent: {exc}",
     "helpOpenErrorTitle": "Errur",
     "helpOpenErrorMsg": "Impussibel d'avrir il navigatur:\n{exc}"
+  },
+  "ui": {
+    "save_button": "Memorisar en il layer",
+    "export_button": "Exportar XML",
+    "validate_button": "Validar XML",
+    "help_button": "Agüd",
+    "close_button": "Serrar",
+    "title": "Creassiun da geometadataias eCH-0271",
+    "select_layer": "Tscherner il layer",
+    "multiple_layers": "Plirs layers chattads. Tschernair il layer per las metadatas:",
+    "layer_info": "Layer: {name} ({type})",
+    "required_field_title": "Titel obligatori",
+    "please_enter_title": "Plinaval trasmettar in titel"
   }
 }

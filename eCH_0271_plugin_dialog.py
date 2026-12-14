@@ -76,7 +76,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         super(eCH0271Dialog, self).__init__(parent)
         self.setupUi(self)
         self.resize(980, 720)
-        self.setWindowTitle('Création de géométadonnées eCH-0271')
+        
+        # Store translation manager reference
+        self.translation_manager = translation_manager
+        
+        # Set window title using translation
+        if translation_manager:
+            self.setWindowTitle(translation_manager.get_ui_string('title'))
+        else:
+            self.setWindowTitle('Create eCH-0271 Geometadata')
 
         # Handle layer selection if none provided or multiple layers exist
         if layer is None:
@@ -92,10 +100,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if len(raster_vector_layers) > 1:
                 # Multiple layers: show selection dialog
                 dialog = QDialog(parent)
-                dialog.setWindowTitle('Sélectionner la couche')
+                # Use translation if available, else default to English
+                select_layer_text = translation_manager.get_ui_string('select_layer') if translation_manager else 'Select layer'
+                dialog.setWindowTitle(select_layer_text)
                 layout = QVBoxLayout(dialog)
                 
-                label = QLabel('Plusieurs couches trouvées. Sélectionnez la couche pour les métadonnées:')
+                multiple_layers_text = translation_manager.get_ui_string('multiple_layers') if translation_manager else 'Multiple layers found. Select the layer for metadata:'
+                label = QLabel(multiple_layers_text)
                 layout.addWidget(label)
                 
                 combo = QComboBox()
@@ -110,7 +121,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 
                 btn_layout = QHBoxLayout()
                 ok_btn = QPushButton('OK')
-                cancel_btn = QPushButton('Annuler')
+                cancel_btn = QPushButton('Cancel' if not translation_manager else translation_manager.get_ui_string('close_button', 'Cancel'))
                 ok_btn.clicked.connect(dialog.accept)
                 cancel_btn.clicked.connect(dialog.reject)
                 btn_layout.addStretch()
@@ -167,7 +178,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Add layer info if available
         if self.layer:
             layer_info = self.metadata_manager.get_layer_info()
-            info_label = QLabel(f"Couche: {layer_info.get('name', 'Unknown')} ({layer_info.get('type', 'unknown')})")
+            layer_info_template = self.translation_manager.get_ui_string('layer_info', 'Layer: {name} ({type})')
+            info_label_text = layer_info_template.format(name=layer_info.get('name', 'Unknown'), type=layer_info.get('type', 'unknown'))
+            info_label = QLabel(info_label_text)
             layout.addWidget(info_label)
         
         layout.addWidget(self.tabs)
@@ -178,23 +191,23 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         # Save button if layer is available
         if self.layer:
-            save_button = QPushButton('Sauvegarder dans la couche')
+            save_button = QPushButton(self.translation_manager.get_ui_string('save_button'))
             save_button.clicked.connect(self.save_metadata_to_layer)
             buttons_layout.addWidget(save_button)
         
-        export_button = QPushButton('Exporter XML')
+        export_button = QPushButton(self.translation_manager.get_ui_string('export_button'))
         export_button.clicked.connect(self.export_metadata)
         buttons_layout.addWidget(export_button)
         
-        validate_button = QPushButton('Valider XML')
+        validate_button = QPushButton(self.translation_manager.get_ui_string('validate_button'))
         validate_button.clicked.connect(self.validate_xml)
         buttons_layout.addWidget(validate_button)
         
-        help_button = QPushButton('Aide')
+        help_button = QPushButton(self.translation_manager.get_ui_string('help_button'))
         help_button.clicked.connect(self.open_help)
         buttons_layout.addWidget(help_button)
         
-        close_button = QPushButton('Fermer')
+        close_button = QPushButton(self.translation_manager.get_ui_string('close_button'))
         close_button.clicked.connect(self.reject)
         buttons_layout.addWidget(close_button)
         

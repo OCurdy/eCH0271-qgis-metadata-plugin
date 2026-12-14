@@ -205,5 +205,18 @@
     "extentSelectionErrorMsg": "Error selecting extent: {exc}",
     "helpOpenErrorTitle": "Error",
     "helpOpenErrorMsg": "Unable to open browser:\n{exc}"
+  },
+  "ui": {
+    "save_button": "Save to layer",
+    "export_button": "Export XML",
+    "validate_button": "Validate XML",
+    "help_button": "Help",
+    "close_button": "Close",
+    "title": "Create eCH-0271 Geometadata",
+    "select_layer": "Select layer",
+    "multiple_layers": "Multiple layers found. Select the layer for metadata:",
+    "layer_info": "Layer: {name} ({type})",
+    "required_field_title": "Required Title",
+    "please_enter_title": "Please enter a title"
   }
 }

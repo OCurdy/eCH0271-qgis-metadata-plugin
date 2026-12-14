@@ -205,5 +205,18 @@
     "extentSelectionErrorMsg": "Erreur lors de la sélection de l'extent: {exc}",
     "helpOpenErrorTitle": "Erreur",
     "helpOpenErrorMsg": "Impossible d'ouvrir le navigateur:\n{exc}"
+  },
+  "ui": {
+    "save_button": "Sauvegarder dans la couche",
+    "export_button": "Exporter XML",
+    "validate_button": "Valider XML",
+    "help_button": "Aide",
+    "close_button": "Fermer",
+    "title": "Création de géométadonnées eCH-0271",
+    "select_layer": "Sélectionner la couche",
+    "multiple_layers": "Plusieurs couches trouvées. Sélectionnez la couche pour les métadonnées:",
+    "layer_info": "Couche: {name} ({type})",
+    "required_field_title": "Titre obligatoire",
+    "please_enter_title": "Veuillez entrer un titre"
   }
 }
