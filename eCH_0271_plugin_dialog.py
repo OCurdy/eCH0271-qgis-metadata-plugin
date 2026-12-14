@@ -344,11 +344,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         self.default_resource_locale = QComboBox()
         self.default_resource_locale.addItems(('DE', 'FR', 'IT', 'EN'))
-        # Pre-select current QGIS language
+        # Pre-select current QGIS language, fallback to 'DE' if not found
         current_lang = self.translation_manager.get_current_language_code(target_format='qgis')
-        index = self.default_resource_locale.findData(current_lang)
+        index = self.default_resource_locale.findText(current_lang)
         if index >= 0:
             self.default_resource_locale.setCurrentIndex(index)
+        else:
+            # Fallback to 'DE' if current language not available
+            index = self.default_resource_locale.findText('DE')
+            if index >= 0:
+                self.default_resource_locale.setCurrentIndex(index)
         
         self.topic_category = QComboBox()
         self._populate_combobox_with_translations(self.topic_category, 'topicCategories', TOPIC_CATEGORIES_CODES)
