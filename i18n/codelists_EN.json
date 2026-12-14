@@ -217,6 +217,7 @@
     "multiple_layers": "Multiple layers found. Select the layer for metadata:",
     "layer_info": "Layer: {name} ({type})",
     "required_field_title": "Required Title",
-    "please_enter_title": "Please enter a title"
+    "please_enter_title": "Please enter a title",
+    "basic_geodata_label": "This resource is a basic geodata"
   }
 }

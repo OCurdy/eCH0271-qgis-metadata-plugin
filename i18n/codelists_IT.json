@@ -217,6 +217,7 @@
     "multiple_layers": "Più layer trovati. Selezionare il layer per i metadati:",
     "layer_info": "Layer: {name} ({type})",
     "required_field_title": "Titolo Obbligatorio",
-    "please_enter_title": "Inserire un titolo"
+    "please_enter_title": "Inserire un titolo",
+    "basic_geodata_label": "Questa risorsa è un dati geografici di base"
   }
 }

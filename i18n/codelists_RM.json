@@ -217,6 +217,7 @@
     "multiple_layers": "Plirs layers chattads. Tschernair il layer per las metadatas:",
     "layer_info": "Layer: {name} ({type})",
     "required_field_title": "Titel obligatori",
-    "please_enter_title": "Plinaval trasmettar in titel"
+    "please_enter_title": "Plinaval trasmettar in titel",
+    "basic_geodata_label": "Questa resurscha è ina geodata dal basa"
   }
 }

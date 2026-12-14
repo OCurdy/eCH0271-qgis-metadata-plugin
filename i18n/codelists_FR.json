@@ -217,6 +217,7 @@
     "multiple_layers": "Plusieurs couches trouvées. Sélectionnez la couche pour les métadonnées:",
     "layer_info": "Couche: {name} ({type})",
     "required_field_title": "Titre obligatoire",
-    "please_enter_title": "Veuillez entrer un titre"
+    "please_enter_title": "Veuillez entrer un titre",
+    "basic_geodata_label": "Cette ressource est une géodonnée de base"
   }
 }

@@ -1060,7 +1060,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         basic_group = QGroupBox(self._t('tabAssociated', 'Associated & other'))
         basic_layout = QFormLayout(basic_group)
-        self.basic_geodata = QCheckBox('Cette ressource est une géodonnée de base')
+        self.basic_geodata = QCheckBox(self.translation_manager.get_ui_string('basic_geodata_label'))
         self.basic_geodata_id = QLineEdit()
         self.basic_geodata_level = QComboBox()
         # Add items with codes as userData for enum code retrieval
@@ -1368,7 +1368,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.metadata_contact_email.text().strip(), 'pointOfContact',
                 multilingual_names=self.metadata_contact_multilingual)
 
-        def append_date_info(date_element, date_value, date_type):
+        def append_date_info(date_value, date_type):
             date_info = ET.SubElement(root, self.q('mdb', 'dateInfo'))
             ci_date = ET.SubElement(date_info, self.q('cit', 'CI_Date'))
             ci_date_value = ET.SubElement(ci_date, self.q('cit', 'date'))

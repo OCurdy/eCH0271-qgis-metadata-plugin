@@ -217,6 +217,7 @@
     "multiple_layers": "Mehrere Ebenen gefunden. Wählen Sie die Ebene für die Metadaten:",
     "layer_info": "Ebene: {name} ({type})",
     "required_field_title": "Erforderliche Titel",
-    "please_enter_title": "Bitte geben Sie einen Titel ein"
+    "please_enter_title": "Bitte geben Sie einen Titel ein",
+    "basic_geodata_label": "Diese Ressource ist eine Basis-Geodata"
   }
 }
