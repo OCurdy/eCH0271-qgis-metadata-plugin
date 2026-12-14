@@ -261,11 +261,22 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         group = QGroupBox(label)
         group_layout = QVBoxLayout(group)
         
+        # Get current language from translation manager
+        current_language = 'DE'  # Default
+        if self.translation_manager:
+            current_language = self.translation_manager.get_language()
+        
+        # Reorder languages: put current language first, then others
+        languages_ordered = [current_language]
+        for lang in LANGUAGES:
+            if lang != current_language:
+                languages_ordered.append(lang)
+        
         # Grid for multilingual fields
         grid = QGridLayout()
         grid_widgets = []  # Track widgets for toggle
         
-        for row, language in enumerate(LANGUAGES):
+        for row, language in enumerate(languages_ordered):
             lang_label = QLabel(language)
             if multiline:
                 field = QPlainTextEdit()
@@ -277,8 +288,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             grid.addWidget(field, row, 1)
             fields[language] = field
             
-            # Collect widgets for German row (always visible), hide others initially
-            if language != 'DE':
+            # Collect widgets for non-first language rows, hide others initially
+            if language != languages_ordered[0]:
                 grid_widgets.append((lang_label, field))
         
         # Add grid to group
@@ -305,7 +316,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         toggle_button.clicked.connect(toggle_languages)
         
-        # Initially hide non-German languages
+        # Initially hide non-first languages
         toggle_languages(False)
         
         layout.addWidget(group)
