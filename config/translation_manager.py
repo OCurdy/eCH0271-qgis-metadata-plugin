@@ -206,28 +206,3 @@ class TranslationManager:
                 pass
         
         return message
-    
-    def detect_qgis_language(self) -> str:
-        """Detect QGIS application language and set it in translation manager.
-        
-        Returns:
-            Language code (DE, EN, FR, IT, RM) or 'EN' as fallback
-        """
-        try:
-            from qgis.core import QgsApplication
-            qgis_locale = QgsApplication.instance().locale()
-            # Map QGIS locale to our language codes
-            lang_map = {
-                'de': 'DE',
-                'en': 'EN',
-                'fr': 'FR',
-                'it': 'IT',
-                'rm': 'RM',
-            }
-            lang_code = lang_map.get(qgis_locale.language().lower(), 'EN')
-            self.set_language(lang_code)
-            return lang_code
-        except Exception:
-            # Fallback to English if detection fails
-            self.set_language('EN')
-            return 'EN'

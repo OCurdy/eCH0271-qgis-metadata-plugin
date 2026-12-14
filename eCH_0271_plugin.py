@@ -56,9 +56,6 @@ class eCH0271:
         qgis_locale = QgsSettings().value('locale/userLocale', QLocale().name())
         self._set_plugin_language(qgis_locale)
         
-        # Detect QGIS language using its native method (more reliable)
-        self.translation_manager.detect_qgis_language()
-        
         # initialize Qt translation (for UI strings)
         locale = qgis_locale[0:2]
         locale_path = os.path.join(
