@@ -42,7 +42,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES, ASSOCIATION_TYPES_CODES, PROTOCOL_CODES
+from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES, ASSOCIATION_TYPES_CODES, PROTOCOL_CODES, SUBTOPIC_BY_TOPIC
 from .config.thesaurus_manager import ThesaurusManager
 from .config.geocat_search_widget import GeoNetworkSearchWidget
 from .config.contact_manager import ContactManager
@@ -250,6 +250,72 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             translation = self.translation_manager.translate(category, code, code)
             combobox.addItem(translation, code)
 
+    def _populate_subtopic_for_topic(self, topic_code):
+        """Filter and populate subtopic combobox based on selected topic.
+        
+        Always preserve the currently selected subtopic even if it doesn't belong to the
+        selected topic (to preserve existing metadata that may be incorrect).
+        
+        Args:
+            topic_code: The selected topic category code
+        """
+        # Save current subtopic selection
+        current_subtopic = self.subtopic_category.currentData()
+        
+        # Get subtopics for this topic
+        subtopics = SUBTOPIC_BY_TOPIC.get(topic_code, [])
+        
+        # Block signals during update to prevent cascading events
+        self.subtopic_category.blockSignals(True)
+        
+        # Clear combobox
+        self.subtopic_category.clear()
+        
+        # Add filtered subtopics or indicate no subtopics available
+        if subtopics:
+            for subtopic_code in subtopics:
+                translation = self.translation_manager.translate('subtopicCategories', subtopic_code, subtopic_code)
+                self.subtopic_category.addItem(translation, subtopic_code)
+            
+            # If current subtopic doesn't belong to this topic, add it anyway (preserve metadata)
+            if current_subtopic and current_subtopic not in subtopics:
+                # Add the orphaned subtopic
+                translation = self.translation_manager.translate('subtopicCategories', current_subtopic, current_subtopic)
+                self.subtopic_category.addItem(translation, current_subtopic)
+            
+            # Try to restore previous selection
+            if current_subtopic:
+                index = self.subtopic_category.findData(current_subtopic)
+                if index >= 0:
+                    self.subtopic_category.setCurrentIndex(index)
+                else:
+                    self.subtopic_category.setCurrentIndex(0)
+            else:
+                self.subtopic_category.setCurrentIndex(0)
+        else:
+            # No subtopics for this topic - add placeholder
+            placeholder_text = self.translation_manager.get_ui_string('noSubtopicsAvailable', 'No subtopics available')
+            self.subtopic_category.addItem(placeholder_text, "")
+            
+            # If current subtopic exists (orphaned), add it anyway
+            if current_subtopic:
+                translation = self.translation_manager.translate('subtopicCategories', current_subtopic, current_subtopic)
+                self.subtopic_category.addItem(translation, current_subtopic)
+                # Select the orphaned subtopic instead of placeholder
+                index = self.subtopic_category.findData(current_subtopic)
+                if index >= 0:
+                    self.subtopic_category.setCurrentIndex(index)
+            else:
+                self.subtopic_category.setCurrentIndex(0)
+        
+        self.subtopic_category.blockSignals(False)
+
+    def _on_topic_category_changed(self):
+        """Handle topic category selection change and filter subtopics."""
+        topic_code = self.topic_category.currentData()
+        if topic_code:
+            self._populate_subtopic_for_topic(topic_code)
+
     def _scroll_tab(self):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -359,6 +425,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self._populate_combobox_with_translations(self.topic_category, 'topicCategories', TOPIC_CATEGORIES_CODES)
         self.subtopic_category = QComboBox()
         self._populate_combobox_with_translations(self.subtopic_category, 'subtopicCategories', SUBTOPIC_CATEGORIES_CODES)
+        
+        # Connect topic category change to update subtopic options and initialize subtopics
+        self.topic_category.currentIndexChanged.connect(self._on_topic_category_changed)
+        # Initialize subtopic options based on first selected topic
+        if self.topic_category.count() > 0:
+            topic_code = self.topic_category.itemData(0)
+            if topic_code:
+                self._populate_subtopic_for_topic(topic_code)
 
         form.addRow(self._t('citationDate', 'Citation date'), self.citation_date)
         form.addRow(self._t('resourceLocale', 'Resource locale'), self.default_resource_locale)
@@ -2100,6 +2174,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     index = self.topic_category.findData(topic_elem.text)
                     if index >= 0:
                         self.topic_category.setCurrentIndex(index)
+                        # Update subtopic options based on selected topic
+                        self._populate_subtopic_for_topic(topic_elem.text)
                 
                 # === MAINTENANCE FREQUENCY ===
                 freq_elem = identification.find('.//{' + NAMESPACES['mri'] + '}resourceMaintenance/{' + NAMESPACES['mmi'] + '}MD_MaintenanceInformation/{' + NAMESPACES['mmi'] + '}maintenanceAndUpdateFrequency/{' + NAMESPACES['mmi'] + '}MD_MaintenanceFrequencyCode')

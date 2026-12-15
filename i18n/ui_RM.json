@@ -253,6 +253,7 @@
     "nameIt": "Num IT",
     "nameEn": "Num EN",
     "descriptionIt": "Descriziun IT",
-    "descriptionEn": "Descriziun EN"
+    "descriptionEn": "Descriziun EN",
+    "noSubtopicsAvailable": "Nunga sut-categoria disponibla"
   }
 }

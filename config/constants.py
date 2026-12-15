@@ -55,6 +55,28 @@ SUBTOPIC_CATEGORIES_CODES = (
     'utilitiesCommunication_Communication',
 )
 
+def get_subtopic_mapping():
+    """Create a mapping of topic categories to their subtopic categories.
+    
+    Subtopic codes are prefixed with their parent topic (e.g., 'imageryBaseMapsEarthCover_BaseMaps'
+    has parent 'imageryBaseMapsEarthCover'). This extracts the parent prefix and groups subtopics.
+    
+    Returns:
+        dict: Mapping of topic code to list of subtopic codes
+    """
+    mapping = {}
+    for subtopic in SUBTOPIC_CATEGORIES_CODES:
+        # Extract the parent topic (prefix before the underscore)
+        if '_' in subtopic:
+            parent_topic = subtopic.split('_')[0]
+            if parent_topic not in mapping:
+                mapping[parent_topic] = []
+            mapping[parent_topic].append(subtopic)
+    return mapping
+
+# Topic to subtopic mapping (pre-computed for efficiency)
+SUBTOPIC_BY_TOPIC = get_subtopic_mapping()
+
 # Associated resource types
 ASSOCIATION_TYPES_CODES = (
     'crossReference', 'largerWorkCitation', 'partOfSeamlessDatabase',

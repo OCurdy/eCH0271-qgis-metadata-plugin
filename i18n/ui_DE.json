@@ -253,6 +253,7 @@
     "nameIt": "Name IT",
     "nameEn": "Name EN",
     "descriptionIt": "Beschreibung IT",
-    "descriptionEn": "Beschreibung EN"
+    "descriptionEn": "Beschreibung EN",
+    "noSubtopicsAvailable": "Keine Unterkategorien verfügbar"
   }
 }
