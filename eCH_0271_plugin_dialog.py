@@ -250,7 +250,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             translation = self.translation_manager.translate(category, code, code)
             combobox.addItem(translation, code)
 
-    def _populate_subtopic_for_topic(self, topic_code):
+    def _populate_subtopic_for_topic(self, topic_code, default_subtopic=None):
         """Filter and populate subtopic combobox based on selected topic.
         
         Always preserve the currently selected subtopic even if it doesn't belong to the
@@ -258,9 +258,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         Args:
             topic_code: The selected topic category code
+            default_subtopic: Optional subtopic code to select after populating (for XML loading)
         """
-        # Save current subtopic selection
-        current_subtopic = self.subtopic_category.currentData()
+        # Determine which subtopic to try to select
+        # Priority: default_subtopic (from XML) > current_subtopic (from UI) > first valid item
+        current_subtopic = default_subtopic if default_subtopic else self.subtopic_category.currentData()
         
         # Get subtopics for this topic
         subtopics = SUBTOPIC_BY_TOPIC.get(topic_code, [])
@@ -2170,12 +2172,21 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 
                 # === TOPIC CATEGORY ===
                 topic_elem = identification.find('.//{' + NAMESPACES['mri'] + '}topicCategory/{' + NAMESPACES['mri'] + '}MD_TopicCategoryCode')
+                
+                # === SUBTOPIC CATEGORY (eCH-0271 specific) - extract early to pass to populate ===
+                # We extract this early so we can pass it to _populate_subtopic_for_topic()
+                default_subtopic = None
+                subtopic_elem = identification.find('.//{' + NAMESPACES['che'] + '}subTopicCategory/{' + NAMESPACES['che'] + '}CHE_MD_SubTopicCategoryCode')
+                if subtopic_elem is not None and subtopic_elem.get('codeListValue'):
+                    default_subtopic = subtopic_elem.get('codeListValue')
+                
+                # Now populate the topic and subtopic together
                 if topic_elem is not None and topic_elem.text:
                     index = self.topic_category.findData(topic_elem.text)
                     if index >= 0:
                         self.topic_category.setCurrentIndex(index)
-                        # Update subtopic options based on selected topic
-                        self._populate_subtopic_for_topic(topic_elem.text)
+                        # Update subtopic options based on selected topic, with default subtopic to select
+                        self._populate_subtopic_for_topic(topic_elem.text, default_subtopic)
                 
                 # === MAINTENANCE FREQUENCY ===
                 freq_elem = identification.find('.//{' + NAMESPACES['mri'] + '}resourceMaintenance/{' + NAMESPACES['mmi'] + '}MD_MaintenanceInformation/{' + NAMESPACES['mmi'] + '}maintenanceAndUpdateFrequency/{' + NAMESPACES['mmi'] + '}MD_MaintenanceFrequencyCode')
@@ -2211,10 +2222,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             
             # === METADATA DATES (creation & revision) ===
             self._extract_metadata_dates_from_xml(root)
-            
-            # === SUBTOPIC CATEGORY (eCH-0271 specific) ===
-            if identification is not None:
-                self._extract_subtopic_from_xml(identification)
             
             # === KEYWORDS ===
             if identification is not None:
