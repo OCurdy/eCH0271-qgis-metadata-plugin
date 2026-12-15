@@ -157,6 +157,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         # Initialize contact manager
         self.contact_manager = ContactManager()
+        
+        # Initialize internal metadata tracking (not user-editable)
+        self.metadata_uuid = str(uuid.uuid4())  # Generate UUID for new metadata
+        self.metadata_creation_date = QDateTime.currentDateTime()  # Set creation date to now
+        self.metadata_revision_date = QDateTime.currentDateTime()  # Set revision date to now
 
         for prefix, uri in NAMESPACES.items():
             ET.register_namespace(prefix, uri)
@@ -185,6 +190,37 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             layout.addWidget(info_label)
         
         layout.addWidget(self.tabs)
+
+        # Metadata info section (read-only, discreet) - will be populated after XML load
+        self.metadata_uuid_label = QLabel('-')
+        self.metadata_uuid_label.setTextInteractionFlags(self.metadata_uuid_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        
+        self.metadata_creation_date_label = QLabel('-')
+        self.metadata_creation_date_label.setTextInteractionFlags(self.metadata_creation_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        
+        self.metadata_revision_date_label = QLabel('-')
+        self.metadata_revision_date_label.setTextInteractionFlags(self.metadata_revision_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        
+        # Update labels with current values
+        self._update_metadata_info_display()
+        
+        # Create metadata info layout (horizontal, at left of buttons)
+        metadata_info_layout = QHBoxLayout()
+        metadata_info_form = QFormLayout()
+        metadata_info_form.setSpacing(8)
+        
+        uuid_label = QLabel(self.translation_manager.get_ui_string('metadataUUID'))
+        created_label = QLabel(self.translation_manager.get_ui_string('metadataCreatedOn'))
+        updated_label = QLabel(self.translation_manager.get_ui_string('metadataUpdatedOn'))
+        
+        metadata_info_form.addRow(uuid_label, self.metadata_uuid_label)
+        metadata_info_form.addRow(created_label, self.metadata_creation_date_label)
+        metadata_info_form.addRow(updated_label, self.metadata_revision_date_label)
+        
+        metadata_info_layout.addLayout(metadata_info_form)
+        metadata_info_layout.addStretch()
+        
+        layout.addLayout(metadata_info_layout)
 
         # Main buttons layout (vertical container for two rows of buttons)
         all_buttons_layout = QVBoxLayout()
@@ -908,41 +944,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         scroll, page = self._scroll_tab()
         layout = QVBoxLayout(page)
         
-        # Metadata info section (read-only, discreet)
-        info_group = QGroupBox(self._t('metadataInfo', 'Metadata Information'))
-        info_group.setStyleSheet("QGroupBox { color: #666; font-weight: normal; }")
-        info_layout = QVBoxLayout(info_group)
-        info_form = QFormLayout()
-        
-        self.metadata_uuid_label = QLabel('-')
-        self.metadata_uuid_label.setTextInteractionFlags(self.metadata_uuid_label.textInteractionFlags() | Qt.TextSelectableByMouse)
-        
-        self.metadata_creation_date_label = QLabel('-')
-        self.metadata_creation_date_label.setTextInteractionFlags(self.metadata_creation_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
-        
-        self.metadata_revision_date_label = QLabel('-')
-        self.metadata_revision_date_label.setTextInteractionFlags(self.metadata_revision_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
-        
-        info_form.addRow(self._t('metadataUUID', 'Metadata UUID'), self.metadata_uuid_label)
-        info_form.addRow(self._t('metadataCreatedOn', 'Created on'), self.metadata_creation_date_label)
-        info_form.addRow(self._t('metadataUpdatedOn', 'Updated on'), self.metadata_revision_date_label)
-        info_layout.addLayout(info_form)
-        layout.addWidget(info_group)
-        
         # Regular form for editable fields
         form = QFormLayout()
-
-        self.metadata_creation_date = QDateTimeEdit()
-        self.metadata_creation_date.setCalendarPopup(True)
-        self.metadata_creation_date.setDisplayFormat('yyyy-MM-dd HH:mm')
-        self.metadata_creation_date.setDateTime(QDateTime.currentDateTime())
-        self.metadata_creation_date.setReadOnly(True)
-        
-        self.metadata_revision_date = QDateTimeEdit()
-        self.metadata_revision_date.setCalendarPopup(True)
-        self.metadata_revision_date.setDisplayFormat('yyyy-MM-dd HH:mm')
-        self.metadata_revision_date.setDateTime(QDateTime.currentDateTime())
-        self.metadata_revision_date.setReadOnly(True)
 
         self.status = QComboBox()
         self._populate_combobox_with_translations(self.status, 'progressCodes', PROGRESS_CODES)
@@ -950,8 +953,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self._populate_combobox_with_translations(self.maintenance_frequency, 'maintenanceFrequencies', MAINTENANCE_FREQUENCIES_CODES)
         self.reference_system = QLineEdit('EPSG:2056')
 
-        form.addRow(self._t('metadataCreationDate', 'Metadata creation date'), self.metadata_creation_date)
-        form.addRow(self._t('metadataRevisionDate', 'Metadata revision date'), self.metadata_revision_date)
         form.addRow(self._t('status', 'Status'), self.status)
         form.addRow(self._t('maintenanceFrequency', 'Maintenance and update frequency'), self.maintenance_frequency)
         form.addRow(self._t('referenceSystem', 'Reference system'), self.reference_system)
@@ -1496,7 +1497,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         identifier = ET.SubElement(root, self.q('mdb', 'metadataIdentifier'))
         md_identifier = ET.SubElement(identifier, self.q('mcc', 'MD_Identifier'))
         code = ET.SubElement(md_identifier, self.q('mcc', 'code'))
-        ET.SubElement(code, self.q('gco', 'CharacterString')).text = str(uuid.uuid4())
+        ET.SubElement(code, self.q('gco', 'CharacterString')).text = self.metadata_uuid
 
         default_locale = ET.SubElement(root, self.q('mdb', 'defaultLocale'))
         default_language = 'DE'
@@ -1561,11 +1562,19 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             type_code.set('codeList', 'http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#CI_DateTypeCode')
             type_code.set('codeListValue', date_type)
 
-        def qt_datetime_text(widget):
-            return widget.dateTime().toString(Qt.ISODate) + 'Z' if widget.dateTime().isValid() else now
+        def qdatetime_to_iso_string(dt):
+            """Convert QDateTime to ISO format string with Z suffix."""
+            if dt.isValid():
+                return dt.toString(Qt.ISODate) + 'Z'
+            else:
+                return now
 
-        append_date_info(qt_datetime_text(self.metadata_creation_date), 'creation')
-        append_date_info(qt_datetime_text(self.metadata_revision_date), 'revision')
+        # Update revision date to current time before export
+        self.metadata_revision_date = QDateTime.currentDateTime()
+        self._update_metadata_info_display()
+        
+        append_date_info(qdatetime_to_iso_string(self.metadata_creation_date), 'creation')
+        append_date_info(qdatetime_to_iso_string(self.metadata_revision_date), 'revision')
 
         metadata_standard = ET.SubElement(root, self.q('mdb', 'metadataStandard'))
         standard_citation = ET.SubElement(metadata_standard, self.q('cit', 'CI_Citation'))
@@ -2316,6 +2325,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             
             # === METADATA DATES (creation & revision) ===
             self._extract_metadata_dates_from_xml(root)
+            self._update_metadata_info_display()
             
             # === KEYWORDS ===
             if identification is not None:
@@ -2514,6 +2524,21 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         except Exception as e:
             print(f"Error populating from QGIS metadata: {e}")
     
+    def _update_metadata_info_display(self) -> None:
+        """Update the metadata info display labels with current internal state."""
+        self.metadata_uuid_label.setText(self.metadata_uuid if self.metadata_uuid else '-')
+        
+        # Format dates for display
+        creation_date_str = '-'
+        if self.metadata_creation_date and self.metadata_creation_date.isValid():
+            creation_date_str = self.metadata_creation_date.toString(Qt.ISODate)
+        self.metadata_creation_date_label.setText(creation_date_str)
+        
+        revision_date_str = '-'
+        if self.metadata_revision_date and self.metadata_revision_date.isValid():
+            revision_date_str = self.metadata_revision_date.toString(Qt.ISODate)
+        self.metadata_revision_date_label.setText(revision_date_str)
+    
     def _extract_metadata_dates_from_xml(self, root_elem) -> None:
         """Extract metadata UUID, creation and revision dates from XML elements.
         
@@ -2527,7 +2552,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Extract metadata UUID
             uuid_elem = root_elem.find('.//{' + NAMESPACES['mdb'] + '}metadataIdentifier/{' + NAMESPACES['mcc'] + '}MD_Identifier/{' + NAMESPACES['mcc'] + '}code/{' + NAMESPACES['gco'] + '}CharacterString')
             if uuid_elem is not None and uuid_elem.text:
-                self.metadata_uuid_label.setText(uuid_elem.text)
+                self.metadata_uuid = uuid_elem.text
             
             # Find all dateInfo elements
             creation_found = False
@@ -2547,19 +2572,17 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 type_elem = date_info.find('./{' + NAMESPACES['cit'] + '}dateType/{' + NAMESPACES['cit'] + '}CI_DateTypeCode')
                 date_type = type_elem.get('codeListValue') if type_elem is not None else ''
                 
-                # Parse and set appropriate date widget
+                # Parse and set appropriate date
                 try:
                     # Remove 'Z' suffix if present
                     date_str = date_value.rstrip('Z')
                     dt = QDateTime.fromString(date_str, Qt.ISODate)
                     
                     if date_type == 'creation' and not creation_found:
-                        self.metadata_creation_date.setDateTime(dt)
-                        self.metadata_creation_date_label.setText(dt.toString('yyyy-MM-dd HH:mm:ss'))
+                        self.metadata_creation_date = dt
                         creation_found = True
                     elif date_type == 'revision' and not revision_found:
-                        self.metadata_revision_date.setDateTime(dt)
-                        self.metadata_revision_date_label.setText(dt.toString('yyyy-MM-dd HH:mm:ss'))
+                        self.metadata_revision_date = dt
                         revision_found = True
                 except:
                     pass

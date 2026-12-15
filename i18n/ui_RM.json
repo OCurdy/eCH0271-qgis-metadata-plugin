@@ -274,10 +274,10 @@
     "geocatLogout": "Despugnar da geocat",
     "geocatConnectionStatus": "Stadi da la connexiun",
     "geocatConnected": "Connexi a geocat",
-    "geocatNotConnected": "Betg connexi a geocat"
-  },
-  "metadataInfo": "Infurmaziun dals metadatas",
-  "metadataUUID": "UUID dals metadatas",
-  "metadataCreatedOn": "Crea il",
-  "metadataUpdatedOn": "Renovada il"
+    "geocatNotConnected": "Betg connexi a geocat",
+    "metadataInfo": "Infurmaziun dals metadatas",
+    "metadataUUID": "UUID dals metadatas",
+    "metadataCreatedOn": "Crea il",
+    "metadataUpdatedOn": "Renovada il"
+  }
 }

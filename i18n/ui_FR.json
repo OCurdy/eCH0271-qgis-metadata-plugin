@@ -274,10 +274,10 @@
     "geocatLogout": "Se déconnecter de geocat",
     "geocatConnectionStatus": "État de la connexion",
     "geocatConnected": "Connecté à geocat",
-    "geocatNotConnected": "Non connecté à geocat"
-  },
-  "metadataInfo": "Informations sur la métadonnée",
-  "metadataUUID": "UUID de la métadonnée",
-  "metadataCreatedOn": "Créée le",
-  "metadataUpdatedOn": "Mise à jour le"
+    "geocatNotConnected": "Non connecté à geocat",
+    "metadataInfo": "Informations sur la métadonnée",
+    "metadataUUID": "UUID de la métadonnée",
+    "metadataCreatedOn": "Créée le",
+    "metadataUpdatedOn": "Mise à jour le"
+  }
 }
