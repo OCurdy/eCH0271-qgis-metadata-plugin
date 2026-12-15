@@ -159,7 +159,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.contact_manager = ContactManager()
         
         # Initialize internal metadata tracking (not user-editable)
-        self.metadata_uuid = str(uuid.uuid4())  # Generate UUID for new metadata
+        # Use intelligent UUID recovery: check QGIS native metadata first, then XML, then generate new
+        self.metadata_uuid = self._recover_or_create_uuid()
         self.metadata_creation_date = QDateTime.currentDateTime()  # Set creation date to now
         self.metadata_revision_date = QDateTime.currentDateTime()  # Set revision date to now
 
@@ -2207,6 +2208,49 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.layer = layer
         self.metadata_manager.set_layer(layer)
     
+    def _recover_or_create_uuid(self) -> str:
+        """Recover existing UUID or create a new one using intelligent fallback strategy.
+        
+        Priority:
+        1. Check QGIS native layer metadata for identifier
+        2. Check already-saved eCH-0271 XML for UUID
+        3. Create new UUID
+        
+        Returns:
+            UUID string
+        """
+        # Priority 1: Try to get from QGIS native metadata
+        if self.layer:
+            try:
+                qgis_meta = self.layer.metadata()
+                if qgis_meta and hasattr(qgis_meta, 'identifier'):
+                    # identifier() returns string identifier if available
+                    identifier = qgis_meta.identifier()
+                    if identifier and identifier.strip():
+                        print(f"[UUID Recovery] Found identifier in QGIS native metadata: {identifier}")
+                        return identifier
+            except Exception as e:
+                print(f"[UUID Recovery] Could not read QGIS native metadata: {e}")
+        
+        # Priority 2: Try to get from already-saved eCH-0271 XML
+        if self.layer:
+            try:
+                xml_string = self.metadata_manager.load_metadata_xml()
+                if xml_string:
+                    root = ET.fromstring(xml_string)
+                    # Look for UUID in metadataIdentifier/MD_Identifier/code/CharacterString
+                    uuid_elem = root.find('.//{' + NAMESPACES['mcc'] + '}code/{' + NAMESPACES['gco'] + '}CharacterString')
+                    if uuid_elem is not None and uuid_elem.text and uuid_elem.text.strip():
+                        print(f"[UUID Recovery] Found UUID in saved eCH-0271 XML: {uuid_elem.text}")
+                        return uuid_elem.text.strip()
+            except Exception as e:
+                print(f"[UUID Recovery] Could not read from saved XML: {e}")
+        
+        # Priority 3: Create new UUID
+        new_uuid = str(uuid.uuid4())
+        print(f"[UUID Recovery] Creating new UUID: {new_uuid}")
+        return new_uuid
+    
     def load_metadata_from_layer(self) -> bool:
         """Load metadata from the QGIS layer into the form.
         
@@ -2584,10 +2628,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if root_elem is None:
                 return
             
-            # Extract metadata UUID
+            # Extract metadata UUID (may override the one from _recover_or_create_uuid if XML exists)
             uuid_elem = root_elem.find('.//{' + NAMESPACES['mdb'] + '}metadataIdentifier/{' + NAMESPACES['mcc'] + '}MD_Identifier/{' + NAMESPACES['mcc'] + '}code/{' + NAMESPACES['gco'] + '}CharacterString')
             if uuid_elem is not None and uuid_elem.text:
                 self.metadata_uuid = uuid_elem.text
+                print(f"[Metadata Dates] Loaded UUID from XML: {self.metadata_uuid}")
             
             # Find all dateInfo elements
             creation_found = False
@@ -2616,14 +2661,17 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     if date_type == 'creation' and not creation_found:
                         self.metadata_creation_date = dt
                         creation_found = True
+                        print(f"[Metadata Dates] Loaded creation date from XML: {date_value}")
                     elif date_type == 'revision' and not revision_found:
                         self.metadata_revision_date = dt
                         revision_found = True
+                        print(f"[Metadata Dates] Loaded revision date from XML: {date_value}")
                 except:
                     pass
         
         except Exception as e:
             print(f"Error extracting metadata dates: {e}")
+
     
     def _extract_subtopic_from_xml(self, identification_elem) -> None:
         """Extract subtopic category from eCH-0271 specific element.
