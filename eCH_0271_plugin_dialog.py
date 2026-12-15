@@ -2292,7 +2292,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         self._populate_subtopic_for_topic(topic_elem.text, default_subtopic)
                 
                 # === MAINTENANCE FREQUENCY ===
-                freq_elem = identification.find('.//{' + NAMESPACES['mri'] + '}resourceMaintenance/{' + NAMESPACES['mmi'] + '}MD_MaintenanceInformation/{' + NAMESPACES['mmi'] + '}maintenanceAndUpdateFrequency/{' + NAMESPACES['mmi'] + '}MD_MaintenanceFrequencyCode')
+                # Try both che:CHE_MD_MaintenanceInformation and mmi:MD_MaintenanceInformation
+                freq_elem = identification.find('.//{' + NAMESPACES['mri'] + '}resourceMaintenance/{http://geocat.ch/che}CHE_MD_MaintenanceInformation/{' + NAMESPACES['mmi'] + '}maintenanceAndUpdateFrequency/{' + NAMESPACES['mmi'] + '}MD_MaintenanceFrequencyCode')
+                if freq_elem is None:
+                    freq_elem = identification.find('.//{' + NAMESPACES['mri'] + '}resourceMaintenance/{' + NAMESPACES['mmi'] + '}MD_MaintenanceInformation/{' + NAMESPACES['mmi'] + '}maintenanceAndUpdateFrequency/{' + NAMESPACES['mmi'] + '}MD_MaintenanceFrequencyCode')
+                
                 if freq_elem is not None and freq_elem.get('codeListValue'):
                     code = freq_elem.get('codeListValue')
                     index = self.maintenance_frequency.findData(code)
@@ -2651,7 +2655,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             individual_name = individual_elem.text if individual_elem is not None else ''
             
             # Extract organization name
-            org_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{' + NAMESPACES['cit'] + '}CI_Organisation/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
+            # Try both che:CHE_CI_Organisation and cit:CI_Organisation
+            org_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{http://geocat.ch/che}CHE_CI_Organisation/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
+            if org_elem is None:
+                # Also check for PT_FreeText
+                org_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{http://geocat.ch/che}CHE_CI_Organisation/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
+            if org_elem is None:
+                # Fallback to standard cit:CI_Organisation
+                org_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{' + NAMESPACES['cit'] + '}CI_Organisation/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
             org_name = org_elem.text if org_elem is not None else ''
             
             # Extract email
@@ -2844,8 +2855,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     
                     # Add type as combo box
                     combo = QComboBox()
-                    for i in range(self.associated_table.cellWidget(0, 5).count() if self.associated_table.cellWidget(0, 5) else 0):
-                        pass  # Copy from first row's combo if exists
+                    # Populate combo with association type codes
+                    for code in ASSOCIATION_TYPES_CODES:
+                        label = self.translation_manager.translate('associationTypes', code, code)
+                        combo.addItem(label, code)
                     self.associated_table.setCellWidget(row, 5, combo)
                     
                     # Set combo value
@@ -2966,24 +2979,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     self.online_table.setItem(row, 7, QTableWidgetItem(desc_fr))
                     self.online_table.setItem(row, 8, QTableWidgetItem(desc_it))
                     self.online_table.setItem(row, 9, QTableWidgetItem(desc_en))
-                    
-                    # Add function combo
-                    func_combo = QComboBox()
-                    # Copy from first row's combo if exists
-                    if self.online_table.cellWidget(0, 1):
-                        for i in range(self.online_table.cellWidget(0, 1).count()):
-                            func_combo.addItem(
-                                self.online_table.cellWidget(0, 1).itemText(i),
-                                self.online_table.cellWidget(0, 1).itemData(i)
-                            )
-                    self.online_table.setCellWidget(row, 10, func_combo)
-                    
-                    # Set function value
-                    if function:
-                        for i in range(func_combo.count()):
-                            if func_combo.itemData(i) == function:
-                                func_combo.setCurrentIndex(i)
-                                break
+                    self.online_table.setItem(row, 10, QTableWidgetItem(function))
         
         except Exception as e:
             print(f"Error extracting online resources: {e}")
@@ -2998,16 +2994,21 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if root_elem is None:
                 return
             
-            # Find basicGeodataIdentifier
-            basic_id_elem = root_elem.find('.//{' + NAMESPACES['che'] + '}basicGeodataIdentifier')
-            if basic_id_elem is not None and basic_id_elem.text:
+            # Find basicGeodata to check if it's true
+            basic_geodata_elem = root_elem.find('.//{' + NAMESPACES['che'] + '}basicGeodata/{' + NAMESPACES['gco'] + '}Boolean')
+            if basic_geodata_elem is not None and basic_geodata_elem.text == 'true':
                 self.basic_geodata.setChecked(True)
+            
+            # Find basicGeodataID (not basicGeodataIdentifier)
+            basic_id_elem = root_elem.find('.//{' + NAMESPACES['che'] + '}basicGeodataID/{' + NAMESPACES['gco'] + '}CharacterString')
+            if basic_id_elem is not None and basic_id_elem.text:
                 self.basic_geodata_id.setText(basic_id_elem.text)
             
-            # Find basicGeodataLevel
-            basic_level_elem = root_elem.find('.//{' + NAMESPACES['che'] + '}basicGeodataLevel')
-            if basic_level_elem is not None and basic_level_elem.text:
-                index = self.basic_geodata_level.findData(basic_level_elem.text)
+            # Find basicGeodataLegalLevel
+            basic_level_elem = root_elem.find('.//{' + NAMESPACES['che'] + '}basicGeodataLegalLevel/{' + NAMESPACES['che'] + '}CHE_MD_LevelCode')
+            if basic_level_elem is not None and basic_level_elem.get('codeListValue'):
+                code = basic_level_elem.get('codeListValue')
+                index = self.basic_geodata_level.findData(code)
                 if index >= 0:
                     self.basic_geodata_level.setCurrentIndex(index)
         
