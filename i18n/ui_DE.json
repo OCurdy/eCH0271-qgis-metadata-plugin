@@ -255,6 +255,7 @@
     "nameEn": "Name EN",
     "descriptionIt": "Beschreibung IT",
     "descriptionEn": "Beschreibung EN",
-    "noSubtopicsAvailable": "Keine Unterkategorien verfügbar"
+    "noSubtopicsAvailable": "Keine Unterkategorien verfügbar",
+    "selected": "Ausgewählt:"
   }
 }

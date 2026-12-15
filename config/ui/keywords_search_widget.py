@@ -256,4 +256,4 @@ class KeywordsSearchWidget(QWidget):
             result['uri']
         )
         
-        self.info.setText(f"Selected: {current_lang_label}")
+        self.info.setText(f"{self._t('selected', 'Selected')}: {current_lang_label}")

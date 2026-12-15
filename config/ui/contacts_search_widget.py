@@ -189,4 +189,4 @@ class ContactsSearchWidget(QWidget):
         # Emit signal with contact metadata
         self.contact_selected.emit(metadata['uuid'], metadata)
         
-        self.info.setText(f"Selected: {metadata['title']}")
+        self.info.setText(f"{self._t('selected', 'Selected')}: {metadata['title']}")
