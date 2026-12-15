@@ -306,3 +306,49 @@ class TranslationManager:
                 result.append((key, value))
         
         return result
+    
+    def get_keyword_label_in_current_language(self, labels_dict: dict, fallback: str = '') -> str:
+        """Get keyword label in current language from multilingual labels dictionary.
+        
+        Keyword labels from GeoNetwork API come as multilingual dictionaries like:
+        {'fr': 'forêt', 'de': 'Wald', 'it': 'foresta', 'en': 'forest'}
+        
+        This method returns the label in the current QGIS language, with fallbacks.
+        
+        Args:
+            labels_dict: Dictionary of language code -> label (e.g., from KeywordsService)
+            fallback: Fallback value if no matching language found
+        
+        Returns:
+            Label in current language, or fallback value
+        """
+        if not labels_dict:
+            return fallback
+        
+        # Map QGIS language format (DE, FR, IT, EN, RM) to keywords dict format (de, fr, it, en, rm)
+        current_lang_qgis = self.get_language()  # e.g., 'FR'
+        current_lang_lower = current_lang_qgis.lower()  # e.g., 'fr'
+        
+        # Try current language first
+        if current_lang_lower in labels_dict:
+            return labels_dict[current_lang_lower]
+        
+        # Fallback to English
+        if 'en' in labels_dict:
+            return labels_dict['en']
+        
+        # Fallback to French
+        if 'fr' in labels_dict:
+            return labels_dict['fr']
+        
+        # Fallback to German
+        if 'de' in labels_dict:
+            return labels_dict['de']
+        
+        # Return first available label
+        for label in labels_dict.values():
+            if label:
+                return label
+        
+        return fallback
+

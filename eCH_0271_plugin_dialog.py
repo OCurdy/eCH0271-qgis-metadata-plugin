@@ -1165,7 +1165,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Initialize with one empty row
         self._add_associated_row()
 
-        basic_group = QGroupBox(self._t('tabAssociated', 'Associated and other'))
+        basic_group = QGroupBox(self._t('basicGeodata', 'Basic geodata'))
         basic_layout = QFormLayout(basic_group)
         self.basic_geodata = QCheckBox(self.translation_manager.get_ui_string('basic_geodata_label'))
         self.basic_geodata_id = QLineEdit()
@@ -1178,7 +1178,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         basic_layout.addRow(self._t('basicGeodataLevel', 'Legal level'), self.basic_geodata_level)
         layout.addWidget(basic_group)
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t('tabAssociated', 'Associated and other'))
+        self.tabs.addTab(scroll, self._t('basicGeodata', 'Basic geodata'))
 
     def _text(self, parent, tag_prefix, tag_name, text, lang=None):
         element = ET.SubElement(parent, self.q(tag_prefix, tag_name))

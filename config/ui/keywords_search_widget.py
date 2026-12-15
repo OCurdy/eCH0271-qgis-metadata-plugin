@@ -193,8 +193,12 @@ class KeywordsSearchWidget(QWidget):
         
         # Populate suggestions list
         for result in results:
-            # Display: "value (thesaurus_key)"
-            display_text = f"{result['value']} ({result['thesaurus_key']})"
+            # Get label in current language (or fallback to English)
+            labels_dict = result.get('labels', {})
+            current_lang_label = self._get_label_in_current_language(labels_dict, result['value'])
+            
+            # Display: "current_language_label (thesaurus_key)"
+            display_text = f"{current_lang_label} ({result['thesaurus_key']})"
             item = QListWidgetItem(display_text)
             
             # Store complete result data
@@ -207,9 +211,42 @@ class KeywordsSearchWidget(QWidget):
             
             self.suggestions.addItem(item)
     
+    def _get_label_in_current_language(self, labels_dict: dict, fallback: str = '') -> str:
+        """Get keyword label in current language from multilingual labels dictionary.
+        
+        Args:
+            labels_dict: Dictionary of language code -> label (e.g., {'fr': 'forêt', 'de': 'Wald', ...})
+            fallback: Fallback value if no matching language found
+        
+        Returns:
+            Label in current language, or fallback value
+        """
+        # Use translation manager if available
+        if self.translation_manager:
+            return self.translation_manager.get_keyword_label_in_current_language(labels_dict, fallback)
+        
+        # Fallback: simple language detection
+        if not labels_dict:
+            return fallback
+        
+        # Try English first
+        if 'en' in labels_dict:
+            return labels_dict['en']
+        
+        # Return first available label
+        for label in labels_dict.values():
+            if label:
+                return label
+        
+        return fallback
+    
     def _on_keyword_clicked(self, item: QListWidgetItem):
         """Handle keyword selection."""
         result = item.data(Qt.UserRole)
+        
+        # Get label in current language for the confirmation message
+        labels_dict = result.get('labels', {})
+        current_lang_label = self._get_label_in_current_language(labels_dict, result['value'])
         
         # Emit signal with keyword data
         self.keyword_selected.emit(
@@ -219,4 +256,4 @@ class KeywordsSearchWidget(QWidget):
             result['uri']
         )
         
-        self.info.setText(f"Selected: {result['value']}")
+        self.info.setText(f"Selected: {current_lang_label}")
