@@ -194,24 +194,33 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Metadata info section (read-only, discreet) - will be populated after XML load
         self.metadata_uuid_label = QLabel('-')
         self.metadata_uuid_label.setTextInteractionFlags(self.metadata_uuid_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        self.metadata_uuid_label.setStyleSheet('color: gray; font-size: 10px;')
         
         self.metadata_creation_date_label = QLabel('-')
         self.metadata_creation_date_label.setTextInteractionFlags(self.metadata_creation_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        self.metadata_creation_date_label.setStyleSheet('color: gray; font-size: 10px;')
         
         self.metadata_revision_date_label = QLabel('-')
         self.metadata_revision_date_label.setTextInteractionFlags(self.metadata_revision_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        self.metadata_revision_date_label.setStyleSheet('color: gray; font-size: 10px;')
         
         # Update labels with current values
         self._update_metadata_info_display()
         
         # Create metadata info layout (horizontal, at left of buttons)
         metadata_info_layout = QHBoxLayout()
+        metadata_info_layout.setSpacing(0)
+        metadata_info_layout.setContentsMargins(0, 0, 0, 0)
         metadata_info_form = QFormLayout()
-        metadata_info_form.setSpacing(8)
+        metadata_info_form.setSpacing(4)
+        metadata_info_form.setContentsMargins(0, 0, 0, 0)
         
         uuid_label = QLabel(self.translation_manager.get_ui_string('metadataUUID'))
+        uuid_label.setStyleSheet('font-size: 9px;')
         created_label = QLabel(self.translation_manager.get_ui_string('metadataCreatedOn'))
+        created_label.setStyleSheet('font-size: 9px;')
         updated_label = QLabel(self.translation_manager.get_ui_string('metadataUpdatedOn'))
+        updated_label.setStyleSheet('font-size: 9px;')
         
         metadata_info_form.addRow(uuid_label, self.metadata_uuid_label)
         metadata_info_form.addRow(created_label, self.metadata_creation_date_label)
@@ -916,9 +925,17 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 # Store for later export
                 self.extent_subtemplate_uuid = uuid
                 self.extent_subtemplate_xml = xml_text
+                self.extent_title = metadata.get('title', '')
+                self.extent_change_date = metadata.get('changeDate', '')
                 
                 # Update description field with the extent title
                 self.extent_description.setText(metadata.get('title', ''))
+                
+                # Update compact info display
+                info_text = f"<b>Extent:</b> {self.extent_title}"
+                if self.extent_change_date:
+                    info_text += f"<br><b>Modified:</b> {self.extent_change_date}"
+                self.extent_info_label.setText(info_text)
                 
                 # Hide search widget after selection
                 self.extent_search_widget.setVisible(True)
@@ -975,6 +992,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.extent_search_widget.setVisible(True)
         extent_layout.addWidget(self.extent_search_widget)
         
+        # Selected extent info (compact display)
+        self.extent_info_label = QLabel('-')
+        self.extent_info_label.setStyleSheet('color: gray; font-size: 10px;')
+        self.extent_info_label.setWordWrap(True)
+        self.extent_info_label.setTextInteractionFlags(self.extent_info_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        extent_layout.addWidget(self.extent_info_label)
+        
         # Coordinates (form layout)
         coord_layout = QFormLayout()
         self.west = QDoubleSpinBox()
@@ -1000,6 +1024,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Store subtemplate UUIDs and XML for export
         self.extent_subtemplate_uuid = None
         self.extent_subtemplate_xml = None
+        self.extent_title = None
+        self.extent_change_date = None
         self.metadata_contact_subtemplate_uuid = None
         self.metadata_contact_subtemplate_xml = None
         self.resource_poc_subtemplate_uuid = None
