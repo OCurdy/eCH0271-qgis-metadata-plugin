@@ -174,8 +174,8 @@ class KeywordsSearchWidget(QWidget):
             self.info.setText(f"Type at least 2 characters ({len(text)}/2)")
             return
         
-        # Get selected language and thesaurus
-        language = self.lang_selector.currentText()
+        # Get selected language and thesaurus (using data, not text)
+        language = self.lang_selector.currentData()  # API language code (fra, ger, ita, eng, roh)
         thesaurus_key = self.thesaurus_selector.currentData()
         
         # Search using service
