@@ -2673,6 +2673,47 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         except Exception as e:
             print(f"Error extracting contacts by role: {e}")
     
+    def _extract_text_from_pt_freetext_or_string(self, element) -> str:
+        """Extract text from PT_FreeText or CharacterString element.
+        
+        First tries to get CharacterString (fallback value), then PT_FreeText with 
+        locale preference: DE (German), then first non-empty locale.
+        
+        Args:
+            element: XML element that may contain PT_FreeText or CharacterString
+            
+        Returns:
+            Extracted text, or empty string if not found
+        """
+        if element is None:
+            return ''
+        
+        # First, try to get from PT_FreeText with language preference
+        # Look for PT_FreeText containing LocalisedCharacterString
+        free_text = element.find('./{' + NAMESPACES['lan'] + '}PT_FreeText')
+        if free_text is not None:
+            # Try DE first, then EN, then first non-empty
+            for locale_code in ['DE', 'EN', 'FR', 'IT', 'RM']:
+                for text_group in free_text.findall('./{' + NAMESPACES['lan'] + '}textGroup'):
+                    loc_string = text_group.find('./{' + NAMESPACES['lan'] + '}LocalisedCharacterString')
+                    if loc_string is not None:
+                        locale = loc_string.get('locale', '').lstrip('#')
+                        if locale == locale_code and loc_string.text:
+                            return loc_string.text
+            
+            # If no preferred locale found, take first non-empty
+            for text_group in free_text.findall('./{' + NAMESPACES['lan'] + '}textGroup'):
+                loc_string = text_group.find('./{' + NAMESPACES['lan'] + '}LocalisedCharacterString')
+                if loc_string is not None and loc_string.text:
+                    return loc_string.text
+        
+        # Fallback to CharacterString
+        char_string = element.find('./{' + NAMESPACES['gco'] + '}CharacterString')
+        if char_string is not None and char_string.text:
+            return char_string.text
+        
+        return ''
+
     def _extract_ci_responsibility_from_xml(self, ci_resp_elem, contact_type: str) -> None:
         """Extract CI_Responsibility data from XML element and populate form.
         
@@ -2682,19 +2723,25 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """
         try:
             # Extract individual name
-            individual_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}individual/{' + NAMESPACES['cit'] + '}CI_Individual/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
-            individual_name = individual_elem.text if individual_elem is not None else ''
+            individual_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}individual/{' + NAMESPACES['cit'] + '}CI_Individual/{' + NAMESPACES['cit'] + '}name')
+            individual_name = self._extract_text_from_pt_freetext_or_string(individual_elem) if individual_elem is not None else ''
             
             # Extract organization name
-            # Try both che:CHE_CI_Organisation and cit:CI_Organisation
-            org_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{http://geocat.ch/che}CHE_CI_Organisation/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
-            if org_elem is None:
-                # Also check for PT_FreeText
-                org_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{http://geocat.ch/che}CHE_CI_Organisation/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
-            if org_elem is None:
-                # Fallback to standard cit:CI_Organisation
-                org_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{' + NAMESPACES['cit'] + '}CI_Organisation/{' + NAMESPACES['cit'] + '}name/{' + NAMESPACES['gco'] + '}CharacterString')
-            org_name = org_elem.text if org_elem is not None else ''
+            # Can be in che:CHE_CI_Organisation directly under party, or under cit:organisation
+            org_name_elem = None
+            
+            # First try: organisation element with CHE_CI_Organisation
+            org_name_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}organisation/{http://geocat.ch/che}CHE_CI_Organisation/{' + NAMESPACES['cit'] + '}name')
+            
+            # Second try: CHE_CI_Organisation directly under party
+            if org_name_elem is None:
+                org_name_elem = ci_resp_elem.find('.//{http://geocat.ch/che}CHE_CI_Organisation/{' + NAMESPACES['cit'] + '}name')
+            
+            # Third try: standard CI_Organisation
+            if org_name_elem is None:
+                org_name_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}CI_Organisation/{' + NAMESPACES['cit'] + '}name')
+            
+            org_name = self._extract_text_from_pt_freetext_or_string(org_name_elem) if org_name_elem is not None else ''
             
             # Extract email
             email_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}contactInfo/{' + NAMESPACES['cit'] + '}CI_Contact/{' + NAMESPACES['cit'] + '}address/{' + NAMESPACES['cit'] + '}CI_Address/{' + NAMESPACES['cit'] + '}electronicMailAddress/{' + NAMESPACES['gco'] + '}CharacterString')
@@ -3175,6 +3222,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Reset dropdowns
         self.topic_category.setCurrentIndex(0)
         self.maintenance_frequency.setCurrentIndex(0)
+        
+        # Reset extent display
+        self.extent_info_label.setText('-')
+        self.extent_title = '-'
+        self.extent_change_date = '-'
+        self.extent_subtemplate_uuid = None
+        self.extent_subtemplate_xml = None
     
     def save_metadata_to_layer(self) -> bool:
         """Save metadata from form to the QGIS layer.
