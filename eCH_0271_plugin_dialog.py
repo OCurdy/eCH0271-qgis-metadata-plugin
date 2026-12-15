@@ -941,11 +941,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.extent_search_widget.setVisible(True)
                 
                 print(f"[Extent Selection] XML fetched successfully ({len(xml_text)} chars)")
-                msg_title = self.translation_manager.get_message('extentSelectedTitle')
-                msg_text = self.translation_manager.get_message('extentSelectedMsg', 
-                                                                  title=metadata.get("title", ""),
-                                                                  uuid=uuid)
-                QMessageBox.information(self, msg_title, msg_text)
             else:
                 msg_title = self.translation_manager.get_message('extentFetchFailedTitle')
                 msg_text = self.translation_manager.get_message('extentFetchFailedMsg', uuid=uuid)
@@ -1024,8 +1019,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Store subtemplate UUIDs and XML for export
         self.extent_subtemplate_uuid = None
         self.extent_subtemplate_xml = None
-        self.extent_title = None
-        self.extent_change_date = None
+        self.extent_title = '-'
+        self.extent_change_date = '-'
         self.metadata_contact_subtemplate_uuid = None
         self.metadata_contact_subtemplate_xml = None
         self.resource_poc_subtemplate_uuid = None
@@ -1778,7 +1773,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 
                 if ex_extent_elem is not None:
                     # Import the subtemplate element directly (deep copy)
-                    extent.append(self._copy_element(ex_extent_elem))
+                    ex_extent_copy = self._copy_element(ex_extent_elem)
+                    # Store subtemplate metadata for later retrieval
+                    ex_extent_copy.set('_subtemplate_uuid', self.extent_subtemplate_uuid)
+                    if self.extent_title:
+                        ex_extent_copy.set('_subtemplate_title', self.extent_title)
+                    if self.extent_change_date:
+                        ex_extent_copy.set('_subtemplate_changeDate', self.extent_change_date)
+                    extent.append(ex_extent_copy)
                     print(f"[Extent Export] Using subtemplate extent XML (UUID: {self.extent_subtemplate_uuid})")
                 else:
                     # Fallback to manual entry
@@ -2368,6 +2370,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # === ASSOCIATED RESOURCES ===
             if identification is not None:
                 self._extract_associated_resources_from_xml(identification)
+            
+            # === EXTENT ===
+            self._extract_extent_from_xml(root)
             
             # === ONLINE RESOURCES ===
             self._extract_online_resources_from_xml(root)
@@ -3063,6 +3068,64 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             
         except Exception as e:
             print(f"Error adding keyword row: {e}")
+    
+    def _extract_extent_from_xml(self, root_elem) -> None:
+        """Extract extent information from XML and populate the form.
+        
+        When a subtemplate extent was used, we stored metadata attributes 
+        (_subtemplate_uuid, _subtemplate_title, _subtemplate_changeDate) 
+        in the EX_Extent element to restore the selection on reload.
+        
+        Args:
+            root_elem: Root XML element
+        """
+        try:
+            if root_elem is None:
+                return
+            
+            # Find the EX_Extent element
+            ex_extent = root_elem.find('.//{' + NAMESPACES['gex'] + '}EX_Extent')
+            if ex_extent is None:
+                return
+            
+            # Check if this came from a subtemplate
+            subtemplate_uuid = ex_extent.get('_subtemplate_uuid')
+            subtemplate_title = ex_extent.get('_subtemplate_title')
+            subtemplate_changedate = ex_extent.get('_subtemplate_changeDate')
+            
+            # If we have subtemplate metadata, restore the display
+            if subtemplate_uuid:
+                self.extent_subtemplate_uuid = subtemplate_uuid
+                self.extent_title = subtemplate_title or '-'
+                self.extent_change_date = subtemplate_changedate or '-'
+                
+                # Update the compact info display
+                info_text = f"<b>Extent:</b> {self.extent_title}"
+                if self.extent_change_date and self.extent_change_date != '-':
+                    info_text += f"<br><b>Modified:</b> {self.extent_change_date}"
+                self.extent_info_label.setText(info_text)
+                
+                print(f"[Extent Load] Restored subtemplate info: {subtemplate_title} ({subtemplate_uuid})")
+            else:
+                # For manual extents, extract coordinates
+                bbox_elem = ex_extent.find('.//{' + NAMESPACES['gex'] + '}EX_GeographicBoundingBox')
+                if bbox_elem is not None:
+                    # Extract coordinates
+                    for coord_name, spin_box in [
+                        ('westBoundLongitude', self.west),
+                        ('eastBoundLongitude', self.east),
+                        ('southBoundLatitude', self.south),
+                        ('northBoundLatitude', self.north),
+                    ]:
+                        coord_elem = bbox_elem.find('.//{' + NAMESPACES['gex'] + '}' + coord_name + '/{' + NAMESPACES['gco'] + '}Decimal')
+                        if coord_elem is not None and coord_elem.text:
+                            try:
+                                spin_box.setValue(float(coord_elem.text))
+                            except (ValueError, TypeError):
+                                pass
+        
+        except Exception as e:
+            print(f"Error extracting extent: {e}")
     
     def _extract_pt_freetext(self, element, fields_dict) -> None:
         """Extract PT_FreeText multilingual content from XML element.
