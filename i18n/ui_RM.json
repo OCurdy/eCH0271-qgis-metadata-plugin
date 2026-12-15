@@ -143,7 +143,9 @@
     "lang_ita": "Talian",
     "lang_eng": "Englais",
     "lang_roh": "Romanic",
-    "metadataLoadedFromLayer": "Metadatas chargadas dal layer"
+    "metadataLoadedFromLayer": "Metadatas chargadas dal layer",
+    "resourceCreationDate": "Datscha da creavitschun",
+    "resourceRevisionDate": "Datscha da renoveziun"
   },
   "associationTypes": {
     "crossReference": "Referenza transversala",
@@ -258,8 +260,6 @@
     "noSubtopicsAvailable": "Nunga sut-categoria disponibla",
     "selected": "Seleczioney"
   },
-  "resourceCreationDate": "Datscha da creavitschun",
-  "resourceRevisionDate": "Datscha da renoveziun",
   "metadataInfo": "Infurmaziun dals metadatas",
   "metadataUUID": "UUID dals metadatas",
   "metadataCreatedOn": "Crea il",

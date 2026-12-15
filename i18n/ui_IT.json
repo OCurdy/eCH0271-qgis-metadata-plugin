@@ -143,7 +143,9 @@
     "lang_ita": "Italiano",
     "lang_eng": "Inglese",
     "lang_roh": "Romancio",
-    "metadataLoadedFromLayer": "Metadati caricati dal layer"
+    "metadataLoadedFromLayer": "Metadati caricati dal layer",
+    "resourceCreationDate": "Data di creazione",
+    "resourceRevisionDate": "Data di aggiornamento"
   },
   "associationTypes": {
     "crossReference": "Riferimento incrociato",
@@ -258,8 +260,6 @@
     "noSubtopicsAvailable": "Nessuna sottocategoria disponibile",
     "selected": "Selezionato"
   },
-  "resourceCreationDate": "Data di creazione",
-  "resourceRevisionDate": "Data di aggiornamento",
   "metadataInfo": "Informazioni sui metadati",
   "metadataUUID": "UUID dei metadati",
   "metadataCreatedOn": "Creato il",

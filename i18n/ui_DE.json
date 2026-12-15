@@ -143,7 +143,9 @@
     "lang_ita": "Italienisch",
     "lang_eng": "Englisch",
     "lang_roh": "Rätoromanisch",
-    "metadataLoadedFromLayer": "Metadaten aus Layer geladen"
+    "metadataLoadedFromLayer": "Metadaten aus Layer geladen",
+    "resourceCreationDate": "Erstellungsdatum",
+    "resourceRevisionDate": "Aktualisierungsdatum"
   },
   "associationTypes": {
     "crossReference": "Querverweis",
@@ -258,8 +260,6 @@
     "noSubtopicsAvailable": "Keine Unterkategorien verfügbar",
     "selected": "Ausgewählt"
   },
-  "resourceCreationDate": "Erstellungsdatum",
-  "resourceRevisionDate": "Aktualisierungsdatum",
   "metadataInfo": "Metadaten-Informationen",
   "metadataUUID": "Metadaten-UUID",
   "metadataCreatedOn": "Erstellt am",
