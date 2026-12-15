@@ -1401,6 +1401,24 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             print(f"[Extract CI_Responsibility] Error: {e}")
             return None
 
+    def _set_responsibility_role(self, ci_resp_elem, role: str) -> None:
+        """Set the role in a CI_Responsibility element.
+        
+        Args:
+            ci_resp_elem: XML element containing CI_Responsibility
+            role: Role to set (e.g., 'pointOfContact', 'owner')
+        """
+        try:
+            role_elem = ci_resp_elem.find('./{' + NAMESPACES['cit'] + '}role/{' + NAMESPACES['cit'] + '}CI_RoleCode')
+            if role_elem is not None:
+                role_elem.set('codeListValue', role)
+                role_elem.text = role
+                print(f"[Set Responsibility Role] Set role to '{role}'")
+            else:
+                print(f"[Set Responsibility Role] Warning: Could not find CI_RoleCode element")
+        except Exception as e:
+            print(f"[Set Responsibility Role] Error: {e}")
+
     def _append_ci_responsibility(self, parent, tag_name, name, email, role, uuidref=None, multilingual_names=None):
         """Append CI_Responsibility element with optional multilingual name support.
         
@@ -1692,7 +1710,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     poc_elem = ET.SubElement(identification, self.q('mri', 'pointOfContact'))
-                    poc_elem.append(self._copy_element(ci_resp_elem))
+                    ci_resp_copy = self._copy_element(ci_resp_elem)
+                    # Force the correct role for POC
+                    self._set_responsibility_role(ci_resp_copy, 'pointOfContact')
+                    poc_elem.append(ci_resp_copy)
                     print(f"[Resource POC Export] Using subtemplate XML (UUID: {self.resource_poc_subtemplate_uuid})")
                 else:
                     print(f"[Resource POC Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data")
@@ -1726,7 +1747,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     owner_elem = ET.SubElement(identification, self.q('mri', 'pointOfContact'))
-                    owner_elem.append(self._copy_element(ci_resp_elem))
+                    ci_resp_copy = self._copy_element(ci_resp_elem)
+                    # Force the correct role for Owner
+                    self._set_responsibility_role(ci_resp_copy, 'owner')
+                    owner_elem.append(ci_resp_copy)
                     print(f"[Resource Owner Export] Using subtemplate XML (UUID: {self.resource_owner_subtemplate_uuid})")
                 else:
                     print(f"[Resource Owner Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data")
@@ -2696,7 +2720,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _extract_contacts_by_role_from_xml(self, identification_elem, root_elem) -> None:
         """Extract contacts (POC and Owner) by their role attribute.
         
-        Both POC and Owner are stored as pointOfContact elements, differentiated by role.
+        Both POC and Owner are stored as pointOfContact elements, differentiated by role:
+        - mri:pointOfContact with CI_RoleCode='pointOfContact' -> POC (take first)
+        - mri:pointOfContact with CI_RoleCode='owner' -> Owner (take first)
         
         Args:
             identification_elem: MD_DataIdentification element
@@ -2706,20 +2732,29 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if identification_elem is None:
                 return
             
-            # Find all pointOfContact elements and distinguish by role
+            poc_found = False
+            owner_found = False
+            
+            # Find all pointOfContact elements
             for poc_elem in identification_elem.findall('.//{' + NAMESPACES['mri'] + '}pointOfContact/{' + NAMESPACES['cit'] + '}CI_Responsibility'):
                 # Get the role
                 role_elem = poc_elem.find('./{' + NAMESPACES['cit'] + '}role/{' + NAMESPACES['cit'] + '}CI_RoleCode')
-                role = role_elem.get('codeListValue') if role_elem is not None else 'pointOfContact'
+                role = role_elem.get('codeListValue') if role_elem is not None else ''
                 
-                # Extract based on role
-                if role == 'owner':
-                    self._extract_ci_responsibility_from_xml(poc_elem, 'owner')
-                elif role == 'pointOfContact':
+                # Extract based on role - take first of each type
+                if role == 'pointOfContact' and not poc_found:
                     self._extract_ci_responsibility_from_xml(poc_elem, 'poc')
+                    poc_found = True
+                    print(f"[Extract Contacts] Found POC (role='pointOfContact')")
+                elif role == 'owner' and not owner_found:
+                    self._extract_ci_responsibility_from_xml(poc_elem, 'owner')
+                    owner_found = True
+                    print(f"[Extract Contacts] Found Owner (role='owner')")
         
         except Exception as e:
             print(f"Error extracting contacts by role: {e}")
+
+
     
     def _extract_text_from_pt_freetext_or_string(self, element) -> str:
         """Extract text from PT_FreeText or CharacterString element.
@@ -2765,16 +2800,20 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _extract_ci_responsibility_from_xml(self, ci_resp_elem, contact_type: str) -> None:
         """Extract CI_Responsibility data from XML element and populate form.
         
+        Extracts multilingual data for organization and individual names.
+        
         Args:
             ci_resp_elem: XML element containing CI_Responsibility
             contact_type: 'metadata', 'poc', or 'owner'
         """
         try:
-            # Extract individual name
+            # Extract individual name (can be PT_FreeText or simple CharacterString)
             individual_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}individual/{' + NAMESPACES['cit'] + '}CI_Individual/{' + NAMESPACES['cit'] + '}name')
+            print(f"[Extract CI_Responsibility] {contact_type}: individual_elem found = {individual_elem is not None}")
             individual_name = self._extract_text_from_pt_freetext_or_string(individual_elem) if individual_elem is not None else ''
+            print(f"[Extract CI_Responsibility] {contact_type}: individual_name = '{individual_name}'")
             
-            # Extract organization name
+            # Extract organization name with multilingual support
             # Can be in che:CHE_CI_Organisation directly under party, or under cit:organisation
             org_name_elem = None
             
@@ -2791,35 +2830,65 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             
             org_name = self._extract_text_from_pt_freetext_or_string(org_name_elem) if org_name_elem is not None else ''
             
+            # Extract multilingual organization names from PT_FreeText if available
+            multilingual_org = {}
+            if org_name_elem is not None:
+                free_text = org_name_elem.find('./{' + NAMESPACES['lan'] + '}PT_FreeText')
+                if free_text is not None:
+                    for text_group in free_text.findall('./{' + NAMESPACES['lan'] + '}textGroup'):
+                        loc_string = text_group.find('./{' + NAMESPACES['lan'] + '}LocalisedCharacterString')
+                        if loc_string is not None and loc_string.text:
+                            locale = loc_string.get('locale', '').lstrip('#')
+                            if locale:
+                                multilingual_org[locale] = loc_string.text
+            
             # Extract email
             email_elem = ci_resp_elem.find('.//{' + NAMESPACES['cit'] + '}contactInfo/{' + NAMESPACES['cit'] + '}CI_Contact/{' + NAMESPACES['cit'] + '}address/{' + NAMESPACES['cit'] + '}CI_Address/{' + NAMESPACES['cit'] + '}electronicMailAddress/{' + NAMESPACES['gco'] + '}CharacterString')
             email = email_elem.text if email_elem is not None else ''
             
             # Set fields based on contact type
             if contact_type == 'metadata':
+                print(f"[Extract CI_Responsibility] metadata: Setting fields - name='{individual_name}', org='{org_name}', email='{email}'")
                 if individual_name:
                     self.metadata_contact_name.setText(individual_name)
+                    print(f"[Extract CI_Responsibility] metadata: Set name field to '{individual_name}'")
                 if org_name:
                     self.metadata_contact_org.setText(org_name)
+                    print(f"[Extract CI_Responsibility] metadata: Set org field to '{org_name}'")
                 if email:
                     self.metadata_contact_email.setText(email)
+                    print(f"[Extract CI_Responsibility] metadata: Set email field to '{email}'")
             elif contact_type == 'poc':
+                print(f"[Extract CI_Responsibility] poc: Setting fields - name='{individual_name}', org='{org_name}', email='{email}'")
                 if individual_name:
                     self.resource_poc_name.setText(individual_name)
                 if org_name:
                     self.resource_poc_org.setText(org_name)
                 if email:
                     self.resource_poc_email.setText(email)
+                # Store multilingual data
+                if multilingual_org:
+                    self.resource_poc_multilingual_org = multilingual_org
             elif contact_type == 'owner':
+                print(f"[Extract CI_Responsibility] owner: Setting fields - name='{individual_name}', org='{org_name}', email='{email}'")
                 if individual_name:
                     self.resource_owner_name.setText(individual_name)
                 if org_name:
                     self.resource_owner_org.setText(org_name)
                 if email:
                     self.resource_owner_email.setText(email)
+                # Store multilingual data
+                if multilingual_org:
+                    self.resource_owner_multilingual_org = multilingual_org
+            
+            # Log extraction
+            print(f"[Extract CI_Responsibility] {contact_type}: name='{individual_name}', org='{org_name}', email='{email}'")
         
         except Exception as e:
             print(f"Error extracting CI_Responsibility: {e}")
+            import traceback
+            traceback.print_exc()
+
     
     def _extract_keywords_from_xml(self, identification_elem) -> None:
         """Extract keywords from descriptiveKeywords/MD_Keywords.
