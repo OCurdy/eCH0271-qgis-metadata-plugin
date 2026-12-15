@@ -257,5 +257,11 @@
     "descriptionEn": "Description EN",
     "noSubtopicsAvailable": "No subtopics available",
     "selected": "Selected"
-  }
+  },
+  "resourceCreationDate": "Date of creation",
+  "resourceRevisionDate": "Date of update",
+  "metadataInfo": "Metadata Information",
+  "metadataUUID": "Metadata UUID",
+  "metadataCreatedOn": "Created on",
+  "metadataUpdatedOn": "Updated on"
 }

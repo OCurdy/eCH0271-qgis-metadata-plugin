@@ -449,10 +449,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.abstract_fields = self._add_multilingual_fields(layout, abstract_label, multiline=True)
 
         form = QFormLayout()
-        self.citation_date = QDateTimeEdit()
-        self.citation_date.setCalendarPopup(True)
-        self.citation_date.setDisplayFormat('yyyy-MM-dd')
-        self.citation_date.setDateTime(QDateTime.currentDateTime())
+        self.resource_creation_date = QDateTimeEdit()
+        self.resource_creation_date.setCalendarPopup(True)
+        self.resource_creation_date.setDisplayFormat('yyyy-MM-dd')
+        self.resource_creation_date.setDateTime(QDateTime.currentDateTime())
+        
+        self.resource_revision_date = QDateTimeEdit()
+        self.resource_revision_date.setCalendarPopup(True)
+        self.resource_revision_date.setDisplayFormat('yyyy-MM-dd')
+        self.resource_revision_date.setDateTime(QDateTime.currentDateTime())
 
         self.default_resource_locale = QComboBox()
         self.default_resource_locale.addItems(('DE', 'FR', 'IT', 'EN'))
@@ -480,7 +485,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if topic_code:
                 self._populate_subtopic_for_topic(topic_code)
 
-        form.addRow(self._t('citationDate', 'Citation date'), self.citation_date)
+        form.addRow(self._t('resourceCreationDate', 'Date of creation'), self.resource_creation_date)
+        form.addRow(self._t('resourceRevisionDate', 'Date of update'), self.resource_revision_date)
         form.addRow(self._t('resourceLocale', 'Resource locale'), self.default_resource_locale)
         form.addRow(self._t('topicCategory', 'Topic category'), self.topic_category)
         form.addRow(self._t('subtopicCategory', 'Sub topic category'), self.subtopic_category)
@@ -901,16 +907,42 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _build_status_tab(self):
         scroll, page = self._scroll_tab()
         layout = QVBoxLayout(page)
+        
+        # Metadata info section (read-only, discreet)
+        info_group = QGroupBox(self._t('metadataInfo', 'Metadata Information'))
+        info_group.setStyleSheet("QGroupBox { color: #666; font-weight: normal; }")
+        info_layout = QVBoxLayout(info_group)
+        info_form = QFormLayout()
+        
+        self.metadata_uuid_label = QLabel('-')
+        self.metadata_uuid_label.setTextInteractionFlags(self.metadata_uuid_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        
+        self.metadata_creation_date_label = QLabel('-')
+        self.metadata_creation_date_label.setTextInteractionFlags(self.metadata_creation_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        
+        self.metadata_revision_date_label = QLabel('-')
+        self.metadata_revision_date_label.setTextInteractionFlags(self.metadata_revision_date_label.textInteractionFlags() | Qt.TextSelectableByMouse)
+        
+        info_form.addRow(self._t('metadataUUID', 'Metadata UUID'), self.metadata_uuid_label)
+        info_form.addRow(self._t('metadataCreatedOn', 'Created on'), self.metadata_creation_date_label)
+        info_form.addRow(self._t('metadataUpdatedOn', 'Updated on'), self.metadata_revision_date_label)
+        info_layout.addLayout(info_form)
+        layout.addWidget(info_group)
+        
+        # Regular form for editable fields
         form = QFormLayout()
 
         self.metadata_creation_date = QDateTimeEdit()
         self.metadata_creation_date.setCalendarPopup(True)
         self.metadata_creation_date.setDisplayFormat('yyyy-MM-dd HH:mm')
         self.metadata_creation_date.setDateTime(QDateTime.currentDateTime())
+        self.metadata_creation_date.setReadOnly(True)
+        
         self.metadata_revision_date = QDateTimeEdit()
         self.metadata_revision_date.setCalendarPopup(True)
         self.metadata_revision_date.setDisplayFormat('yyyy-MM-dd HH:mm')
         self.metadata_revision_date.setDateTime(QDateTime.currentDateTime())
+        self.metadata_revision_date.setReadOnly(True)
 
         self.status = QComboBox()
         self._populate_combobox_with_translations(self.status, 'progressCodes', PROGRESS_CODES)
@@ -1586,11 +1618,22 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 temp[language] = QLineEdit(alternate_values.get(language, ''))
             self._free_text(ci_citation, 'cit', 'alternateTitle', temp)
 
-        citation_date = ET.SubElement(ci_citation, self.q('cit', 'date'))
-        ci_citation_date = ET.SubElement(citation_date, self.q('cit', 'CI_Date'))
-        date_value = ET.SubElement(ci_citation_date, self.q('cit', 'date'))
-        ET.SubElement(date_value, self.q('gco', 'Date')).text = self.citation_date.date().toString('yyyy-MM-dd')
-        date_type = ET.SubElement(ci_citation_date, self.q('cit', 'dateType'))
+        # Add creation date
+        creation_date = ET.SubElement(ci_citation, self.q('cit', 'date'))
+        ci_creation_date = ET.SubElement(creation_date, self.q('cit', 'CI_Date'))
+        date_value = ET.SubElement(ci_creation_date, self.q('cit', 'date'))
+        ET.SubElement(date_value, self.q('gco', 'Date')).text = self.resource_creation_date.date().toString('yyyy-MM-dd')
+        date_type = ET.SubElement(ci_creation_date, self.q('cit', 'dateType'))
+        date_type_code = ET.SubElement(date_type, self.q('cit', 'CI_DateTypeCode'))
+        date_type_code.set('codeList', 'http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#CI_DateTypeCode')
+        date_type_code.set('codeListValue', 'creation')
+
+        # Add revision date
+        revision_date = ET.SubElement(ci_citation, self.q('cit', 'date'))
+        ci_revision_date = ET.SubElement(revision_date, self.q('cit', 'CI_Date'))
+        date_value = ET.SubElement(ci_revision_date, self.q('cit', 'date'))
+        ET.SubElement(date_value, self.q('gco', 'Date')).text = self.resource_revision_date.date().toString('yyyy-MM-dd')
+        date_type = ET.SubElement(ci_revision_date, self.q('cit', 'dateType'))
         date_type_code = ET.SubElement(date_type, self.q('cit', 'CI_DateTypeCode'))
         date_type_code.set('codeList', 'http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#CI_DateTypeCode')
         date_type_code.set('codeListValue', 'revision')
@@ -2201,13 +2244,20 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     if alt_title_elem is not None:
                         self._extract_pt_freetext(alt_title_elem, self.alternate_title_fields)
                     
-                    # Extract citation date
-                    date_elem = citation_elem.find('.//{' + NAMESPACES['cit'] + '}CI_Date/{' + NAMESPACES['cit'] + '}date/{' + NAMESPACES['gco'] + '}Date')
-                    if date_elem is not None and date_elem.text:
-                        try:
-                            self.citation_date.setDate(QDate.fromString(date_elem.text, 'yyyy-MM-dd'))
-                        except:
-                            pass
+                    # Extract resource dates (creation and revision)
+                    for date_info in citation_elem.findall('.//{' + NAMESPACES['cit'] + '}CI_Date'):
+                        date_elem = date_info.find('./{' + NAMESPACES['cit'] + '}date/{' + NAMESPACES['gco'] + '}Date')
+                        type_elem = date_info.find('./{' + NAMESPACES['cit'] + '}dateType/{' + NAMESPACES['cit'] + '}CI_DateTypeCode')
+                        
+                        if date_elem is not None and date_elem.text and type_elem is not None:
+                            date_type = type_elem.get('codeListValue', '')
+                            try:
+                                if date_type == 'creation':
+                                    self.resource_creation_date.setDate(QDate.fromString(date_elem.text, 'yyyy-MM-dd'))
+                                elif date_type == 'revision':
+                                    self.resource_revision_date.setDate(QDate.fromString(date_elem.text, 'yyyy-MM-dd'))
+                            except:
+                                pass
                 
                 # === ABSTRACT ===
                 abstract_elem = identification.find('.//{' + NAMESPACES['mri'] + '}abstract')
@@ -2465,7 +2515,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             print(f"Error populating from QGIS metadata: {e}")
     
     def _extract_metadata_dates_from_xml(self, root_elem) -> None:
-        """Extract metadata creation and revision dates from dateInfo elements.
+        """Extract metadata UUID, creation and revision dates from XML elements.
         
         Args:
             root_elem: Root XML element
@@ -2474,7 +2524,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if root_elem is None:
                 return
             
+            # Extract metadata UUID
+            uuid_elem = root_elem.find('.//{' + NAMESPACES['mdb'] + '}metadataIdentifier/{' + NAMESPACES['mcc'] + '}MD_Identifier/{' + NAMESPACES['mcc'] + '}code/{' + NAMESPACES['gco'] + '}CharacterString')
+            if uuid_elem is not None and uuid_elem.text:
+                self.metadata_uuid_label.setText(uuid_elem.text)
+            
             # Find all dateInfo elements
+            creation_found = False
+            revision_found = False
+            
             for date_info in root_elem.findall('.//{' + NAMESPACES['mdb'] + '}dateInfo/{' + NAMESPACES['cit'] + '}CI_Date'):
                 # Get date value
                 date_elem = date_info.find('./{' + NAMESPACES['cit'] + '}date/{' + NAMESPACES['gco'] + '}DateTime')
@@ -2495,10 +2553,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     date_str = date_value.rstrip('Z')
                     dt = QDateTime.fromString(date_str, Qt.ISODate)
                     
-                    if date_type == 'creation':
+                    if date_type == 'creation' and not creation_found:
                         self.metadata_creation_date.setDateTime(dt)
-                    elif date_type == 'revision':
+                        self.metadata_creation_date_label.setText(dt.toString('yyyy-MM-dd HH:mm:ss'))
+                        creation_found = True
+                    elif date_type == 'revision' and not revision_found:
                         self.metadata_revision_date.setDateTime(dt)
+                        self.metadata_revision_date_label.setText(dt.toString('yyyy-MM-dd HH:mm:ss'))
+                        revision_found = True
                 except:
                     pass
         

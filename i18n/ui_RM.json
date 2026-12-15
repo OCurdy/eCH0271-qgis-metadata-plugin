@@ -256,6 +256,12 @@
     "descriptionIt": "Descriziun IT",
     "descriptionEn": "Descriziun EN",
     "noSubtopicsAvailable": "Nunga sut-categoria disponibla",
-    "selected": "Seleczioney:"
-  }
+    "selected": "Seleczioney"
+  },
+  "resourceCreationDate": "Datscha da creavitschun",
+  "resourceRevisionDate": "Datscha da renoveziun",
+  "metadataInfo": "Infurmaziun dals metadatas",
+  "metadataUUID": "UUID dals metadatas",
+  "metadataCreatedOn": "Crea il",
+  "metadataUpdatedOn": "Renovada il"
 }

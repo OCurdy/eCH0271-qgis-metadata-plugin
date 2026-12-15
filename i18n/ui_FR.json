@@ -256,6 +256,12 @@
     "descriptionIt": "Description IT",
     "descriptionEn": "Description EN",
     "noSubtopicsAvailable": "Aucune sous-catégorie disponible",
-    "selected": "Sélectionné :"
-  }
+    "selected": "Sélectionné"
+  },
+  "resourceCreationDate": "Date de création",
+  "resourceRevisionDate": "Date de mise à jour",
+  "metadataInfo": "Informations sur la métadonnée",
+  "metadataUUID": "UUID de la métadonnée",
+  "metadataCreatedOn": "Créée le",
+  "metadataUpdatedOn": "Mise à jour le"
 }
