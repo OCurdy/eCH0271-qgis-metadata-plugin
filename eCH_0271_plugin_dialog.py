@@ -56,7 +56,7 @@ from .config.constants import (
 )
 from .config.thesaurus_manager import ThesaurusManager
 from .config.ui.keywords_search_widget import KeywordsSearchWidget
-from .config.managers.contacts_manager import ContactsManager
+from .config.contacts_manager import ContactsManager
 from .config.translation_manager import TranslationManager
 from .config.layer_metadata_manager import LayerMetadataManager
 from .config.api.subtemplates_service import SubtemplatesService
