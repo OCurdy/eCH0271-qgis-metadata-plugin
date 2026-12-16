@@ -43,7 +43,7 @@ from qgis.PyQt.QtWidgets import (
     QWidget,
 )
 
-from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES, ASSOCIATION_TYPES_CODES, PROTOCOL_CODES, SUBTOPIC_BY_TOPIC
+from .config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES, MAINTENANCE_FREQUENCIES_CODES, SUBTOPIC_CATEGORIES_CODES, PROGRESS_CODES, ASSOCIATION_TYPES_CODES, PROTOCOL_CODES, SUBTOPIC_BY_TOPIC, BASIC_GEODATA_LEVELS
 from .config.thesaurus_manager import ThesaurusManager
 from .config.geocat_search_widget import GeoNetworkSearchWidget
 from .config.contact_manager import ContactManager
@@ -1269,9 +1269,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.basic_geodata = QCheckBox(self.translation_manager.get_ui_string('basic_geodata_label'))
         self.basic_geodata_id = QLineEdit()
         self.basic_geodata_level = QComboBox()
-        # Add items with codes as userData for enum code retrieval
-        for level in ('federal', 'cantonal', 'communal', 'other'):
-            self.basic_geodata_level.addItem(level, level)
+        # Populate with translated level names, keeping codes as userData
+        self._populate_combobox_with_translations(self.basic_geodata_level, 'basicGeodataLevels', BASIC_GEODATA_LEVELS)
         basic_layout.addRow('', self.basic_geodata)
         basic_layout.addRow(self._t('basicGeodataId', 'Basic geodata identifier'), self.basic_geodata_id)
         basic_layout.addRow(self._t('basicGeodataLevel', 'Legal level'), self.basic_geodata_level)

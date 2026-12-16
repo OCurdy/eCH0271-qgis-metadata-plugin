@@ -189,6 +189,12 @@
     "required": "Requisì",
     "underDevelopment": "En svilup"
   },
+  "basicGeodataLevels": {
+    "federal": "Federal",
+    "cantonal": "Cantonal",
+    "communal": "Communal",
+    "other": "Auter"
+  },
   "messages": {
     "requiredFieldTitle": "Champ necessari",
     "pleaseEnterTitle": "Per plaschair endatescha almain ina titla.",

@@ -189,6 +189,12 @@
     "required": "Required",
     "underDevelopment": "Under Development"
   },
+  "basicGeodataLevels": {
+    "federal": "Federal",
+    "cantonal": "Cantonal",
+    "communal": "Communal",
+    "other": "Other"
+  },
   "messages": {
     "requiredFieldTitle": "Required field",
     "pleaseEnterTitle": "Please enter at least one title.",

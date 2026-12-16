@@ -189,6 +189,12 @@
     "required": "Requis",
     "underDevelopment": "En développement"
   },
+  "basicGeodataLevels": {
+    "federal": "National",
+    "cantonal": "Cantonal",
+    "communal": "Communal",
+    "other": "Autre"
+  },
   "messages": {
     "requiredFieldTitle": "Champ requis",
     "pleaseEnterTitle": "Veuillez renseigner au moins un titre.",
