@@ -59,8 +59,6 @@ Fill in the mandatory eCH-0271 fields:
 - **Point of Contact**: Responsible party (search template library)
 - **Legal Constraints**: Data access/usage rights
 - **Maintenance Frequency**: Update schedule
-
-#### 3. Add Optional Data
 - **Keywords**: Select from vocabulary (GeoCAT, GEMET, local)
 - **Extents**: Add spatial and temporal coverage
 - **Contacts**: Add data owner, custodian, etc.
