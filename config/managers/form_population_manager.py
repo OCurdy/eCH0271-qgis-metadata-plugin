@@ -2,9 +2,10 @@
 
 import xml.etree.ElementTree as ET
 from xml.etree import ElementTree as ET
-from PyQt5.QtCore import QDate
+from PyQt5.QtCore import QDate, QDateTime, Qt
+from PyQt5.QtWidgets import QTableWidgetItem, QComboBox
 
-from config.constants import NAMESPACES
+from config.constants import NAMESPACES, ASSOCIATION_TYPES_CODES
 from config.managers.metadata_extraction_manager import MetadataExtractionManager
 
 
@@ -43,12 +44,12 @@ class FormPopulationManager:
                     # Extract multilingual title
                     title_elem = citation_elem.find(f"./{NAMESPACES['cit']}title")
                     if title_elem is not None:
-                        dialog._extract_pt_freetext(title_elem, dialog.title_fields)
+                        FormPopulationManager.extract_pt_freetext(dialog, title_elem, dialog.title_fields)
 
                     # Extract multilingual alternate title
                     alt_title_elem = citation_elem.find(f"./{NAMESPACES['cit']}alternateTitle")
                     if alt_title_elem is not None:
-                        dialog._extract_pt_freetext(alt_title_elem, dialog.alternate_title_fields)
+                        FormPopulationManager.extract_pt_freetext(dialog, alt_title_elem, dialog.alternate_title_fields)
 
                     # Extract resource dates (creation and revision)
                     for date_info in citation_elem.findall(f".//{NAMESPACES['cit']}CI_Date"):
@@ -70,7 +71,7 @@ class FormPopulationManager:
                 # === ABSTRACT ===
                 abstract_elem = identification.find(f".//{NAMESPACES['mri']}abstract")
                 if abstract_elem is not None:
-                    dialog._extract_pt_freetext(abstract_elem, dialog.abstract_fields)
+                    FormPopulationManager.extract_pt_freetext(dialog, abstract_elem, dialog.abstract_fields)
 
                 # === TOPIC CATEGORY ===
                 topic_elem = identification.find(
@@ -128,7 +129,7 @@ class FormPopulationManager:
 
             # === RESOURCE POC & OWNER CONTACTS ===
             if identification is not None:
-                dialog._extract_contacts_by_role_from_xml(identification, root)
+                FormPopulationManager.extract_contacts_by_role_from_xml(dialog, identification, root)
 
             # === REFERENCE SYSTEM ===
             ref_system_elem = root.find(
@@ -138,29 +139,29 @@ class FormPopulationManager:
                 dialog.reference_system.setText(ref_system_elem.text)
 
             # === METADATA DATES (creation & revision) ===
-            dialog._extract_metadata_dates_from_xml(root)
+            FormPopulationManager.extract_metadata_dates_from_xml(dialog, root)
             dialog._update_metadata_info_display()
 
             # === KEYWORDS ===
             if identification is not None:
-                dialog._extract_keywords_from_xml(identification)
+                FormPopulationManager.extract_keywords_from_xml(dialog, identification)
 
             # === LEGAL CONSTRAINTS ===
             if identification is not None:
-                dialog._extract_legal_constraints_from_xml(identification)
+                FormPopulationManager.extract_legal_constraints_from_xml(dialog, identification)
 
             # === ASSOCIATED RESOURCES ===
             if identification is not None:
-                dialog._extract_associated_resources_from_xml(identification)
+                FormPopulationManager.extract_associated_resources_from_xml(dialog, identification)
 
             # === EXTENT ===
-            dialog._extract_extent_from_xml(root)
+            FormPopulationManager.extract_extent_from_xml(dialog, root)
 
             # === ONLINE RESOURCES ===
-            dialog._extract_online_resources_from_xml(root)
+            FormPopulationManager.extract_online_resources_from_xml(dialog, root)
 
             # === BASIC GEODATA ===
-            dialog._extract_basic_geodata_from_xml(root)
+            FormPopulationManager.extract_basic_geodata_from_xml(dialog, root)
 
             dialog.dialog_ui_helper.show_info("successTitle", "loadedFromXml")
 
@@ -323,3 +324,616 @@ class FormPopulationManager:
 
         except Exception as e:
             print(f"Error populating from QGIS metadata: {e}")
+
+    # ===== XML EXTRACTION METHODS =====
+    # These static methods extract and populate specific form fields from XML
+
+    @staticmethod
+    def extract_metadata_dates_from_xml(dialog, root_elem) -> None:
+        """Extract metadata UUID, creation and revision dates from XML elements.
+
+        Args:
+            dialog: Dialog instance with metadata_uuid, metadata_creation_date, metadata_revision_date attributes
+            root_elem: Root XML element
+        """
+        try:
+            if root_elem is None:
+                return
+
+            # Extract metadata UUID (may override the one from _recover_or_create_uuid if XML exists)
+            uuid_elem = root_elem.find(
+                ".//{"
+                + NAMESPACES["mdb"]
+                + "}metadataIdentifier/{"
+                + NAMESPACES["mcc"]
+                + "}MD_Identifier/{"
+                + NAMESPACES["mcc"]
+                + "}code/{"
+                + NAMESPACES["gco"]
+                + "}CharacterString"
+            )
+            if uuid_elem is not None and uuid_elem.text:
+                dialog.metadata_uuid = uuid_elem.text
+                print(f"[Metadata Dates] Loaded UUID from XML: {dialog.metadata_uuid}")
+
+            # Find all dateInfo elements
+            creation_found = False
+            revision_found = False
+
+            for date_info in root_elem.findall(
+                ".//{" + NAMESPACES["mdb"] + "}dateInfo/{" + NAMESPACES["cit"] + "}CI_Date"
+            ):
+                # Get date value
+                date_elem = date_info.find("./{" + NAMESPACES["cit"] + "}date/{" + NAMESPACES["gco"] + "}DateTime")
+                if date_elem is None:
+                    date_elem = date_info.find("./{" + NAMESPACES["cit"] + "}date/{" + NAMESPACES["gco"] + "}Date")
+
+                date_value = date_elem.text if date_elem is not None else None
+                if not date_value:
+                    continue
+
+                # Get date type
+                type_elem = date_info.find(
+                    "./{" + NAMESPACES["cit"] + "}dateType/{" + NAMESPACES["cit"] + "}CI_DateTypeCode"
+                )
+                date_type = type_elem.get("codeListValue") if type_elem is not None else ""
+
+                # Parse and set appropriate date
+                try:
+                    # Remove 'Z' suffix if present
+                    date_str = date_value.rstrip("Z")
+                    dt = QDateTime.fromString(date_str, Qt.ISODate)
+
+                    if date_type == "creation" and not creation_found:
+                        dialog.metadata_creation_date = dt
+                        creation_found = True
+                        print(f"[Metadata Dates] Loaded creation date from XML: {date_value}")
+                    elif date_type == "revision" and not revision_found:
+                        dialog.metadata_revision_date = dt
+                        revision_found = True
+                        print(f"[Metadata Dates] Loaded revision date from XML: {date_value}")
+                except:
+                    pass
+
+        except Exception as e:
+            print(f"Error extracting metadata dates: {e}")
+
+    @staticmethod
+    def extract_subtopic_from_xml(dialog, identification_elem) -> None:
+        """Extract subtopic category from eCH-0271 specific element.
+
+        Args:
+            dialog: Dialog instance with subtopic_category widget
+            identification_elem: MD_DataIdentification element
+        """
+        try:
+            if identification_elem is None:
+                return
+
+            subtopic_elem = identification_elem.find(
+                ".//{" + NAMESPACES["che"] + "}subTopicCategory/{" + NAMESPACES["che"] + "}CHE_MD_SubTopicCategoryCode"
+            )
+            if subtopic_elem is not None and subtopic_elem.get("codeListValue"):
+                code = subtopic_elem.get("codeListValue")
+                index = dialog.subtopic_category.findData(code)
+                if index >= 0:
+                    dialog.subtopic_category.setCurrentIndex(index)
+
+        except Exception as e:
+            print(f"Error extracting subtopic category: {e}")
+
+    @staticmethod
+    def extract_contacts_by_role_from_xml(dialog, identification_elem, root_elem) -> None:
+        """Extract contacts (POC and Owner) by their role attribute.
+
+        Both POC and Owner are stored as pointOfContact elements, differentiated by role:
+        - mri:pointOfContact with CI_RoleCode='pointOfContact' -> POC (take first)
+        - mri:pointOfContact with CI_RoleCode='owner' -> Owner (take first)
+
+        Args:
+            dialog: Dialog instance with contact_manager
+            identification_elem: MD_DataIdentification element
+            root_elem: Root XML element (for metadata contact)
+        """
+        try:
+            if identification_elem is None:
+                return
+
+            poc_found = False
+            owner_found = False
+
+            # Find all pointOfContact elements
+            for poc_elem in identification_elem.findall(
+                ".//{" + NAMESPACES["mri"] + "}pointOfContact/{" + NAMESPACES["cit"] + "}CI_Responsibility"
+            ):
+                # Get the role
+                role_elem = poc_elem.find("./{" + NAMESPACES["cit"] + "}role/{" + NAMESPACES["cit"] + "}CI_RoleCode")
+                role = role_elem.get("codeListValue") if role_elem is not None else ""
+
+                # Extract based on role - take first of each type
+                if role == "pointOfContact" and not poc_found:
+                    dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "poc")
+                    poc_found = True
+                    print(f"[Extract Contacts] Found POC (role='pointOfContact')")
+                elif role == "owner" and not owner_found:
+                    dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "owner")
+                    owner_found = True
+                    print(f"[Extract Contacts] Found Owner (role='owner')")
+
+        except Exception as e:
+            print(f"Error extracting contacts by role: {e}")
+
+    @staticmethod
+    def extract_keywords_from_xml(dialog, identification_elem) -> None:
+        """Extract keywords from descriptiveKeywords/MD_Keywords.
+
+        Args:
+            dialog: Dialog instance with keywords_table and selected_keywords attributes
+            identification_elem: MD_DataIdentification element
+        """
+        try:
+            if identification_elem is None:
+                return
+
+            # Clear existing keywords
+            dialog.selected_keywords = []
+            while dialog.keywords_table.rowCount() > 0:
+                dialog.keywords_table.removeRow(0)
+
+            # Find all descriptiveKeywords groups
+            for kw_group in identification_elem.findall(
+                ".//{" + NAMESPACES["mri"] + "}descriptiveKeywords/{" + NAMESPACES["mri"] + "}MD_Keywords"
+            ):
+                # Extract thesaurus name
+                thesaurus_name = ""
+                thesaurus_elem = kw_group.find(
+                    ".//{"
+                    + NAMESPACES["mri"]
+                    + "}thesaurusName/{"
+                    + NAMESPACES["cit"]
+                    + "}CI_Citation/{"
+                    + NAMESPACES["cit"]
+                    + "}title/{"
+                    + NAMESPACES["gcx"]
+                    + "}Anchor"
+                )
+                if thesaurus_elem is not None and thesaurus_elem.text:
+                    thesaurus_name = thesaurus_elem.text
+
+                # Extract keyword type
+                kw_type = ""
+                type_elem = kw_group.find(
+                    ".//{" + NAMESPACES["mri"] + "}type/{" + NAMESPACES["mri"] + "}MD_KeywordTypeCode"
+                )
+                if type_elem is not None and type_elem.get("codeListValue"):
+                    kw_type = type_elem.get("codeListValue")
+
+                # Extract all keywords
+                for kw_elem in kw_group.findall(".//{" + NAMESPACES["mri"] + "}keyword"):
+                    # Get default value from CharacterString
+                    default_val = kw_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    default_text = default_val.text if default_val is not None else ""
+
+                    # Extract multilingual values
+                    labels = {}
+                    free_text = kw_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    if free_text is not None:
+                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
+                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                            if localized is not None:
+                                locale = localized.get("locale", "").lstrip("#").upper()
+                                if locale and localized.text:
+                                    labels[locale.lower()] = localized.text
+
+                    # Add default language if not present
+                    if "de" not in labels and default_text:
+                        labels["de"] = default_text
+
+                    # Add to keywords list
+                    if labels:
+                        kw_data = {
+                            "labels": labels,
+                            "type": kw_type,
+                            "thesaurus": thesaurus_name,
+                            "thesaurus_key": thesaurus_name,
+                        }
+                        dialog.selected_keywords.append(kw_data)
+
+                        # Add row to table
+                        row = dialog.keywords_table.rowCount()
+                        dialog.keywords_table.insertRow(row)
+
+                        # Add cells for each language
+                        for col, lang in enumerate(["de", "fr", "it", "en", "rm"]):
+                            text = labels.get(lang, "")
+                            cell = QTableWidgetItem(text)
+                            dialog.keywords_table.setItem(row, col, cell)
+
+                        # Add type column
+                        type_cell = QTableWidgetItem(kw_type)
+                        dialog.keywords_table.setItem(row, 5, type_cell)
+
+                        # Add thesaurus column
+                        thesaurus_cell = QTableWidgetItem(thesaurus_name)
+                        dialog.keywords_table.setItem(row, 6, thesaurus_cell)
+
+        except Exception as e:
+            print(f"Error extracting keywords: {e}")
+
+    @staticmethod
+    def extract_legal_constraints_from_xml(dialog, identification_elem) -> None:
+        """Extract legal constraints from resourceConstraints/MD_LegalConstraints.
+
+        Args:
+            dialog: Dialog instance with legal_constraint widget
+            identification_elem: MD_DataIdentification element
+        """
+        try:
+            if identification_elem is None:
+                return
+
+            # Find legal constraints
+            legal_elem = identification_elem.find(
+                ".//{" + NAMESPACES["mco"] + "}MD_LegalConstraints/{" + NAMESPACES["mco"] + "}otherConstraints"
+            )
+            if legal_elem is not None:
+                # Try to get the anchor text
+                anchor = legal_elem.find(".//{" + NAMESPACES["gcx"] + "}Anchor")
+                if anchor is not None and anchor.text:
+                    # Find matching index in combo box
+                    for i in range(dialog.legal_constraint.count()):
+                        if dialog.legal_constraint.itemText(i) == anchor.text:
+                            dialog.legal_constraint.setCurrentIndex(i)
+                            break
+
+        except Exception as e:
+            print(f"Error extracting legal constraints: {e}")
+
+    @staticmethod
+    def extract_associated_resources_from_xml(dialog, identification_elem) -> None:
+        """Extract associated resources from associatedResource/MD_AssociatedResource.
+
+        Args:
+            dialog: Dialog instance with associated_table, translation_manager
+            identification_elem: MD_DataIdentification element
+        """
+        try:
+            if identification_elem is None:
+                return
+
+            # Clear existing rows
+            while dialog.associated_table.rowCount() > 0:
+                dialog.associated_table.removeRow(0)
+
+            # Find all associated resources
+            for assoc in identification_elem.findall(
+                ".//{" + NAMESPACES["mri"] + "}associatedResource/{" + NAMESPACES["mri"] + "}MD_AssociatedResource"
+            ):
+                # Extract title (multilingual)
+                title_values = ["", "", "", "", ""]  # for DE, FR, IT, EN, RM
+                name_elem = assoc.find(
+                    ".//{"
+                    + NAMESPACES["mri"]
+                    + "}name/{"
+                    + NAMESPACES["cit"]
+                    + "}CI_Citation/{"
+                    + NAMESPACES["cit"]
+                    + "}title"
+                )
+                if name_elem is not None:
+                    # Get default value
+                    default_val = name_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    if default_val is not None and default_val.text:
+                        title_values[0] = default_val.text  # DE
+
+                    # Get multilingual values
+                    free_text = name_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    if free_text is not None:
+                        lang_map = {"FR": 1, "IT": 2, "EN": 3, "RM": 4}
+                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
+                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                            if localized is not None:
+                                locale = localized.get("locale", "").lstrip("#").upper()
+                                if locale in lang_map and localized.text:
+                                    title_values[lang_map[locale]] = localized.text
+
+                # Extract association type
+                assoc_type = ""
+                type_elem = assoc.find(
+                    ".//{" + NAMESPACES["mri"] + "}associationType/{" + NAMESPACES["mri"] + "}DS_AssociationTypeCode"
+                )
+                if type_elem is not None and type_elem.get("codeListValue"):
+                    assoc_type = type_elem.get("codeListValue")
+
+                # Add row
+                if any(title_values) or assoc_type:
+                    row = dialog.associated_table.rowCount()
+                    dialog.associated_table.insertRow(row)
+
+                    # Add title columns
+                    for col, text in enumerate(title_values):
+                        cell = QTableWidgetItem(text)
+                        dialog.associated_table.setItem(row, col, cell)
+
+                    # Add type as combo box
+                    combo = QComboBox()
+                    # Populate combo with association type codes
+                    for code in ASSOCIATION_TYPES_CODES:
+                        label = dialog.translation_manager.translate("associationTypes", code, code)
+                        combo.addItem(label, code)
+                    dialog.associated_table.setCellWidget(row, 5, combo)
+
+                    # Set combo value
+                    if assoc_type:
+                        for i in range(combo.count()):
+                            if combo.itemData(i) == assoc_type:
+                                combo.setCurrentIndex(i)
+                                break
+
+        except Exception as e:
+            print(f"Error extracting associated resources: {e}")
+
+    @staticmethod
+    def extract_online_resources_from_xml(dialog, root_elem) -> None:
+        """Extract online resources from distribution/MD_Distribution/transferOptions/MD_DigitalTransferOptions/onLine.
+
+        Args:
+            dialog: Dialog instance with online_table widget
+            root_elem: Root XML element
+        """
+        try:
+            if root_elem is None:
+                return
+
+            # Clear existing rows
+            while dialog.online_table.rowCount() > 0:
+                dialog.online_table.removeRow(0)
+
+            # Find all online resources
+            for online_res in root_elem.findall(
+                ".//{" + NAMESPACES["mrd"] + "}onLine/{" + NAMESPACES["cit"] + "}CI_OnlineResource"
+            ):
+                # Extract URL
+                url = ""
+                linkage = online_res.find(
+                    ".//{" + NAMESPACES["cit"] + "}linkage/{" + NAMESPACES["gco"] + "}CharacterString"
+                )
+                if linkage is not None and linkage.text:
+                    url = linkage.text
+
+                # Extract protocol
+                protocol = ""
+                proto_elem = online_res.find(
+                    ".//{" + NAMESPACES["cit"] + "}protocol/{" + NAMESPACES["gco"] + "}CharacterString"
+                )
+                if proto_elem is not None and proto_elem.text:
+                    protocol = proto_elem.text
+
+                # Extract name (multilingual: DE, FR, IT, EN)
+                name_de = ""
+                name_fr = ""
+                name_it = ""
+                name_en = ""
+                name_elem = online_res.find(".//{" + NAMESPACES["cit"] + "}name")
+                if name_elem is not None:
+                    # Get default value (usually DE)
+                    default_val = name_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    if default_val is not None and default_val.text:
+                        name_de = default_val.text
+
+                    # Get multilingual values
+                    free_text = name_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    if free_text is not None:
+                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
+                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                            if localized is not None:
+                                locale = localized.get("locale", "").lstrip("#").upper()
+                                if localized.text:
+                                    if locale == "DE":
+                                        name_de = localized.text
+                                    elif locale == "FR":
+                                        name_fr = localized.text
+                                    elif locale == "IT":
+                                        name_it = localized.text
+                                    elif locale == "EN":
+                                        name_en = localized.text
+
+                # Extract description (multilingual: DE, FR, IT, EN)
+                desc_de = ""
+                desc_fr = ""
+                desc_it = ""
+                desc_en = ""
+                desc_elem = online_res.find(".//{" + NAMESPACES["cit"] + "}description")
+                if desc_elem is not None:
+                    # Get default value (usually DE)
+                    default_val = desc_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    if default_val is not None and default_val.text:
+                        desc_de = default_val.text
+
+                    # Get multilingual values
+                    free_text = desc_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    if free_text is not None:
+                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
+                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                            if localized is not None:
+                                locale = localized.get("locale", "").lstrip("#").upper()
+                                if localized.text:
+                                    if locale == "DE":
+                                        desc_de = localized.text
+                                    elif locale == "FR":
+                                        desc_fr = localized.text
+                                    elif locale == "IT":
+                                        desc_it = localized.text
+                                    elif locale == "EN":
+                                        desc_en = localized.text
+
+                # Extract function
+                function = ""
+                func_elem = online_res.find(
+                    ".//{" + NAMESPACES["cit"] + "}function/{" + NAMESPACES["cit"] + "}CI_OnLineFunctionCode"
+                )
+                if func_elem is not None and func_elem.get("codeListValue"):
+                    function = func_elem.get("codeListValue")
+
+                # Add row
+                if (
+                    url
+                    or protocol
+                    or name_de
+                    or name_fr
+                    or name_it
+                    or name_en
+                    or desc_de
+                    or desc_fr
+                    or desc_it
+                    or desc_en
+                    or function
+                ):
+                    row = dialog.online_table.rowCount()
+                    dialog.online_table.insertRow(row)
+
+                    # Add columns: URL, Protocol, Name DE, Name FR, Name IT, Name EN, Desc DE, Desc FR, Desc IT, Desc EN, Function
+                    dialog.online_table.setItem(row, 0, QTableWidgetItem(url))
+                    dialog.online_table.setItem(row, 1, QTableWidgetItem(protocol))
+                    dialog.online_table.setItem(row, 2, QTableWidgetItem(name_de))
+                    dialog.online_table.setItem(row, 3, QTableWidgetItem(name_fr))
+                    dialog.online_table.setItem(row, 4, QTableWidgetItem(name_it))
+                    dialog.online_table.setItem(row, 5, QTableWidgetItem(name_en))
+                    dialog.online_table.setItem(row, 6, QTableWidgetItem(desc_de))
+                    dialog.online_table.setItem(row, 7, QTableWidgetItem(desc_fr))
+                    dialog.online_table.setItem(row, 8, QTableWidgetItem(desc_it))
+                    dialog.online_table.setItem(row, 9, QTableWidgetItem(desc_en))
+                    dialog.online_table.setItem(row, 10, QTableWidgetItem(function))
+
+        except Exception as e:
+            print(f"Error extracting online resources: {e}")
+
+    @staticmethod
+    def extract_basic_geodata_from_xml(dialog, root_elem) -> None:
+        """Extract basic geodata information.
+
+        Args:
+            dialog: Dialog instance with basic_geodata, basic_geodata_id, basic_geodata_level widgets
+            root_elem: Root XML element
+        """
+        try:
+            if root_elem is None:
+                return
+
+            # Find basicGeodata to check if it's true
+            basic_geodata_elem = root_elem.find(
+                ".//{" + NAMESPACES["che"] + "}basicGeodata/{" + NAMESPACES["gco"] + "}Boolean"
+            )
+            if basic_geodata_elem is not None and basic_geodata_elem.text == "true":
+                dialog.basic_geodata.setChecked(True)
+
+            # Find basicGeodataID (not basicGeodataIdentifier)
+            basic_id_elem = root_elem.find(
+                ".//{" + NAMESPACES["che"] + "}basicGeodataID/{" + NAMESPACES["gco"] + "}CharacterString"
+            )
+            if basic_id_elem is not None and basic_id_elem.text:
+                dialog.basic_geodata_id.setText(basic_id_elem.text)
+
+            # Find basicGeodataLegalLevel
+            basic_level_elem = root_elem.find(
+                ".//{" + NAMESPACES["che"] + "}basicGeodataLegalLevel/{" + NAMESPACES["che"] + "}CHE_MD_LevelCode"
+            )
+            if basic_level_elem is not None and basic_level_elem.get("codeListValue"):
+                code = basic_level_elem.get("codeListValue")
+                index = dialog.basic_geodata_level.findData(code)
+                if index >= 0:
+                    dialog.basic_geodata_level.setCurrentIndex(index)
+
+        except Exception as e:
+            print(f"Error extracting basic geodata: {e}")
+
+    @staticmethod
+    def extract_extent_from_xml(dialog, root_elem) -> None:
+        """Extract extent information from XML and populate the form.
+
+        Args:
+            dialog: Dialog instance with extent widgets
+            root_elem: Root XML element
+        """
+        try:
+            if root_elem is None:
+                return
+
+            # Find the EX_Extent element
+            ex_extent = root_elem.find(".//{" + NAMESPACES["gex"] + "}EX_Extent")
+            if ex_extent is None:
+                return
+
+            # Try to extract title from extent description (multilingual, in QGIS language)
+            extent_title = dialog.xml_helper.extract_extent_title(ex_extent, dialog.translation_manager.get_current_language_code(target_format="qgis"))
+
+            # If we have a title, this was likely a subtemplate extent - display it
+            if extent_title:
+                dialog.extent_title = extent_title
+                dialog.extent_subtemplate_uuid = ex_extent.get("uuid", "")  # Store UUID if available
+
+                # Update the compact info display
+                info_text = f"<b>Extent:</b> {dialog.extent_title}"
+                if dialog.extent_info_label.text() != info_text:
+                    dialog.extent_info_label.setText(info_text)
+
+                print(f"[Extent Load] Restored extent from XML: {extent_title}")
+            else:
+                # For manual extents, extract coordinates
+                bbox_elem = ex_extent.find(".//{" + NAMESPACES["gex"] + "}EX_GeographicBoundingBox")
+                if bbox_elem is not None:
+                    # Extract coordinates
+                    for coord_name, spin_box in [
+                        ("westBoundLongitude", dialog.west),
+                        ("eastBoundLongitude", dialog.east),
+                        ("southBoundLatitude", dialog.south),
+                        ("northBoundLatitude", dialog.north),
+                    ]:
+                        coord_elem = bbox_elem.find(
+                            ".//{" + NAMESPACES["gex"] + "}" + coord_name + "/{" + NAMESPACES["gco"] + "}Decimal"
+                        )
+                        if coord_elem is not None and coord_elem.text:
+                            try:
+                                spin_box.setValue(float(coord_elem.text))
+                            except (ValueError, TypeError):
+                                pass
+
+        except Exception as e:
+            print(f"Error extracting extent: {e}")
+
+    @staticmethod
+    def extract_pt_freetext(dialog, element, fields_dict) -> None:
+        """Extract PT_FreeText multilingual content from XML element and populate fields.
+
+        Args:
+            dialog: Dialog instance (for compatibility, may not be used)
+            element: XML element containing PT_FreeText
+            fields_dict: Dictionary of language -> field widgets
+        """
+        try:
+            # Try to extract from default CharacterString
+            char_string = element.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+            if char_string is not None and char_string.text:
+                # Put in DE (default) if only one value
+                (
+                    fields_dict["DE"].setText(char_string.text)
+                    if hasattr(fields_dict["DE"], "setText")
+                    else fields_dict["DE"].setPlainText(char_string.text)
+                )
+
+            # Extract multilingual versions from PT_FreeText
+            free_text = element.find("./{" + NAMESPACES["lan"] + "}PT_FreeText")
+            if free_text is not None:
+                for text_group in free_text.findall("./{" + NAMESPACES["lan"] + "}textGroup"):
+                    loc_string = text_group.find("./{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                    if loc_string is not None:
+                        locale = loc_string.get("locale", "").lstrip("#")
+                        if locale in fields_dict and loc_string.text:
+                            field = fields_dict[locale]
+                            if hasattr(field, "setText"):
+                                field.setText(loc_string.text)
+                            elif hasattr(field, "setPlainText"):
+                                field.setPlainText(loc_string.text)
+
+        except Exception as e:
+            print(f"Error extracting PT_FreeText: {e}")
