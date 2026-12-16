@@ -173,6 +173,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         # Initialize geocat services
         self.geonetwork_service = GeoNetworkService()
+        self.subtemplates_service = SubtemplatesService()
         self.credentials_manager = CredentialsManager()
         self.geocat_logged_in = False
         self.geocat_username = None
@@ -606,7 +607,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Fetch and store the complete XML from GeoNetwork (like for extents)
             if uuid:
                 try:
-                    subtemplate_mgr = SubtemplatesService()
+                    subtemplate_mgr = self.subtemplates_service
                     xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
                     if xml_text:
@@ -651,7 +652,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Fetch and store the complete XML from GeoNetwork (like for extents)
             if uuid:
                 try:
-                    subtemplate_mgr = SubtemplatesService()
+                    subtemplate_mgr = self.subtemplates_service
                     xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
                     if xml_text:
@@ -697,7 +698,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Fetch and store the complete XML from GeoNetwork (like for extents)
             if uuid:
                 try:
-                    subtemplate_mgr = SubtemplatesService()
+                    subtemplate_mgr = self.subtemplates_service
                     xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
                     if xml_text:
@@ -768,7 +769,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """
         try:
             # Create subtemplate manager to fetch full XML
-            subtemplate_mgr = SubtemplatesService()
+            subtemplate_mgr = self.subtemplates_service
 
             print(f"[Extent Selection] UUID: {uuid}")
 
