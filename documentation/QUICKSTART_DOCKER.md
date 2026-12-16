@@ -1,33 +1,33 @@
-# 🚀 Quick Start: Développer le plugin dans Docker
+# 🚀 Quick Start: Developing the Plugin in Docker
 
-## Installation rapide
+## Fast Setup
 
-### 1️⃣ Prérequis
+### 1️⃣ Prerequisites
 ```bash
-# Docker installé
+# Docker installed
 docker --version
 
-# Répertoire du plugin
+# Plugin directory
 cd /home/cuo/Projets/eCH0271-qgis-metadata-plugin
 ```
 
-### 2️⃣ Lancer QGIS (3 options)
+### 2️⃣ Launch QGIS (3 options)
 
-#### Option A: Avec Makefile (recommandé ⭐)
+#### Option A: Using Makefile (recommended ⭐)
 ```bash
-# Lancer QGIS (interface graphique uniquement)
+# Launch QGIS (GUI only)
 make docker-dev
 
-# OU - Lancer QGIS avec logs en temps réel ✨
+# OR - Launch QGIS with live logs ✨
 make docker-dev-logs
 ```
 
-#### Option B: Avec script
+#### Option B: Using script
 ```bash
 ./scripts/docker-dev-logs.sh
 ```
 
-#### Option C: Commande directe
+#### Option C: Direct Docker command
 ```bash
 docker run --rm -it --name qgis_dev \
   -v /tmp/.X11-unix:/tmp/.X11-unix \
@@ -43,92 +43,92 @@ docker run --rm -it --name qgis_dev \
 
 ---
 
-## 🎯 Workflow
+## 🎯 Development Workflow
 
-### 1. Charger une couche avec métadonnées QGIS
+### 1. Load a layer with QGIS metadata
 ```
 QGIS → File → Open
-  Charger un shapefile/raster
+  Load a shapefile/raster
   Properties → Metadata
-  Remplir: Titre, Résumé, Contacts, Mots-clés
+  Fill in: Title, Summary, Contacts, Keywords
   OK
 ```
 
-### 2. Ouvrir le plugin
+### 2. Open the plugin
 ```
-Clic-droit sur la couche
-  "Créer géométadonnées eCH-0271"
-  ✅ Les champs se pré-remplissent automatiquement !
+Right-click on layer
+  "Create eCH-0271 Metadata"
+  ✅ Fields are automatically pre-filled!
 ```
 
-### 3. Exporter XML
+### 3. Export XML
 ```
-Menu du plugin → "Exporter XML"
-  Sauvegarder le fichier XML eCH-0271
+Plugin menu → "Export XML"
+  Save the eCH-0271 XML file
 ```
 
 ---
 
-## 📂 Volumes montés
+## 📂 Docker Mounted Volumes
 
-| Hôte | Conteneur | Rôle |
-|------|-----------|------|
-| `/tmp/.X11-unix` | `/tmp/.X11-unix` | Affichage X11 |
-| `$HOME/qgis_dev_data` | `/root/.local/share/QGIS` | Données QGIS |
-| `$(pwd)` | `/root/.local/share/QGIS/QGIS3/profiles/default/python/plugins/ech0271_qgis_metadata_plugin` | **Le plugin (live reload)** |
+| Host | Container | Purpose |
+|------|-----------|---------|
+| `/tmp/.X11-unix` | `/tmp/.X11-unix` | X11 display |
+| `$HOME/qgis_dev_data` | `/root/.local/share/QGIS` | QGIS data |
+| `$(pwd)` | `/root/.local/share/QGIS/QGIS3/profiles/default/python/plugins/ech0271_qgis_metadata_plugin` | **Plugin (live reload)** |
 
 ---
 
-## 🔧 Commandes utiles
+## 🔧 Useful Commands
 
 ```bash
-# Afficher la config Docker
+# Display Docker configuration
 make docker-info
 
-# Lancer QGIS (interface)
+# Launch QGIS (GUI)
 make docker-dev
 
-# Lancer bash (debug)
+# Launch bash (debugging)
 make docker-bash
 
-# Nettoyer les données QGIS
+# Clean QGIS data
 make docker-clean
 ```
 
 ---
 
-## 🧪 Tester
+## 🧪 Testing
 
 ```bash
-# Tests unitaires
+# Unit tests
 make test
 
-# Validation syntaxe Python
+# Python syntax validation
 python3 -m py_compile eCH_0271_plugin_dialog.py
 
-# Vérifier les imports
+# Check imports
 python3 -c "from eCH_0271_plugin_dialog import eCH0271Dialog; print('✓ OK')"
 ```
 
 ---
 
-## 📊 Que fait le plugin ?
+## 📊 What Does the Plugin Do?
 
-### ✅ Nouvelles fonctionnalités
-1. **Auto-load des métadonnées QGIS natives**
-   - Quand la fenêtre s'ouvre, elle charge automatiquement:
-     - Titre & résumé
+### ✅ Key Features
+1. **Auto-load QGIS native metadata**
+   - When dialog opens, automatically loads:
+     - Title & summary
      - Contacts (POC, Owner)
-     - Mots-clés
+     - Keywords
      - Extent description
 
-2. **Pré-remplit le formulaire eCH-0271**
-   - Pas besoin de cliquer "Charger depuis la couche"
-   - Les données QGIS → Champs eCH-0271 (automatiquement)
+2. **Pre-fills eCH-0271 form**
+   - No need to click "Load from layer"
+   - QGIS data → eCH-0271 fields (automatically)
 
-3. **Exporte en XML eCH-0271**
-   - Avec validation XSD
-   - Conforme au standard suisse
+3. **Exports to eCH-0271 XML**
+   - With XSD validation
+   - Compliant with Swiss standard
 
 ---
 
@@ -136,80 +136,77 @@ python3 -c "from eCH_0271_plugin_dialog import eCH0271Dialog; print('✓ OK')"
 
 ### "Display not found"
 ```bash
-export DISPLAY=:0  # ou :1, :99 selon votre setup
+export DISPLAY=:0  # or :1, :99 depending on your setup
 ```
 
-### Le plugin n'apparaît pas
+### Plugin doesn't appear
 ```bash
-# Dans le conteneur:
+# In the container:
 ls -la /root/.local/share/QGIS/QGIS3/profiles/default/python/plugins/
-# Doit afficher: ech0271_qgis_metadata_plugin/
+# Should show: ech0271_qgis_metadata_plugin/
 ```
 
-### Réinstaller le plugin
+### Reinstall plugin
 ```
-QGIS → Extensions → Gérer les extensions
-  Chercher "eCH0271"
-  Réinstaller
-  Redémarrer QGIS
+QGIS → Plugins → Manage Plugins
+  Search "eCH0271"
+  Reinstall
+  Restart QGIS
 ```
 
 ---
 
-## 🔍 Debugging et Logs
+## 🔍 Debugging and Logs
 
-### Voir les logs en temps réel
+### View real-time logs
 
 ```bash
-# Option 1: Avec Makefile (recommandé)
+# Option 1: Using Makefile (recommended)
 make docker-dev-logs
 
-# Option 2: Avec script
+# Option 2: Using script
 ./scripts/docker-dev-logs.sh
 
-# Option 3: Après démarrage du container
-docker logs -f qgis_eCH_0271_plugin
+# Option 3: After container started
+docker logs -f qgis_dev
 ```
 
-### Redémarrer le plugin après modification du code
+### Restart plugin after code changes
 
 ```bash
-# Arrêter QGIS
-docker stop qgis_eCH_0271_plugin
+# Stop QGIS
+docker stop qgis_dev
 
-# Redémarrer avec logs
+# Restart with logs
 make docker-dev-logs
 ```
 
-### Accéder au shell du container
+### Access container shell
 
 ```bash
-docker exec -it qgis_eCH_0271_plugin bash
+docker exec -it qgis_dev bash
 ```
 
 ---
 
-## 📝 Fichiers modifiés
+## 📝 Modified Files
 
-✅ `eCH_0271_plugin_dialog.py` - Auto-load métadonnées QGIS
-✅ `Makefile` - Cibles Docker ajoutées
-✅ `scripts/docker-dev-logs.sh` - Script avec logs en temps réel
-✅ `run-qgis-dev.sh` - Script de lancement
-✅ `setup-qgis-manual.sh` - Setup manuel (alternative)
-✅ `test/test_metadata_autoload.py` - Tests unitaires (10/10 ✓)
-
----
-
-## 🎓 Docs complètes
-
-- 📖 `README.md` - Vue d'ensemble du projet
-- 📚 `Makefile` - Cibles disponibles
-- 🧪 `test/test_metadata_autoload.py` - Tests unitaires
-- 📋 Session documentation:
-  - `METADATA_AUTO_LOAD.md`
-  - `IMPLEMENTATION_SUMMARY.md`
-  - `FLOW_DIAGRAMS.md`
+✅ `eCH_0271_plugin_dialog.py` - Auto-load QGIS metadata  
+✅ `Makefile` - Added Docker targets  
+✅ `scripts/docker-dev-logs.sh` - Script with real-time logs  
+✅ `scripts/run-qgis-dev.sh` - Launch script  
+✅ `scripts/setup-qgis-manual.sh` - Manual setup (alternative)  
+✅ `test/test_metadata_autoload.py` - Unit tests (10/10 ✓)
 
 ---
 
-**Prêt à commencer?** → `make docker-dev` 🚀
+## 🎓 Complete Documentation
+
+- 📖 `../README.md` - Project overview
+- 📚 `Makefile` - Available targets
+- 🧪 `test/test_metadata_autoload.py` - Unit tests
+- 📋 `INDEX.md` - Documentation index
+
+---
+
+**Ready to start?** → `make docker-dev` 🚀
