@@ -372,7 +372,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         if topic_code:
             # Pass None to reset subtopic when changing topics interactively
             # (This is different from XML loading, which passes the actual subtopic from the file)
-            self.dialog_ui_helper.populate_subtopic_for_topic(self.subtopic_category, topic_code, default_subtopic=None)
+            self.ui_helper.populate_subtopic_for_topic(self.subtopic_category, topic_code, default_subtopic=None)
 
     def _scroll_tab(self):
         scroll = QScrollArea()
@@ -402,7 +402,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         grid_widgets = []  # Track widgets for toggle
 
         for row, language in enumerate(languages_ordered):
-            lang_label = QLabel(self.dialog_ui_helper.get_language_name(language))
+            lang_label = QLabel(self.ui_helper.get_language_name(language))
             if multiline:
                 field = QPlainTextEdit()
                 field.setMaximumHeight(75)
@@ -485,9 +485,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.default_resource_locale.setCurrentIndex(index)
 
         self.topic_category = QComboBox()
-        self.dialog_ui_helper.populate_combobox_with_translations(self.topic_category, "topicCategories", TOPIC_CATEGORIES_CODES)
+        self.ui_helper.populate_combobox_with_translations(self.topic_category, "topicCategories", TOPIC_CATEGORIES_CODES)
         self.subtopic_category = QComboBox()
-        self.dialog_ui_helper.populate_combobox_with_translations(
+        self.ui_helper.populate_combobox_with_translations(
             self.subtopic_category, "subtopicCategories", SUBTOPIC_CATEGORIES_CODES
         )
 
@@ -497,7 +497,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         if self.topic_category.count() > 0:
             topic_code = self.topic_category.itemData(0)
             if topic_code:
-                self.dialog_ui_helper.populate_subtopic_for_topic(self.subtopic_category, topic_code)
+                self.ui_helper.populate_subtopic_for_topic(self.subtopic_category, topic_code)
 
         form.addRow(self._t("resourceCreationDate", "Date of creation"), self.resource_creation_date)
         form.addRow(self._t("resourceRevisionDate", "Date of update"), self.resource_revision_date)
@@ -814,11 +814,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
                 print(f"[Extent Selection] XML fetched successfully ({len(xml_text)} chars)")
             else:
-                self.dialog_ui_helper.show_warning("extentFetchFailedTitle", "extentFetchFailedMsg", uuid=uuid)
+                self.ui_helper.show_warning("extentFetchFailedTitle", "extentFetchFailedMsg", uuid=uuid)
 
         except Exception as e:
             print(f"[Extent Selection] Error: {e}")
-            self.dialog_ui_helper.show_error("extentSelectionErrorTitle", "extentSelectionErrorMsg", exc=str(e))
+            self.ui_helper.show_error("extentSelectionErrorTitle", "extentSelectionErrorMsg", exc=str(e))
 
     def _build_status_tab(self):
         scroll, page = self._scroll_tab()
@@ -828,9 +828,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         form = QFormLayout()
 
         self.status = QComboBox()
-        self.dialog_ui_helper.populate_combobox_with_translations(self.status, "progressCodes", PROGRESS_CODES)
+        self.ui_helper.populate_combobox_with_translations(self.status, "progressCodes", PROGRESS_CODES)
         self.maintenance_frequency = QComboBox()
-        self.dialog_ui_helper.populate_combobox_with_translations(
+        self.ui_helper.populate_combobox_with_translations(
             self.maintenance_frequency, "maintenanceFrequencies", MAINTENANCE_FREQUENCIES_CODES
         )
         self.reference_system = QLineEdit("EPSG:2056")
@@ -1161,7 +1161,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.basic_geodata_id = QLineEdit()
         self.basic_geodata_level = QComboBox()
         # Populate with translated level names, keeping codes as userData
-        self.dialog_ui_helper.populate_combobox_with_translations(self.basic_geodata_level, "basicGeodataLevels", BASIC_GEODATA_LEVELS)
+        self.ui_helper.populate_combobox_with_translations(self.basic_geodata_level, "basicGeodataLevels", BASIC_GEODATA_LEVELS)
         basic_layout.addRow("", self.basic_geodata)
         basic_layout.addRow(self._t("basicGeodataId", "Basic geodata identifier"), self.basic_geodata_id)
         basic_layout.addRow(self._t("basicGeodataLevel", "Legal level"), self.basic_geodata_level)
@@ -1202,13 +1202,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
     def validate(self):
         if not any(field.text().strip() for field in self.title_fields.values()):
-            self.dialog_ui_helper.show_warning("requiredFieldTitle", "pleaseEnterTitle")
+            self.ui_helper.show_warning("requiredFieldTitle", "pleaseEnterTitle")
             return False
         if not any(field.toPlainText().strip() for field in self.abstract_fields.values()):
-            self.dialog_ui_helper.show_warning("requiredFieldTitle", "pleaseEnterAbstract")
+            self.ui_helper.show_warning("requiredFieldTitle", "pleaseEnterAbstract")
             return False
         if not self.resource_poc_name.text().strip():
-            self.dialog_ui_helper.show_warning("requiredFieldTitle", "pleaseEnterContact")
+            self.ui_helper.show_warning("requiredFieldTitle", "pleaseEnterContact")
             return False
         return True
 
@@ -1960,7 +1960,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             valid, validation_msg = self.validate_against_xsd(xml_bytes)
             if not valid:
                 msg_text = self.translation_manager.get_message("continueExportAnyway", msg=validation_msg)
-                if not self.dialog_ui_helper.show_question("xsdValidationFailed", "continueExportAnyway", msg=validation_msg):
+                if not self.ui_helper.show_question("xsdValidationFailed", "continueExportAnyway", msg=validation_msg):
                     return False
 
             # Write to file
@@ -1969,22 +1969,22 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
             # Verify file was written
             if not os.path.isfile(path):
-                self.dialog_ui_helper.show_error("exportErrorTitle", "fileNotCreated", path=path)
+                self.ui_helper.show_error("exportErrorTitle", "fileNotCreated", path=path)
                 return False
 
             file_size = os.path.getsize(path)
             if file_size == 0:
-                self.dialog_ui_helper.show_error("exportErrorTitle", "fileIsEmpty", path=path)
+                self.ui_helper.show_error("exportErrorTitle", "fileIsEmpty", path=path)
                 return False
 
-            self.dialog_ui_helper.show_info("exportSuccessTitle", "exportedToFile", path=path, size=file_size)
+            self.ui_helper.show_info("exportSuccessTitle", "exportedToFile", path=path, size=file_size)
             return True
 
         except IOError as exc:
-            self.dialog_ui_helper.show_error("writeErrorTitle", "unableWriteFile", exc=str(exc))
+            self.ui_helper.show_error("writeErrorTitle", "unableWriteFile", exc=str(exc))
             return False
         except Exception as exc:
-            self.dialog_ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
+            self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
             return False
 
     def validate_xml(self):
@@ -1997,12 +1997,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             xml_bytes = ET.tostring(xml, encoding="utf-8", xml_declaration=True)
             valid, validation_message = self.validate_against_xsd(xml_bytes)
             if valid:
-                self.dialog_ui_helper.show_info("successTitle", "successTitle")
+                self.ui_helper.show_info("successTitle", "successTitle")
             else:
-                self.dialog_ui_helper.show_error("validationErrorTitle", "validationErrorTitle")
+                self.ui_helper.show_error("validationErrorTitle", "validationErrorTitle")
             return valid
         except Exception as exc:
-            self.dialog_ui_helper.show_error("validationErrorTitle", "validationErrorTitle")
+            self.ui_helper.show_error("validationErrorTitle", "validationErrorTitle")
             return False
 
     def set_layer(self, layer: QgsMapLayer) -> None:
@@ -2066,7 +2066,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             True if successful, False otherwise
         """
         if not self.layer:
-            self.dialog_ui_helper.show_warning("errorTitle", "noLayerAvailable")
+            self.ui_helper.show_warning("errorTitle", "noLayerAvailable")
             return False
 
         try:
@@ -2076,16 +2076,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if xml_string:
                 # Parse XML and populate form
                 FormPopulationManager.populate_form_from_xml(self, xml_string)
-                self.dialog_ui_helper.show_info("successTitle", "metadataLoadedFromLayer")
+                self.ui_helper.show_info("successTitle", "metadataLoadedFromLayer")
                 return True
             else:
                 # Fallback to QGIS native metadata
                 FormPopulationManager.populate_form_from_qgis_metadata(self)
-                self.dialog_ui_helper.show_info("successTitle", "noEch0271Metadata")
+                self.ui_helper.show_info("successTitle", "noEch0271Metadata")
                 return False
 
         except Exception as e:
-            self.dialog_ui_helper.show_error("loadErrorTitle", "loadErrorMsg", exc=str(e))
+            self.ui_helper.show_error("loadErrorTitle", "loadErrorMsg", exc=str(e))
             return False
 
     def _update_metadata_info_display(self) -> None:
@@ -2157,7 +2157,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             True if successful
         """
         if not self.layer:
-            self.dialog_ui_helper.show_warning("errorTitle", "noLayerAvailable")
+            self.ui_helper.show_warning("errorTitle", "noLayerAvailable")
             return False
 
         try:
@@ -2184,14 +2184,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 }
                 self.metadata_manager.update_qgis_metadata(metadata_dict)
 
-                self.dialog_ui_helper.show_info("successTitle", "metadataSavedToLayer")
+                self.ui_helper.show_info("successTitle", "metadataSavedToLayer")
                 return True
             else:
-                self.dialog_ui_helper.show_error("saveErrorTitle", "saveErrorMsg", exc="Unknown error")
+                self.ui_helper.show_error("saveErrorTitle", "saveErrorMsg", exc="Unknown error")
                 return False
 
         except Exception as e:
-            self.dialog_ui_helper.show_error("saveErrorTitle", "saveErrorMsg", exc=str(e))
+            self.ui_helper.show_error("saveErrorTitle", "saveErrorMsg", exc=str(e))
             return False
 
     def _on_geocat_login_clicked(self):
@@ -2213,13 +2213,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.geocat_logged_in = True
         self._update_geocat_status(True)
 
-        self.dialog_ui_helper.show_info_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
+        self.ui_helper.show_info_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
 
     def _on_geocat_login_failed(self, message: str):
         """Handle failed geocat login."""
         self.geocat_logged_in = False
         self._update_geocat_status(False)
-        self.dialog_ui_helper.show_error_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
+        self.ui_helper.show_error_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
 
     def _update_geocat_status(self, logged_in: bool):
         """Update geocat button states based on login status."""
@@ -2268,13 +2268,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             return xml_bytes, temp_path
 
         except Exception as e:
-            self.dialog_ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
+            self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
             return None, None
 
     def _on_geocat_push_clicked(self):
         """Handle push to geocat button click."""
         if not self.geocat_logged_in:
-            self.dialog_ui_helper.show_warning_with_message(
+            self.ui_helper.show_warning_with_message(
                 self.translation_manager.get_ui_string("geocatConnectionStatus"),
                 self.translation_manager.get_ui_string("geocatLoginRequired"),
             )
@@ -2296,7 +2296,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             upload_dialog.exec_()
 
         except Exception as e:
-            self.dialog_ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
+            self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
             # Clean up temp file
             if os.path.exists(temp_path):
                 os.remove(temp_path)
@@ -2357,4 +2357,4 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             raise RuntimeError("No browser available")
 
         except Exception as e:
-            self.dialog_ui_helper.show_warning("helpOpenErrorTitle", "helpOpenErrorMsg", exc=str(e))
+            self.ui_helper.show_warning("helpOpenErrorTitle", "helpOpenErrorMsg", exc=str(e))
