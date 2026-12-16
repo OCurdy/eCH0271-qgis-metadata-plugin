@@ -50,7 +50,6 @@ from .config.constants import (
     PROGRESS_CODES,
     ASSOCIATION_TYPES_CODES,
     PROTOCOL_CODES,
-    SUBTOPIC_BY_TOPIC,
     BASIC_GEODATA_LEVELS,
 )
 from .config.managers import (
@@ -59,7 +58,6 @@ from .config.managers import (
     TranslationManager, 
     LayerMetadataManager, 
     CredentialsManager,
-    ContactManager,
     ExtentManager,
     KeywordManager,
     TopicCategoryManager,
@@ -725,10 +723,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         results_widget.clear()
         info_label.setText("Searching...")
         
-        # Use centralized search method in SubtemplatesService
         success, formatted_results, error_msg = self.subtemplates_service.search_contacts_formatted(
             search_term=search_term,
-            extract_resource_title_func=self._extract_resourceTitleObject
+            extract_resource_title_func=MetadataExtractionManager.extract_resource_title_object
         )
         
         if error_msg:

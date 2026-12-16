@@ -4,6 +4,7 @@ Provides access to GeoNetwork API for searching and fetching contact and extent
 subtemplates. Uses a single Elasticsearch endpoint filtered by template type.
 """
 
+import json
 from typing import Tuple, Callable, Optional, Dict, Any
 
 from .geocat_client import GEOCATClient
