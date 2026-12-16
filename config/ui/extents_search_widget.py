@@ -242,25 +242,8 @@ class ExtentsSearchWidget(QWidget):
         """Handle extent selection and display details."""
         metadata = item.data(Qt.UserRole)
         
-        # Build details text with all available information
-        details_parts = [
-            f"<b>Extent:</b> {metadata['title']}",
-        ]
-        
-        # Add organization if available
-        if metadata.get('org'):
-            details_parts.append(f"<b>Organization:</b> {metadata['org']}")
-        
-        # Add email if available
-        if metadata.get('email'):
-            details_parts.append(f"<b>Contact:</b> {metadata['email']}")
-        
-        # Add change date if available
-        if metadata.get('changeDate'):
-            details_parts.append(f"<b>Modified:</b> {metadata['changeDate']}")
-        
-        # Display details
-        self.details_label.setText('<br>'.join(details_parts))
+        # Clear details when extent is selected (details will be shown in dialog's compact display)
+        self.details_label.setText('')
         
         # Emit signal with extent metadata
         self.extent_selected.emit(metadata['uuid'], metadata)

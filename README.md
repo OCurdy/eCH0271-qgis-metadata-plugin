@@ -1,110 +1,195 @@
 # eCH-0271 QGIS Metadata Plugin
 
-**Plugin QGIS pour créer et exporter des métadonnées géospatiales au format eCH-0271 (standard suisse)**
+A QGIS plugin for creating and exporting geospatial metadata in the eCH-0271 standard (Swiss standard).
 
-## 🚀 Quick Start
+> **For development setup and Docker**: See [documentation/INDEX.md](documentation/INDEX.md)
 
+## ✨ Features
+
+- ✅ **Auto-load** QGIS native layer metadata
+- ✅ **Multi-language editor** (FR/DE/IT/EN/RM)
+- ✅ **XML export** compliant with eCH-0271 standard
+- ✅ **GeoCAT integration** for publishing metadata
+- ✅ **Template support** for extents, contacts, and distributions
+- ✅ **Full validation** against official XSD schema
+
+## 🚀 Installation
+
+### Option 1: From QGIS Plugin Repository (Coming Soon)
 ```bash
-# Lancer le plugin en développement
-make docker-dev
-
-# Voir les commandes disponibles
-make docker-info
+QGIS → Plugins → Manage and Install Plugins...
+Search for "eCH-0271"
 ```
 
-## 📚 Documentation
+### Option 2: Manual Installation
+1. Download the latest release (or clone this repository)
+2. Navigate to your QGIS plugins directory:
+   - **Linux**: `~/.local/share/QGIS/QGIS3/profiles/default/python/plugins/`
+   - **macOS**: `~/Library/Application Support/QGIS/QGIS3/profiles/default/python/plugins/`
+   - **Windows**: `%APPDATA%\QGIS\QGIS3\profiles\default\python\plugins\`
+3. Create a folder named `ech0271_qgis_metadata_plugin`
+4. Copy all plugin files into that folder
+5. Restart QGIS
 
-- **📖 Développement rapide**: Voir `documentation/QUICKSTART_DOCKER.md`
-- **📋 Index complet**: Voir `documentation/INDEX.md`
-- **🛠️ Scripts utilitaires**: Voir `scripts/README.md`
+## 📖 Quick Start Usage
 
-**Documentation de session complète** (12+ documents):
-📁 `/home/cuo/.copilot/session-state/6558875c-888b-43e3-bb45-258e535e59c0/files/`
-- Lire: `_DOCUMENTATION_MANIFEST.txt` pour l'index complet
-- Lire: `STATUS_DASHBOARD.txt` pour l'état du projet
+### Opening the Plugin
 
-## 🎯 Features
+1. Load a layer in QGIS
+2. Right-click the layer → **Edit Metadata** (eCH-0271)
+   - OR go to **Raster/Vector** menu → **Edit Metadata**
+3. The plugin dialog will open with auto-loaded QGIS metadata
 
-✅ **Auto-load** des métadonnées QGIS natives
-✅ **Formulaire** pour éditer métadonnées eCH-0271
-✅ **Export XML** conforme au standard
-✅ **Multi-langue** (FR/DE/IT/EN/RM)
-✅ **Tests unitaires** (10/10 passing)
+### Basic Workflow
 
-## 🔧 Development
+#### 1. Auto-Load Metadata
+When you open a layer, the plugin automatically loads:
+- Layer name → Metadata title
+- Layer description → Abstract
+- Extent → Spatial extent
+- CRS → Reference system
 
-```bash
-# Tests
-make test
+#### 2. Edit Required Fields
+Fill in the mandatory eCH-0271 fields:
+- **Title** (required): Dataset name in multiple languages
+- **Abstract**: Dataset description
+- **Language**: Metadata language (default: French)
+- **Resource Scope**: Type of data (dataset, series, service, etc.)
+- **Topic Category**: Primary theme (see ISO 19115)
+- **Point of Contact**: Responsible party (search template library)
+- **Legal Constraints**: Data access/usage rights
+- **Maintenance Frequency**: Update schedule
+- **Keywords**: Select from vocabulary (GeoCAT, GEMET, local)
+- **Extents**: Add spatial and temporal coverage
+- **Contacts**: Add data owner, custodian, etc.
+- **Distributions**: Link to data download/documentation
+- **Associated Resources**: Related datasets or services
 
-# Linting
-make pylint
+#### 4. Validate
+- Click **Validate** to check against eCH-0271 XSD schema
+- Fix any errors (missing required fields, invalid values)
 
-# Nettoyer données QGIS
-make docker-clean
-```
+#### 5. Export XML
+1. Click **Export XML**
+2. Save the `.xml` file
+3. Use for GeoCAT publication or archival
+
+#### 6. Push to GeoCAT (Optional)
+- If you have GeoCAT credentials:
+  1. Click **GeoCAT Login**
+  2. Enter credentials
+  3. Click **Upload to GeoCAT**
+  4. Metadata is published to your institutional catalog
+
+## 📋 Mandatory Fields (Minimum Requirement)
+
+To create a valid eCH-0271 metadata record, you **must** fill:
+
+1. ✅ Metadata title (at least French)
+2. ✅ Metadata language (default)
+3. ✅ Metadata creation date
+4. ✅ Resource title (at least French)
+5. ✅ Resource abstract
+6. ✅ Topic category
+7. ✅ Resource language
+8. ✅ Point of contact
+9. ✅ Legal constraints
+10. ✅ Reference system (for geodata)
+
+## 🔍 Field Reference
+
+### Metadata Header
+- **Metadata Identifier (UUID)**: Auto-generated unique identifier
+- **Metadata Language**: Language of this metadata record (not the data)
+- **Resource Scope**: Type of resource (dataset, series, service, model, etc.)
+- **Creation Date**: When metadata was created
+- **Revision Date**: When metadata was last updated
+
+### Identification
+- **Title**: Name of the dataset (supports multilingual)
+- **Alternate Title**: Secondary name or acronym
+- **Abstract**: Description of what the data contains
+- **Keywords**: Subject matter terms (from vocabularies or manual)
+- **Topic Category**: Primary ISO 19115 category
+- **Maintenance Frequency**: How often data is updated
+
+### Distribution
+- **Online Resources**: URLs to data, documents, services
+- **Distribution Format**: File formats available (GeoTIFF, Shapefile, WMS, etc.)
+
+### Constraints
+- **Legal Constraints**: License, copyright, access rights
+- **Security Constraints**: Classification, restricted access
+- **Usage Constraints**: Recommended uses and limitations
+
+## 🌐 Multi-Language Support
+
+All text fields support multiple languages:
+1. Select a language in the **Language** dropdown
+2. Enter text for that language
+3. Switch languages and enter translations
+4. All languages are preserved in XML export
+
+**Supported Languages**:
+- 🇫🇷 French (FR)
+- 🇩🇪 German (DE)
+- 🇮🇹 Italian (IT)
+- 🇬🇧 English (EN)
+- 🏔️ Romansh (RM)
+
+## 🛠️ Troubleshooting
+
+### "Plugin not found" after installation
+1. Check plugin folder name: `ech0271_qgis_metadata_plugin` (lowercase, underscore)
+2. Verify files are in correct location (see Installation section)
+3. Restart QGIS completely
+4. Check **Plugins → Manage Plugins** to enable the plugin
+
+### "Edit Metadata" option not appearing
+- Right-click must be on **layer** (not layer group)
+- Layer must be loaded in QGIS
+- Plugin must be enabled in **Manage Plugins**
+
+### Translation keys not found (e.g., `{missing_key}`)
+- Check `i18n/ui_[LANG].json` files
+- Restart QGIS to reload translations
+- File might be missing or corrupted
+
+### Auto-load not working
+- Layer might not have QGIS metadata set
+- Try setting layer properties first: right-click → **Properties → Metadata**
+- Then open plugin dialog
+
+### XML export fails
+- Click **Validate** first to check for errors
+- Fix validation errors (red messages)
+- Try export again
+- Check filesystem permissions
+
+## 📚 Resources
+
+- **Official eCH-0271 Standard**: https://www.ech.ch/en/standards/eCH-0271
+- **ISO 19115 (Metadata)**: https://www.iso.org/standard/53798.html
+- **QGIS Documentation**: https://docs.qgis.org/
+
+## 🛠️ For Developers
+
+See [documentation/INDEX.md](documentation/INDEX.md) for:
+- Setting up development environment
+- Running with Docker
+- Running tests and linting
+- Project structure
+
+## 👥 Contributing
+
+Contributions are welcome! See [documentation/INDEX.md](documentation/INDEX.md#contributing) for guidelines.
+
+## 📄 License
+
+[To be completed]
 
 ---
 
-## 📋 Tableau des Champs eCH-0271
-
-Voir ci-dessous pour la documentation détaillée du format eCH-0271 et le mapping des champs.
-
-## A. En-tête de la métadonnée (`che:CHE_MD_Metadata`)
-
-| Champ | Card. | Widget | Élément XML cible |
-|---|---|---|---|
-| Identifiant de la métadonnée (UUID) | [1..1] | QLineEdit (auto-généré) | `mdb:metadataIdentifier/mcc:MD_Identifier/mcc:code` + `mcc:codeSpace`=`urn:uuid` |
-| Langue de la métadonnée (défaut) | [1..1] | QComboBox (DE/FR/IT/EN) | `mdb:defaultLocale/lan:PT_Locale` |
-| Autres langues de la métadonnée | [0..n] | QListWidget / checkboxes | `mdb:otherLocale` (× n) |
-| Portée (`resourceScope`) | [1..1] | QComboBox (`dataset`, `series`, …) | `mdb:metadataScope/mdb:MD_MetadataScope/mdb:resourceScope` |
-| Date de création | [1..1] | QDateTimeEdit | `mdb:dateInfo[creation]` |
-| Date de révision | [1..1] | QDateTimeEdit | `mdb:dateInfo[revision]` |
-| Norme de métadonnée | [1..1] | (fixe) | `mdb:metadataStandard` = `eCH-0271` |
-
-## B. Identification de la ressource (`che:CHE_MD_DataIdentification`)
-
-| Champ | Card. | Widget | Élément XML cible |
-|---|---|---|---|
-| **Title** | [1..5] | 5 QLineEdit (DE/FR/IT/EN/RM) | `mri:citation/cit:CI_Citation/cit:title` (PT_FreeText) |
-| **Alternate title** | [1..5] | 5 QLineEdit | `cit:alternateTitle` (PT_FreeText) |
-| Date de la citation | [1..1] | QDateTimeEdit | `cit:CI_Citation/cit:date/cit:CI_Date` |
-| **Abstract** | [1..5] | 5 QPlainTextEdit | `mri:abstract` (PT_FreeText) |
-| **Default Locale of the Resource** | [1..1] | QComboBox (FR/DE/IT/EN) | `mri:defaultLocale/lan:PT_Locale` |
-| **Topic Category** | [1..1] | QComboBox (codelist ISO) | `mri:topicCategory/mri:MD_TopicCategoryCode` |
-| **Sub Topic Category** | [0..1] | QComboBox (codelist `CHE_MD_SubTopicCategoryCode`) | `che:subTopicCategory/che:CHE_MD_SubTopicCategoryCode` |
-| **Keywords** | [1..n] | QTableWidget (mot-clé multilingue + thésaurus) | `mri:descriptiveKeywords/mri:MD_Keywords` |
-| **Maintenance and update frequency** | [1..1] | QComboBox (codelist `MD_MaintenanceFrequencyCode`) | `mri:resourceMaintenance/che:CHE_MD_MaintenanceInformation/mmi:maintenanceAndUpdateFrequency` |
-| **Point of contact for the resource** | [1..1] | Sélecteur d'objet réutilisable + checkbox « Embed » | `mri:pointOfContact/cit:CI_Responsibility` (rôle `pointOfContact`) |
-| **Data owner** *(recommandé)* | [0..1] | Sélecteur d'objet réutilisable | `mri:pointOfContact/cit:CI_Responsibility` (rôle `owner`) |
-| **Legal Constraints (otherConstraints)** | [1..1] | QComboBox (termes opendata.swiss / codelist ISO) | `mri:resourceConstraints/che:CHE_MD_LegalConstraints/mco:otherConstraints` |
-| **Online Resource** | [0..n] | QTableWidget (URL + protocole + nom + description multilingue) | `mdb:distributionInfo/mrd:MD_Distribution/mrd:transferOptions/mrd:MD_DigitalTransferOptions/mrd:onLine/cit:CI_OnlineResource` |
-| **Associated Resource** | [0..n] | QTableWidget (titre multilingue + code `DS_AssociationTypeCode`) | `mri:associatedResource/mri:MD_AssociatedResource` |
-| **Basic Geodata** | [0..1] | QCheckBox + champ code + QComboBox niveau légal | `che:basicGeodata` + `che:basicGeodataInformation/che:CHE_MD_BasicGeodataInformation` |
-
-## C. Distribution (`mdb:distributionInfo`)
-
-| Champ | Card. | Widget | Élément XML cible |
-|---|---|---|---|
-| **Distribution format** | [0..n] | Sélecteur réutilisable (`xlink:show="embed" uuidref="..."`) | `mrd:distributionFormat/mrd:MD_Format/mrd:formatSpecificationCitation/cit:CI_Citation/cit:title` |
-| **Online Resource (distribution)** | [0..n] | QTableWidget (URL multilingue + protocole + nom + description multilingue + fonction) | `mrd:transferOptions/mrd:MD_DigitalTransferOptions/mrd:onLine/cit:CI_OnlineResource` |
-
-## D. Ordre des enfants dans `che:CHE_MD_DataIdentification`
-
-| # | Élément | Card. |
-|---|---|---|
-| 1 | `mri:citation` | [1..1] |
-| 2 | `mri:abstract` | [1..1] |
-| 3 | `mri:extent` | [0..n] |
-| 4 | `mri:resourceMaintenance` | [1..1] |
-| 5 | `mri:resourceConstraints` | [1..1] |
-| 6 | `mri:pointOfContact` (rôle `pointOfContact`) | [1..1] |
-| 7 | `mri:pointOfContact` (rôle `owner`) | [0..1] |
-| 8 | `mri:descriptiveKeywords` | [1..n] |
-| 9 | `mri:associatedResource` | [0..n] |
-| 10 | `mri:defaultLocale` | [1..1] |
-| 11 | `che:subTopicCategory` | [0..1] |
-| 12 | `che:basicGeodata` | [0..1] |
-| 13 | `che:basicGeodataInformation` | [0..1] |
-
-> ⚠️ L'ordre exact des éléments 4 à 9 et 11 à 13 doit être **validé contre le XSD `eCH-0271-1-0-0.xsd`** avant de figer le code d'export.
+**Version**: 1.0.0  
+**Last Updated**: December 2026  
+**Status**: 🟢 Stable

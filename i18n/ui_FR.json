@@ -107,7 +107,7 @@
     "pointOfContact": "Point de contact",
     "ownerOfResource": "Propriétaire de la ressource",
     "name": "Nom",
-    "email": "Courriel",
+    "email": "Email",
     "keywordsFromThesaurus": "Mots-clés du Thésaurus",
     "selectedKeywords": "Mots-clés sélectionnés",
     "removeSelected": "Supprimer la sélection",
@@ -143,7 +143,9 @@
     "lang_ita": "Italien",
     "lang_eng": "Anglais",
     "lang_roh": "Romanche",
-    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche"
+    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche",
+    "resourceCreationDate": "Date de création",
+    "resourceRevisionDate": "Date de mise à jour"
   },
   "associationTypes": {
     "crossReference": "Référence croisée",
@@ -187,6 +189,12 @@
     "required": "Requis",
     "underDevelopment": "En développement"
   },
+  "basicGeodataLevels": {
+    "federal": "Fédéral",
+    "cantonal": "Cantonal",
+    "communal": "Communal",
+    "other": "Autre"
+  },
   "messages": {
     "requiredFieldTitle": "Champ requis",
     "pleaseEnterTitle": "Veuillez renseigner au moins un titre.",
@@ -203,12 +211,12 @@
     "unableWriteFile": "Impossible d'écrire le fichier:\n{exc}",
     "noLayerAvailable": "Aucune couche disponible",
     "successTitle": "Succès",
-    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche",
+    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche (Propriétés -> Métadonnées)",
     "noEch0271Metadata": "Aucune métadonnée eCH-0271 trouvée. Les métadonnées QGIS natives ont été chargées.",
     "errorTitle": "Erreur",
     "loadErrorTitle": "Erreur de chargement",
     "loadErrorMsg": "Erreur lors du chargement des métadonnées: {exc}",
-    "loadedFromXml": "Métadonnées chargées du XML",
+    "loadedFromXml": "Métadonnées chargées du XML enregistré en eCH-0271",
     "parseErrorTitle": "Erreur de parsing",
     "parseErrorMsg": "Erreur parsing XML: {exc}",
     "validationErrorTitle": "Erreur de validation",
@@ -256,6 +264,26 @@
     "descriptionIt": "Description IT",
     "descriptionEn": "Description EN",
     "noSubtopicsAvailable": "Aucune sous-catégorie disponible",
-    "selected": "Sélectionné :"
+    "selected": "Sélectionné",
+    "loginGeocat": "Se connecter à geocat",
+    "pushToGeocat": "Télécharger vers geocat",
+    "geocatEnvironment": "Environnement geocat",
+    "username": "Nom d'utilisateur",
+    "password": "Mot de passe",
+    "saveCredentialsLocally": "Enregistrer les identifiants localement",
+    "loginButton": "Se connecter",
+    "cancelButton": "Annuler",
+    "uploadButton": "Télécharger",
+    "closeButton": "Fermer",
+    "geocatLoginRequired": "Connexion requise - Utilisez d'abord le bouton \"Se connecter à geocat\"",
+    "geocatLoggedInAs": "Connecté en tant que:",
+    "geocatLogout": "Se déconnecter de geocat",
+    "geocatConnectionStatus": "État de la connexion",
+    "geocatConnected": "Connecté à geocat",
+    "geocatNotConnected": "Non connecté à geocat",
+    "metadataInfo": "Informations sur la métadonnée",
+    "metadataUUID": "UUID de la métadonnée",
+    "metadataCreatedOn": "Créée le",
+    "metadataUpdatedOn": "Mise à jour le"
   }
 }

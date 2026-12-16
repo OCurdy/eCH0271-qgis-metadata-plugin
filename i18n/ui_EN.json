@@ -143,7 +143,9 @@
     "lang_ita": "Italian",
     "lang_eng": "English",
     "lang_roh": "Romansh",
-    "metadataLoadedFromLayer": "Metadata loaded from layer"
+    "metadataLoadedFromLayer": "Metadata loaded from layer",
+    "resourceCreationDate": "Date of creation",
+    "resourceRevisionDate": "Date of update"
   },
   "associationTypes": {
     "crossReference": "Cross reference",
@@ -187,6 +189,12 @@
     "required": "Required",
     "underDevelopment": "Under Development"
   },
+  "basicGeodataLevels": {
+    "federal": "Federal",
+    "cantonal": "Cantonal",
+    "communal": "Communal",
+    "other": "Other"
+  },
   "messages": {
     "requiredFieldTitle": "Required field",
     "pleaseEnterTitle": "Please enter at least one title.",
@@ -203,12 +211,12 @@
     "unableWriteFile": "Unable to write the file:\n{exc}",
     "noLayerAvailable": "No layer available",
     "successTitle": "Success",
-    "metadataLoadedFromLayer": "Metadata loaded from layer",
+    "metadataLoadedFromLayer": "Metadata loaded from layer (Properties -> Metadata)",
     "noEch0271Metadata": "No eCH-0271 metadata found. QGIS native metadata has been loaded.",
     "errorTitle": "Error",
     "loadErrorTitle": "Load error",
     "loadErrorMsg": "Error loading metadata: {exc}",
-    "loadedFromXml": "Metadata loaded from XML",
+    "loadedFromXml": "Metadata loaded from XML saved in eCH-0271",
     "parseErrorTitle": "Parse error",
     "parseErrorMsg": "Error parsing XML: {exc}",
     "validationErrorTitle": "Validation error",
@@ -256,6 +264,26 @@
     "descriptionIt": "Description IT",
     "descriptionEn": "Description EN",
     "noSubtopicsAvailable": "No subtopics available",
-    "selected": "Selected"
+    "selected": "Selected",
+    "loginGeocat": "Login to geocat",
+    "pushToGeocat": "Upload to geocat",
+    "geocatEnvironment": "geocat Environment",
+    "username": "Username",
+    "password": "Password",
+    "saveCredentialsLocally": "Save credentials locally",
+    "loginButton": "Login",
+    "cancelButton": "Cancel",
+    "uploadButton": "Upload",
+    "closeButton": "Close",
+    "geocatLoginRequired": "Login Required - Use 'Login to geocat' button first",
+    "geocatLoggedInAs": "Logged in as:",
+    "geocatLogout": "Logout from geocat",
+    "geocatConnectionStatus": "Connection Status",
+    "geocatConnected": "Connected to geocat",
+    "geocatNotConnected": "Not connected to geocat",
+    "metadataInfo": "Metadata Information",
+    "metadataUUID": "Metadata UUID",
+    "metadataCreatedOn": "Created on",
+    "metadataUpdatedOn": "Updated on"
   }
 }

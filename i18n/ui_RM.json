@@ -143,7 +143,9 @@
     "lang_ita": "Talian",
     "lang_eng": "Englais",
     "lang_roh": "Romanic",
-    "metadataLoadedFromLayer": "Metadatas chargadas dal layer"
+    "metadataLoadedFromLayer": "Metadatas chargadas dal layer",
+    "resourceCreationDate": "Datscha da creavitschun",
+    "resourceRevisionDate": "Datscha da renoveziun"
   },
   "associationTypes": {
     "crossReference": "Referenza transversala",
@@ -187,6 +189,12 @@
     "required": "Requisì",
     "underDevelopment": "En svilup"
   },
+  "basicGeodataLevels": {
+    "federal": "Federal",
+    "cantonal": "Cantonal",
+    "communal": "Communal",
+    "other": "Auter"
+  },
   "messages": {
     "requiredFieldTitle": "Champ necessari",
     "pleaseEnterTitle": "Per plaschair endatescha almain ina titla.",
@@ -203,12 +211,12 @@
     "unableWriteFile": "Impussibel d'escritir la datoteca:\n{exc}",
     "noLayerAvailable": "Nagin layer disponibel",
     "successTitle": "Reussida",
-    "metadataLoadedFromLayer": "Metadatas chargadas dal layer",
+    "metadataLoadedFromLayer": "Metadatas chargadas dal layer (Proprietads -> Metadatas)",
     "noEch0271Metadata": "Nagin metadaa eCH-0271 chatschà. Metadatas QGIS natifs han vegnì chargads.",
     "errorTitle": "Errur",
     "loadErrorTitle": "Errur da chargament",
     "loadErrorMsg": "Errur durant il chargament dals metadatas: {exc}",
-    "loadedFromXml": "Metadatas chargadas da XML",
+    "loadedFromXml": "Metadatas chargadas da XML salvà en eCH-0271",
     "parseErrorTitle": "Errur da parsing",
     "parseErrorMsg": "Errur da parsing XML: {exc}",
     "validationErrorTitle": "Errur da validaziun",
@@ -256,6 +264,26 @@
     "descriptionIt": "Descriziun IT",
     "descriptionEn": "Descriziun EN",
     "noSubtopicsAvailable": "Nunga sut-categoria disponibla",
-    "selected": "Seleczioney:"
+    "selected": "Seleczioney",
+    "loginGeocat": "Connexiun cun geocat",
+    "pushToGeocat": "Telechargia a geocat",
+    "geocatEnvironment": "Circumstanza geocat",
+    "username": "Num d'utilisator",
+    "password": "Passauer",
+    "saveCredentialsLocally": "Memorisar credienzials locolamain",
+    "loginButton": "Connexiun",
+    "cancelButton": "Interromper",
+    "uploadButton": "Telechargia",
+    "closeButton": "Serrer",
+    "geocatLoginRequired": "Connexiun necessaria - Utilisescha emprima il buttun \"Connexiun cun geocat\"",
+    "geocatLoggedInAs": "Connexi sco:",
+    "geocatLogout": "Despugnar da geocat",
+    "geocatConnectionStatus": "Stadi da la connexiun",
+    "geocatConnected": "Connexi a geocat",
+    "geocatNotConnected": "Betg connexi a geocat",
+    "metadataInfo": "Infurmaziun dals metadatas",
+    "metadataUUID": "UUID dals metadatas",
+    "metadataCreatedOn": "Crea il",
+    "metadataUpdatedOn": "Renovada il"
   }
 }

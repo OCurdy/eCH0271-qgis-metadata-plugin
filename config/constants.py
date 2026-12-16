@@ -44,6 +44,11 @@ PROGRESS_CODES = (
     'required', 'underDevelopment',
 )
 
+# Basic geodata levels
+BASIC_GEODATA_LEVELS = (
+    'federal', 'cantonal', 'communal', 'other',
+)
+
 # Swiss-specific topic categories
 SUBTOPIC_CATEGORIES_CODES = (
     'imageryBaseMapsEarthCover_BaseMaps', 'imageryBaseMapsEarthCover_EarthCover',

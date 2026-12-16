@@ -143,7 +143,9 @@
     "lang_ita": "Italiano",
     "lang_eng": "Inglese",
     "lang_roh": "Romancio",
-    "metadataLoadedFromLayer": "Metadati caricati dal layer"
+    "metadataLoadedFromLayer": "Metadati caricati dal layer",
+    "resourceCreationDate": "Data di creazione",
+    "resourceRevisionDate": "Data di aggiornamento"
   },
   "associationTypes": {
     "crossReference": "Riferimento incrociato",
@@ -187,6 +189,12 @@
     "required": "Richiesto",
     "underDevelopment": "In sviluppo"
   },
+  "basicGeodataLevels": {
+    "federal": "Federale",
+    "cantonal": "Cantonale",
+    "communal": "Comunale",
+    "other": "Altro"
+  },
   "messages": {
     "requiredFieldTitle": "Campo obbligatorio",
     "pleaseEnterTitle": "Per favore inserisci almeno un titolo.",
@@ -203,12 +211,12 @@
     "unableWriteFile": "Impossibile scrivere il file:\n{exc}",
     "noLayerAvailable": "Nessun layer disponibile",
     "successTitle": "Successo",
-    "metadataLoadedFromLayer": "Metadati caricati dal layer",
+    "metadataLoadedFromLayer": "Metadati caricati dal layer (Proprietà -> Metadati)",
     "noEch0271Metadata": "Nessun metadato eCH-0271 trovato. I metadati QGIS nativi sono stati caricati.",
     "errorTitle": "Errore",
     "loadErrorTitle": "Errore di caricamento",
     "loadErrorMsg": "Errore durante il caricamento dei metadati: {exc}",
-    "loadedFromXml": "Metadati caricati da XML",
+    "loadedFromXml": "Metadati caricati da XML salvato in eCH-0271",
     "parseErrorTitle": "Errore di parsing",
     "parseErrorMsg": "Errore di parsing XML: {exc}",
     "validationErrorTitle": "Errore di validazione",
@@ -256,6 +264,26 @@
     "descriptionIt": "Descrizione IT",
     "descriptionEn": "Descrizione EN",
     "noSubtopicsAvailable": "Nessuna sottocategoria disponibile",
-    "selected": "Selezionato:"
+    "selected": "Selezionato",
+    "loginGeocat": "Accedi a geocat",
+    "pushToGeocat": "Carica su geocat",
+    "geocatEnvironment": "Ambiente geocat",
+    "username": "Nome utente",
+    "password": "Password",
+    "saveCredentialsLocally": "Salva credenziali localmente",
+    "loginButton": "Accedi",
+    "cancelButton": "Annulla",
+    "uploadButton": "Carica",
+    "closeButton": "Chiudi",
+    "geocatLoginRequired": "Accesso richiesto - Usa prima il pulsante \"Accedi a geocat\"",
+    "geocatLoggedInAs": "Connesso come:",
+    "geocatLogout": "Esci da geocat",
+    "geocatConnectionStatus": "Stato della connessione",
+    "geocatConnected": "Connesso a geocat",
+    "geocatNotConnected": "Non connesso a geocat",
+    "metadataInfo": "Informazioni sui metadati",
+    "metadataUUID": "UUID dei metadati",
+    "metadataCreatedOn": "Creato il",
+    "metadataUpdatedOn": "Aggiornato il"
   }
 }
