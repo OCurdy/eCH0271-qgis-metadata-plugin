@@ -185,7 +185,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.contact_manager = ContactsManager()
 
         # Initialize domain-specific managers (Phase 1-5 refactoring)
-        self.ui_helper = DialogUIHelper(self, self.translation_manager)
+        self.ui_helper = DialogUIHelper(self.translation_manager, self)
         self.xml_helper = XMLHelper(self.q)
         self.extent_manager = ExtentManager(self.xml_helper, self.translation_manager)
         self.keyword_manager = KeywordManager(self.q)
