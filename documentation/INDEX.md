@@ -1,202 +1,137 @@
-# 📚 Documentation
+# 📚 Documentation Index
 
-Bienvenue dans la documentation du plugin eCH-0271 QGIS Metadata.
+Welcome to the **eCH-0271 QGIS Metadata Plugin** documentation.
 
-## 🚀 Quick Start
+## 🎯 Choose Your Path
 
-Pour démarrer rapidement avec le développement du plugin:
+### 👤 I want to **use the plugin in QGIS**
+→ Read: **[README.md](../README.md)** 
+- Installation instructions
+- How to open and use the plugin
+- Field reference and usage guide
+- Troubleshooting
 
+### 👨‍💻 I want to **set up development environment**
+→ Read: **[QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md)**
+- Prerequisites and installation
+- Running QGIS in Docker
+- Running tests and linting
+- Development workflow
+
+### 📦 I want to **understand the project structure**
+→ Read: **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)**
+- Code organization
+- Module descriptions
+- File locations and purposes
+
+### 🤝 I want to **contribute code**
+→ Follow these steps:
+
+1. Read [README.md#contributing](../README.md#contributing)
+2. Read [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md) to set up dev environment
+3. Make your changes in a feature branch
+4. Run tests: `make test`
+5. Run linter: `make pylint`
+6. Commit with clear message: `git commit -m "Description"`
+7. Push and create a Pull Request
+
+## 📖 Quick Navigation
+
+| Document | Purpose | Audience |
+|----------|---------|----------|
+| **[../README.md](../README.md)** | Plugin usage guide | End users |
+| **[QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md)** | Development setup | Developers |
+| **[PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)** | Code organization | Developers, Maintainers |
+
+## 🚀 Common Tasks
+
+### "I just installed the plugin and want to use it"
+1. Read [../README.md](../README.md) → Installation section
+2. Read [../README.md](../README.md) → Quick Start Usage
+3. Done! Start editing metadata
+
+### "I want to fix a bug or add a feature"
+1. Read [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md) → Installation prerequisites
+2. Run: `make docker-dev` to start development environment
+3. Make changes in your code editor
+4. Run: `make test` to verify
+5. Commit and push
+
+### "I'm stuck - where do I find help?"
+- **For plugin usage**: See [../README.md](../README.md) → Troubleshooting
+- **For development issues**: See [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md) → Troubleshooting
+- **For code questions**: Read [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)
+
+## 🔧 Developer Resources
+
+### Build Commands
 ```bash
-cd /home/cuo/Projets/eCH0271-qgis-metadata-plugin
-make docker-dev
-```
+# Start QGIS in Docker
+make docker-dev              # Normal
+make docker-dev-logs        # With live logs
 
-Lisez `QUICKSTART_DOCKER.md` pour plus de détails.
+# Testing and Quality
+make test                   # Run all tests
+make pylint                 # Lint code
+make docker-clean          # Clean QGIS data
 
-## 📖 Guide Complet
-
-| Document | Contenu |
-|----------|---------|
-| **PROJECT_STRUCTURE.md** | Structure du projet et organisation des fichiers |
-| **QUICKSTART_DOCKER.md** | Guide rapide pour développer dans Docker |
-
-## 🔗 Session Documentation
-
-Pour la documentation complète de session (12+ documents), consultez:
-
-📁 `/home/cuo/.copilot/session-state/6558875c-888b-43e3-bb45-258e535e59c0/files/`
-
-Notamment:
-- `STATUS_DASHBOARD.txt` - Vue d'ensemble
-- `TESTING_GUIDE_PRACTICAL.md` - Guide de test
-- `API_ERRORS_EXPLANATION.md` - Explication des warnings
-- `RESOURCES_AND_REFERENCES.md` - Référence API complète
-- ... et 8+ autres documents
-
-Lire le fichier `_DOCUMENTATION_MANIFEST.txt` pour l'index complet.
-
-## 🛠️ Commandes Utiles
-
-```bash
-# Lancer QGIS (dev environment)
-make docker-dev
-
-# Lancer bash (debug)
-make docker-bash
-
-# Nettoyer les données QGIS
-make docker-clean
-
-# Lancer les tests
-make test
-
-# Linting
-make pylint
-
-# Voir toutes les commandes
+# See all available commands
 make docker-info
 ```
 
-## 📝 Structure du Projet
+### Key Files for Development
+- `eCH_0271_plugin_dialog.py` - Main plugin dialog (3,900 lines)
+- `config/` - Configuration modules
+  - `api/` - GeoNetwork API services
+  - `ui/` - PyQt search widgets
+  - `contacts_manager.py` - Contact data handling
+  - `translation_manager.py` - Multilingual translations
+- `i18n/` - Translation files (FR/DE/IT/EN/RM)
+- `test/` - Unit tests
 
-```
-eCH0271-qgis-metadata-plugin/
-├── 🔧 Code du Plugin
-│   ├── eCH_0271_plugin.py          # Entry point
-│   ├── eCH_0271_plugin_dialog.py   # Main dialog (auto-load ici)
-│   ├── eCH_0271_plugin_dialog_base.ui
-│   ├── __init__.py
-│   ├── metadata.txt
-│   └── icon.png
-│
-├── 🧪 Tests
-│   └── test/test_metadata_autoload.py
-│
-├── 📚 Documentation
-│   ├── documentation/              # Guides & tutoriels
-│   │   ├── INDEX.md               # Vous êtes ici
-│   │   └── QUICKSTART_DOCKER.md   # Quick start
-│   └── README.md                  # Racine du projet
-│
-├── 🔨 Build & Config
-│   ├── Makefile
-│   ├── pb_tool.cfg
-│   ├── pylintrc
-│   └── setup.py
-│
-├── 🛠️ Scripts
-│   ├── scripts/
-│   │   ├── fix-x11-permissions.sh
-│   │   ├── run-qgis-dev.sh
-│   │   ├── setup-qgis-manual.sh
-│   │   ├── update-strings.sh
-│   │   └── compile-strings.sh
-│
-├── 🌐 Resources
-│   ├── config/                    # Configuration
-│   ├── eCH-0271-1-0-0/           # Standard files
-│   ├── help/                      # Help files
-│   ├── i18n/                      # Translations
-│   ├── thesaurus/                 # Thesaurus data
-│   └── templates/                 # XML templates
-│
-└── 📋 Data
-    ├── codelist.xml
-    ├── alpine-convention-ech0271.xml
-    └── template-geodata-simple.xml
-```
+## 🌐 External Resources
 
-## 🎯 Development Workflow
-
-### 1. Setup Initial
-```bash
-make docker-dev
-# Lancez QGIS
-```
-
-### 2. Code Changes
-```bash
-# Éditez le code sur votre machine
-vi eCH_0271_plugin_dialog.py
-
-# Restart QGIS pour voir les changements
-# Ctrl+Q dans le conteneur, puis:
-make docker-dev
-```
-
-### 3. Test
-```bash
-make test                    # Unit tests
-make pylint                  # Linter
-python3 -m py_compile *.py   # Syntax check
-```
-
-### 4. Commit
-```bash
-git add .
-git commit -m "Description des changements"
-git push
-```
-
-## 📖 À Lire
-
-### Pour les Développeurs
-1. **Ce fichier** (vous le lisez!)
-2. `QUICKSTART_DOCKER.md` - Setup Docker
-3. `/README.md` - Vue d'ensemble du projet
-4. `eCH_0271_plugin_dialog.py` - Le code
-
-### Pour les Testeurs
-1. `QUICKSTART_DOCKER.md` - Comment lancer
-2. Session doc: `TESTING_GUIDE_PRACTICAL.md`
-3. Session doc: `API_ERRORS_EXPLANATION.md`
-
-### Pour les DevOps
-1. Session doc: `DOCKER_X11_SETUP_SUMMARY.md`
-2. `Makefile` - Build configuration
-3. `scripts/` - Utility scripts
-
-## 🔗 Ressources Externes
-
-- **QGIS Documentation**: https://docs.qgis.org/
 - **eCH-0271 Standard**: https://www.ech.ch/en/standards/eCH-0271
-- **Git Repository**: https://github.com/swisstopo/eCH0271-qgis-metadata-plugin
+- **ISO 19115 (Metadata)**: https://www.iso.org/standard/53798.html
+- **QGIS API**: https://qgis.org/pyqgis/
+- **GeoCAT**: https://www.geocat.ch/
 
-## ❓ Questions Fréquentes
+## ❓ FAQ
 
-### "Display not found" error?
-→ Lire: Session doc `DOCKER_X11_SETUP_SUMMARY.md`
+**Q: How do I install the plugin?**  
+A: See [../README.md](../README.md) → Installation
 
-### Plugin doesn't load?
-→ Vérifier: `Help → Python Console → Errors` dans QGIS
+**Q: How do I start developing?**  
+A: See [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md)
 
-### Auto-load not working?
-→ Vérifier: Session doc `TESTING_GUIDE_PRACTICAL.md`
+**Q: Where is the main plugin code?**  
+A: `eCH_0271_plugin_dialog.py` and `config/`
 
-### API 400 errors?
-→ Normal! Lire: Session doc `API_ERRORS_EXPLANATION.md`
+**Q: How do I add translations?**  
+A: See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) → i18n/ section
 
-## 📞 Support
+**Q: Which version of QGIS is supported?**  
+A: QGIS 3.44+ (see [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md))
 
-Pour les problèmes:
-1. Lisez la documentation appropriée (voir ci-dessus)
-2. Vérifiez Python Console dans QGIS
-3. Lancez les tests: `make test`
-4. Vérifiez le code en détail
+## 📊 Project Status
 
-## ✨ Statut du Projet
-
-| Composant | Status |
+| Component | Status |
 |-----------|--------|
-| Core Plugin | ✅ Ready |
-| Auto-load Feature | ✅ Implemented |
-| Tests | ✅ All passing (10/10) |
-| Docker Setup | ✅ Working |
+| Core Plugin | ✅ Stable |
+| Auto-load Feature | ✅ Working |
+| Unit Tests | ✅ Passing (10+) |
+| Docker Setup | ✅ Configured |
 | Documentation | ✅ Complete |
 
-**Prochaines Phases**: Améliorations et release
+## 📝 Documentation Versions
+
+- **Language**: English
+- **Last Updated**: December 2026
+- **Plugin Version**: 1.0.0
 
 ---
 
-**Dernière mise à jour**: 2026-12-03  
-**Status**: 🟢 Ready for development
+**Start with**:
+- **Users** → [../README.md](../README.md)
+- **Developers** → [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md)
+- **Maintainers** → [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md)
