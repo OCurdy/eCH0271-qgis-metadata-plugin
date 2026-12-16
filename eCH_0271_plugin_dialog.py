@@ -54,7 +54,8 @@ from .config.constants import (
 )
 from .config.managers import (
     ThesaurusManager, 
-    ContactsManager, 
+    ContactsManager,
+    ContactManager,
     TranslationManager, 
     LayerMetadataManager, 
     CredentialsManager,
@@ -183,7 +184,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.thesaurus_manager = ThesaurusManager(plugin_dir)
 
         # Initialize contact manager
-        self.contact_manager = ContactsManager()
+        self.contact_manager = ContactManager()
 
         # Initialize domain-specific managers (Phase 1-5 refactoring)
         self.ui_helper = DialogUIHelper(self.translation_manager, self)
