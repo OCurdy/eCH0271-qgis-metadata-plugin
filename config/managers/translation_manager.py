@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Translation manager for loading localized UI translations from JSON files."""
 
 import json

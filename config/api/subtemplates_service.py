@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GeoNetwork Subtemplates Service - Search and retrieve subtemplates.
 
 Provides access to GeoNetwork API for searching and fetching contact and extent

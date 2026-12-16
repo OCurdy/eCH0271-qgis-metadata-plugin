@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Contact Manager - Centralized contact search, extraction, and XML building.
 
 Provides contact-related functionality:

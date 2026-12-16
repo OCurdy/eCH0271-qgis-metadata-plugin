@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Thesaurus management for keywords - simplified metadata only (no RDF parsing)."""
 
 from typing import Dict, List, Optional

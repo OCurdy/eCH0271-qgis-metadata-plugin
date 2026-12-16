@@ -19,7 +19,7 @@ from unittest.mock import Mock, MagicMock, patch
 # Add parent directory to path
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-from config.thesaurus_manager import ThesaurusManager
+from config.managers import ThesaurusManager
 
 
 class TestProductionFixes(unittest.TestCase):

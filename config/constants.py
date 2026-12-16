@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """XML Namespaces and core constants for eCH-0271 plugin."""
 
 LANGUAGES = ('DE', 'FR', 'IT', 'EN', 'RM')

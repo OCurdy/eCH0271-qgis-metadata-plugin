@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GeoCAT HTTP Client - Centralized API request handling.
 
 Provides a unified HTTP client for all GeoCAT/GeoNetwork API requests.

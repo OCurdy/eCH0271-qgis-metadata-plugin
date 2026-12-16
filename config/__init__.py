@@ -3,14 +3,21 @@
 
 This package provides:
 - Constants and enums (constants.py)
-- Translation services (translation_manager.py)
-- QGIS layer metadata integration (layer_metadata_manager.py)
-- Credentials management (credentials_manager.py)
-- Local thesaurus/vocabulary management (thesaurus_manager.py)
-- Data management for contacts (contacts_manager.py)
+- Managers: specialized domain managers (managers/ submodule)
+  - TranslationManager: Multilingual translation services
+  - LayerMetadataManager: QGIS layer metadata integration
+  - CredentialsManager: Credential storage and retrieval
+  - ThesaurusManager: Local thesaurus/vocabulary management
+  - ContactsManager: Contact data management
+  - ContactManager: Contact search, extraction, and XML building
+  - ExtentManager: Extent selection, extraction, and XML building
+  - KeywordManager: Keyword selection, extraction, and XML building
+  - TopicCategoryManager: Topic/subtopic category filtering
 - API services: unified access to GeoNetwork (api/ submodule)
   - SubtemplatesService: search/fetch contact and extent subtemplates
   - KeywordsService: search keywords in vocabularies
+- XML utilities: XML building and manipulation (xml/ submodule)
+  - XMLHelper: XML element building and manipulation
 - UI: search widgets for user interaction (ui/ submodule)
   - KeywordsSearchWidget: search and select keywords
   - ExtentsSearchWidget: search and select extents
@@ -21,12 +28,21 @@ This package provides:
 # Re-export API services
 from .api import SubtemplatesService, KeywordsService
 
-# Re-export managers and services
-from .contacts_manager import ContactsManager
-from .thesaurus_manager import ThesaurusManager
-from .translation_manager import TranslationManager
-from .layer_metadata_manager import LayerMetadataManager
-from .credentials_manager import CredentialsManager
+# Re-export managers from managers/ submodule
+from .managers import (
+    ContactsManager,
+    CredentialsManager,
+    LayerMetadataManager,
+    ThesaurusManager,
+    TranslationManager,
+    ContactManager,
+    ExtentManager,
+    KeywordManager,
+    TopicCategoryManager,
+)
+
+# Re-export XML helpers
+from .xml import XMLHelper
 
 # Re-export UI widgets (optional if QGIS unavailable)
 try:
@@ -40,13 +56,21 @@ __all__ = [
     # API Services
     "SubtemplatesService",
     "KeywordsService",
-    # Managers and Services
+    # Data Managers
     "ContactsManager",
     "ThesaurusManager",
     "TranslationManager",
     "LayerMetadataManager",
     "CredentialsManager",
+    # Domain Managers
+    "ContactManager",
+    "ExtentManager",
+    "KeywordManager",
+    "TopicCategoryManager",
+    # XML Helpers
+    "XMLHelper",
     # UI Widgets (may be None if QGIS unavailable)
     "KeywordsSearchWidget",
     "ExtentsSearchWidget",
 ]
+

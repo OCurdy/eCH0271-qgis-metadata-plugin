@@ -1,10 +1,45 @@
 # -*- coding: utf-8 -*-
 """Manager classes for specialized domain logic.
 
-Provides modular managers for different concerns:
+Provides modular managers and services:
+- ContactsManager: Contact data management
+- CredentialsManager: Credential storage and retrieval
+- LayerMetadataManager: QGIS layer metadata integration
+- ThesaurusManager: Local thesaurus/vocabulary management
+- TranslationManager: Multilingual translation services
 - ContactManager: Contact search, extraction, and XML building
+- ExtentManager: Extent selection, extraction, and XML building
+- KeywordManager: Keyword selection, extraction, and XML building
+- TopicCategoryManager: Topic/subtopic category filtering and XML building
 """
 
-from .contact_manager import ContactManager
+# Data managers
+from .contacts_manager import ContactsManager
+from .credentials_manager import CredentialsManager
+from .layer_metadata_manager import LayerMetadataManager
+from .thesaurus_manager import ThesaurusManager
+from .translation_manager import TranslationManager
 
-__all__ = ['ContactManager']
+# Domain-specific managers
+from .contact_manager import ContactManager
+from .extent_manager import ExtentManager
+from .keyword_manager import KeywordManager
+from .topic_category_manager import TopicCategoryManager
+
+__all__ = [
+    # Data managers
+    'ContactsManager',
+    'CredentialsManager',
+    'LayerMetadataManager',
+    'ThesaurusManager',
+    'TranslationManager',
+    # Domain managers
+    'ContactManager',
+    'ExtentManager',
+    'KeywordManager',
+    'TopicCategoryManager',
+]
+
+
+
+

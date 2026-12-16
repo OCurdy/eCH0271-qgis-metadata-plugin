@@ -28,8 +28,7 @@ from qgis.PyQt.QtWidgets import QAction
 
 # Import the code for the dialog
 from .eCH_0271_plugin_dialog import eCH0271Dialog
-from .config.translation_manager import TranslationManager
-from .config.layer_metadata_manager import LayerMetadataManager
+from .config.managers import TranslationManager, LayerMetadataManager
 import os.path
 
 

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GeoNetwork Service - Authentication and metadata upload to geocat.
 
 Provides access to GeoNetwork API for uploading XML metadata records.

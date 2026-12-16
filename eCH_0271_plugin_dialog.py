@@ -16,7 +16,6 @@ from qgis.PyQt import uic
 from qgis.PyQt.QtCore import Qt, QDateTime, QDate, QSize
 from qgis.PyQt.QtGui import QPixmap, QIcon
 from qgis.PyQt.QtWidgets import (
-    QAction,
     QCheckBox,
     QComboBox,
     QDateTimeEdit,
@@ -54,15 +53,11 @@ from .config.constants import (
     SUBTOPIC_BY_TOPIC,
     BASIC_GEODATA_LEVELS,
 )
-from .config.thesaurus_manager import ThesaurusManager
+from .config.managers import ThesaurusManager, ContactsManager, TranslationManager, LayerMetadataManager, CredentialsManager
 from .config.ui.keywords_search_widget import KeywordsSearchWidget
-from .config.contacts_manager import ContactsManager
-from .config.translation_manager import TranslationManager
-from .config.layer_metadata_manager import LayerMetadataManager
 from .config.api.subtemplates_service import SubtemplatesService
 from .config.ui.extents_search_widget import ExtentsSearchWidget
 from .config.api.geonetwork_service import GeoNetworkService
-from .config.credentials_manager import CredentialsManager
 from .config.ui.geonetwork_login_dialog import GeoNetworkLoginDialog
 from .config.ui.geonetwork_upload_dialog import GeoNetworkUploadDialog
 
@@ -882,118 +877,44 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.metadata_contact_search.clear()
 
     def _search_contacts_api(self, search_term, results_widget, info_label):
-        """Search for contacts via Elasticsearch API and populate results widget."""
-        try:
-            import requests
-        except ImportError:
-            info_label.setText("⚠ requests library not available - offline mode")
-            results_widget.clear()
-            return
-
+        """Search for contacts via centralized SubtemplatesService."""
         results_widget.clear()
         info_label.setText("Searching...")
-
-        # Build Elasticsearch query
-        query_body = {
-            "query": {
-                "bool": {
-                    "must": [
-                        {"query_string": {"query": f"*{search_term}*", "fields": ["resourceTitleObject.*", "any"]}}
-                    ],
-                    "filter": [{"term": {"isTemplate": "s"}}, {"term": {"root": "cit:CI_Responsibility"}}],
-                }
-            },
-            "size": 20,
-        }
-
-        try:
-            url = "https://www.geocat.ch/geonetwork/srv/api/search/records/_search"
-            print(f"[Contact API] Posting to: {url}")
-            print(f"[Contact API] Search term: {search_term}")
-            print(f"[Contact API] Query body: {query_body}")
-
-            response = requests.post(
-                url,
-                json=query_body,
-                timeout=5,
-                headers={"Content-Type": "application/json", "Accept": "application/json", "X-XSRF-TOKEN": "null"},
-            )
-            print(f"[Contact API] Response status: {response.status_code}")
-            response.raise_for_status()
-            data = response.json()
-
-            # Extract hits
-            hits = data.get("hits", {}).get("hits", [])
-
-            if not hits:
-                info_label.setText("No matches found")
-                return
-
-            # Process hits
-            for hit in hits:
-                source = hit.get("_source", {})
-
-                # Extract multilingual organization names and contact person from resourceTitleObject
-                multilingual_org, contact_person = self._extract_resourceTitleObject(
-                    source.get("resourceTitleObject", {})
-                )
-                org_name = (
-                    multilingual_org.get("de") or multilingual_org.get("fr") or list(multilingual_org.values())[0]
-                    if multilingual_org
-                    else "Unknown"
-                )
-
-                # Extract email and UUID
-                email = source.get("email", "") or ""
-                uuid = hit.get("_id", "")
-
-                # Create display item
-                # Show: "Organization Name - Contact Person (email)" if person exists
-                display_text = f"{org_name}"
-                if contact_person:
-                    display_text += f" - {contact_person}"
-                if email:
-                    display_text += f" ({email})"
-
-                item = QListWidgetItem(display_text)
-                # Store data in item (with multilingual organization names, contact person, and UUID)
-                item.setData(
-                    Qt.UserRole,
-                    json.dumps(
-                        {
-                            "uuid": uuid,  # Include UUID for fetching full XML
-                            "name": org_name,
-                            "contact_person": contact_person or "",  # Store contact person separately
-                            "email": email,
-                            "org": org_name,
-                            "multilingual": json.dumps(multilingual_org),
-                            "multilingual_org": json.dumps(multilingual_org),
-                        }
-                    ),
-                )
-                results_widget.addItem(item)
-
-            # Update info
-            info_label.setText(f"{len(hits)} result(s)")
-
-        except requests.exceptions.ConnectionError:
-            info_label.setText("⚠ No internet connection")
-            results_widget.clear()
-        except requests.exceptions.Timeout:
-            info_label.setText("⚠ Request timeout")
-            results_widget.clear()
-        except requests.exceptions.HTTPError as e:
-            # Capture full error including status code
-            error_msg = f"HTTP {e.response.status_code}"
+        
+        # Use centralized search method in SubtemplatesService
+        success, formatted_results, error_msg = self.subtemplates_service.search_contacts_formatted(
+            search_term=search_term,
+            extract_resource_title_func=self._extract_resourceTitleObject
+        )
+        
+        if error_msg:
             info_label.setText(f"⚠ {error_msg}")
-            results_widget.clear()
-            print(f"Contact API HTTP error: {e}")
-        except Exception as e:
-            # Show full error message
-            error_msg = str(e)
-            info_label.setText(f"⚠ Error: {error_msg}")
-            results_widget.clear()
-            print(f"Contact API error: {e}")
+            return
+        
+        if not formatted_results:
+            info_label.setText("No matches found")
+            return
+        
+        # Populate results widget
+        for result in formatted_results:
+            item = QListWidgetItem(result['display_text'])
+            # Store data in item
+            item.setData(
+                Qt.UserRole,
+                json.dumps({
+                    'uuid': result['uuid'],
+                    'name': result['org_name'],
+                    'contact_person': result['contact_person'],
+                    'email': result['email'],
+                    'org': result['org_name'],
+                    'multilingual': json.dumps(result['multilingual_org']),
+                    'multilingual_org': json.dumps(result['multilingual_org']),
+                })
+            )
+            results_widget.addItem(item)
+        
+        # Update info
+        info_label.setText(f"{len(formatted_results)} result(s)")
 
     def _extract_resourceTitleObject(self, resource_obj):
         """Extract multilingual organization and contact person names from resourceTitleObject.

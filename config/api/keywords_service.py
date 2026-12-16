@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GeoNetwork Keywords Service - Search and retrieve keywords.
 
 Provides access to GeoNetwork API for searching keywords in various thesaurus.
