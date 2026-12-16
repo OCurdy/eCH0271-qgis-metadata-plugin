@@ -63,6 +63,8 @@ from .config.managers import (
     ExtentManager,
     KeywordManager,
     TopicCategoryManager,
+    MetadataExtractionManager,
+    FormPopulationManager,
 )
 from .config.ui.dialog_helpers import DialogUIHelper
 from .config.xml import XMLHelper
@@ -345,7 +347,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.load_metadata_from_layer()
             else:
                 # If no eCH-0271 metadata, auto-load QGIS native metadata
-                self._populate_form_from_qgis_metadata()
+                FormPopulationManager.populate_form_from_qgis_metadata(self)
 
     def q(self, prefix, name):
         return "{{{}}}{}".format(NAMESPACES[prefix], name)
@@ -757,55 +759,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         
         # Update info
         info_label.setText(f"{len(formatted_results)} result(s)")
-
-    def _extract_resourceTitleObject(self, resource_obj):
-        """Extract multilingual organization and contact person names from resourceTitleObject.
-
-        Format: "Organization Name (Contact Person)" or just "Organization Name"
-        Returns tuple: (multilingual_org_dict, contact_person_name_or_none)
-        """
-        multilingual_org = {}
-        contact_person = None
-
-        # Map lang keys to 2-letter codes
-        lang_map = {
-            "langfre": "fr",
-            "langger": "de",
-            "langita": "it",
-            "langeng": "en",
-            "langroh": "rm",
-            "fre": "fr",
-            "ger": "de",
-            "ita": "it",
-            "eng": "en",
-            "roh": "rm",
-        }
-
-        for key, lang_code in lang_map.items():
-            if key in resource_obj and resource_obj[key]:
-                value = resource_obj[key]
-                if isinstance(value, list):
-                    value = value[0] if value else ""
-                # Remove " - Subtemplate" suffix if present
-                if isinstance(value, str):
-                    value = value.replace(" - Subtemplate", "").strip()
-
-                # Extract contact person (in parentheses) - use English version if available
-                if lang_code == "en" and "(" in value and ")" in value:
-                    # Extract from first occurrence (all languages should have same person)
-                    try:
-                        contact_person = value.split("(")[1].split(")")[0].strip()
-                    except (IndexError, AttributeError):
-                        pass
-
-                # Extract organization part (before parenthesis if present)
-                # Format: "Organization Name (Contact Person)" → "Organization Name"
-                if "(" in value:
-                    value = value.split("(")[0].strip()
-                if value:
-                    multilingual_org[lang_code] = value
-
-        return multilingual_org, contact_person
 
     def _on_extent_selected(self, uuid: str, metadata: dict):
         """Handle extent subtemplate selection from search results.
@@ -2125,375 +2078,18 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
             if xml_string:
                 # Parse XML and populate form
-                self._populate_form_from_xml(xml_string)
+                FormPopulationManager.populate_form_from_xml(self, xml_string)
                 self.dialog_ui_helper.show_info("successTitle", "metadataLoadedFromLayer")
                 return True
             else:
                 # Fallback to QGIS native metadata
-                self._populate_form_from_qgis_metadata()
+                FormPopulationManager.populate_form_from_qgis_metadata(self)
                 self.dialog_ui_helper.show_info("successTitle", "noEch0271Metadata")
                 return False
 
         except Exception as e:
             self.dialog_ui_helper.show_error("loadErrorTitle", "loadErrorMsg", exc=str(e))
             return False
-
-    def _populate_form_from_xml(self, xml_string: str) -> None:
-        """Parse eCH-0271 XML and populate form fields with ALL available data.
-
-        Args:
-            xml_string: XML metadata as string
-        """
-        try:
-            root = ET.fromstring(xml_string)
-
-            # Clear existing form data
-            self._clear_form()
-
-            # Register namespaces
-            for prefix, uri in NAMESPACES.items():
-                ET.register_namespace(prefix, uri)
-
-            # Extract identification section
-            # Note: The element is {che}CHE_MD_DataIdentification, not {mri}MD_DataIdentification
-            identification = root.find(".//{" + NAMESPACES["che"] + "}CHE_MD_DataIdentification")
-            if not identification:
-                # Fallback to old namespace in case
-                identification = root.find(".//{" + NAMESPACES["mri"] + "}MD_DataIdentification")
-
-            if identification:
-                # === CITATION SECTION ===
-                citation_elem = identification.find(
-                    ".//{" + NAMESPACES["mri"] + "}citation/{" + NAMESPACES["cit"] + "}CI_Citation"
-                )
-                if citation_elem is not None:
-                    # Extract multilingual title
-                    title_elem = citation_elem.find("./{" + NAMESPACES["cit"] + "}title")
-                    if title_elem is not None:
-                        self._extract_pt_freetext(title_elem, self.title_fields)
-
-                    # Extract multilingual alternate title
-                    alt_title_elem = citation_elem.find("./{" + NAMESPACES["cit"] + "}alternateTitle")
-                    if alt_title_elem is not None:
-                        self._extract_pt_freetext(alt_title_elem, self.alternate_title_fields)
-
-                    # Extract resource dates (creation and revision)
-                    for date_info in citation_elem.findall(".//{" + NAMESPACES["cit"] + "}CI_Date"):
-                        date_elem = date_info.find("./{" + NAMESPACES["cit"] + "}date/{" + NAMESPACES["gco"] + "}Date")
-                        type_elem = date_info.find(
-                            "./{" + NAMESPACES["cit"] + "}dateType/{" + NAMESPACES["cit"] + "}CI_DateTypeCode"
-                        )
-
-                        if date_elem is not None and date_elem.text and type_elem is not None:
-                            date_type = type_elem.get("codeListValue", "")
-                            try:
-                                if date_type == "creation":
-                                    self.resource_creation_date.setDate(QDate.fromString(date_elem.text, "yyyy-MM-dd"))
-                                elif date_type == "revision":
-                                    self.resource_revision_date.setDate(QDate.fromString(date_elem.text, "yyyy-MM-dd"))
-                            except:
-                                pass
-
-                # === ABSTRACT ===
-                abstract_elem = identification.find(".//{" + NAMESPACES["mri"] + "}abstract")
-                if abstract_elem is not None:
-                    self._extract_pt_freetext(abstract_elem, self.abstract_fields)
-
-                # === TOPIC CATEGORY ===
-                topic_elem = identification.find(
-                    ".//{" + NAMESPACES["mri"] + "}topicCategory/{" + NAMESPACES["mri"] + "}MD_TopicCategoryCode"
-                )
-
-                # === SUBTOPIC CATEGORY (eCH-0271 specific) - extract early to pass to populate ===
-                # We extract this early so we can pass it to _populate_subtopic_for_topic()
-                default_subtopic = None
-                subtopic_elem = identification.find(
-                    ".//{"
-                    + NAMESPACES["che"]
-                    + "}subTopicCategory/{"
-                    + NAMESPACES["che"]
-                    + "}CHE_MD_SubTopicCategoryCode"
-                )
-                if subtopic_elem is not None and subtopic_elem.get("codeListValue"):
-                    default_subtopic = subtopic_elem.get("codeListValue")
-
-                # Now populate the topic and subtopic together
-                if topic_elem is not None and topic_elem.text:
-                    index = self.topic_category.findData(topic_elem.text)
-                    if index >= 0:
-                        self.topic_category.setCurrentIndex(index)
-                        # Update subtopic options based on selected topic, with default subtopic to select
-                        self.dialog_ui_helper.populate_subtopic_for_topic(self.subtopic_category, topic_elem.text, default_subtopic)
-
-                # === MAINTENANCE FREQUENCY ===
-                # Try both che:CHE_MD_MaintenanceInformation and mmi:MD_MaintenanceInformation
-                freq_elem = identification.find(
-                    ".//{"
-                    + NAMESPACES["mri"]
-                    + "}resourceMaintenance/{http://geocat.ch/che}CHE_MD_MaintenanceInformation/{"
-                    + NAMESPACES["mmi"]
-                    + "}maintenanceAndUpdateFrequency/{"
-                    + NAMESPACES["mmi"]
-                    + "}MD_MaintenanceFrequencyCode"
-                )
-                if freq_elem is None:
-                    freq_elem = identification.find(
-                        ".//{"
-                        + NAMESPACES["mri"]
-                        + "}resourceMaintenance/{"
-                        + NAMESPACES["mmi"]
-                        + "}MD_MaintenanceInformation/{"
-                        + NAMESPACES["mmi"]
-                        + "}maintenanceAndUpdateFrequency/{"
-                        + NAMESPACES["mmi"]
-                        + "}MD_MaintenanceFrequencyCode"
-                    )
-
-                if freq_elem is not None and freq_elem.get("codeListValue"):
-                    code = freq_elem.get("codeListValue")
-                    index = self.maintenance_frequency.findData(code)
-                    if index >= 0:
-                        self.maintenance_frequency.setCurrentIndex(index)
-
-                # === STATUS ===
-                status_elem = identification.find(
-                    ".//{" + NAMESPACES["mri"] + "}status/{" + NAMESPACES["mcc"] + "}MD_ProgressCode"
-                )
-                if status_elem is not None and status_elem.get("codeListValue"):
-                    code = status_elem.get("codeListValue")
-                    index = self.status.findData(code)
-                    if index >= 0:
-                        self.status.setCurrentIndex(index)
-
-            # === METADATA CONTACT ===
-            # Extract metadata contact (from root-level contact element)
-            contact_elem = root.find(
-                ".//{" + NAMESPACES["mdb"] + "}contact/{" + NAMESPACES["cit"] + "}CI_Responsibility"
-            )
-            if contact_elem is not None:
-                self.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
-
-            # === RESOURCE POC & OWNER CONTACTS ===
-            # Find in pointOfContact and owner roles - need to distinguish by role
-            if identification is not None:
-                self._extract_contacts_by_role_from_xml(identification, root)
-
-            # === REFERENCE SYSTEM ===
-            ref_system_elem = root.find(
-                ".//{"
-                + NAMESPACES["mrs"]
-                + "}MD_ReferenceSystem/{"
-                + NAMESPACES["mrs"]
-                + "}referenceSystemIdentifier/{"
-                + NAMESPACES["mcc"]
-                + "}MD_Identifier/{"
-                + NAMESPACES["mcc"]
-                + "}code/{"
-                + NAMESPACES["gco"]
-                + "}CharacterString"
-            )
-            if ref_system_elem is not None and ref_system_elem.text:
-                self.reference_system.setText(ref_system_elem.text)
-
-            # === METADATA DATES (creation & revision) ===
-            self._extract_metadata_dates_from_xml(root)
-            self._update_metadata_info_display()
-
-            # === KEYWORDS ===
-            if identification is not None:
-                self._extract_keywords_from_xml(identification)
-
-            # === LEGAL CONSTRAINTS ===
-            if identification is not None:
-                self._extract_legal_constraints_from_xml(identification)
-
-            # === ASSOCIATED RESOURCES ===
-            if identification is not None:
-                self._extract_associated_resources_from_xml(identification)
-
-            # === EXTENT ===
-            self._extract_extent_from_xml(root)
-
-            # === ONLINE RESOURCES ===
-            self._extract_online_resources_from_xml(root)
-
-            # === BASIC GEODATA ===
-            self._extract_basic_geodata_from_xml(root)
-
-            self.dialog_ui_helper.show_info("successTitle", "loadedFromXml")
-
-        except ET.ParseError as e:
-            self.dialog_ui_helper.show_error("parseErrorTitle", "parseErrorMsg", exc=str(e))
-
-    def _populate_form_from_qgis_metadata(self) -> None:
-        """Populate form from QGIS native metadata.
-
-        Extracts:
-        - Title and abstract (multilingual when possible)
-        - Keywords
-        - Contacts (metadata contact, POC, owner)
-        - Extent (spatial and temporal)
-        - Categories
-        - Identifier (UUID)
-        """
-        try:
-            if not self.layer:
-                return
-
-            qgis_meta = self.layer.metadata()
-
-            # 1. TITLE - Populate in DE by default
-            title = qgis_meta.title()
-            if title and title.strip():
-                self.title_fields["DE"].setText(title)
-
-            # 2. ABSTRACT - Populate in DE by default
-            abstract = qgis_meta.abstract()
-            if abstract and abstract.strip():
-                self.abstract_fields["DE"].setPlainText(abstract)
-
-            # 3. CONTACTS - Extract from QGIS metadata
-            # QgsLayerMetadata.Contact objects have: name(), organization(), position(), emails(), phones()
-            contacts = qgis_meta.contacts()
-            if contacts and len(contacts) > 0:
-                contact_count = 0
-                for contact in contacts:
-                    # Extract name, email, organization
-                    name = ""
-                    email = ""
-                    org = ""
-
-                    try:
-                        if hasattr(contact, "name") and callable(contact.name):
-                            name = contact.name() or ""
-                    except Exception:
-                        pass
-
-                    try:
-                        if hasattr(contact, "organization") and callable(contact.organization):
-                            org = contact.organization() or ""
-                    except Exception:
-                        pass
-
-                    try:
-                        if hasattr(contact, "emails") and callable(contact.emails):
-                            emails_list = contact.emails()
-                            if emails_list:
-                                email = emails_list[0] if isinstance(emails_list, (list, tuple)) else str(emails_list)
-                    except Exception:
-                        pass
-
-                    # Populate first two contacts: POC and Owner
-                    if contact_count == 0 and name:
-                        self.resource_poc_name.setText(name)
-                        if email:
-                            self.resource_poc_email.setText(email)
-                        if org:
-                            self.resource_poc_org.setText(org)
-                        contact_count += 1
-                    elif contact_count == 1 and name:
-                        self.resource_owner_name.setText(name)
-                        if email:
-                            self.resource_owner_email.setText(email)
-                        if org:
-                            self.resource_owner_org.setText(org)
-                        contact_count += 1
-
-                    # Also populate metadata contact if no POC
-                    if contact_count == 0 and name:
-                        self.metadata_contact_name.setText(name)
-                        if email:
-                            self.metadata_contact_email.setText(email)
-                        if org:
-                            self.metadata_contact_org.setText(org)
-
-            # 4. EXTENT - Extract spatial and temporal bounds
-            extent = qgis_meta.extent()
-            if extent:
-                # Try to get extent description if available
-                if hasattr(extent, "spatialExtents") and callable(extent.spatialExtents):
-                    try:
-                        spatial = extent.spatialExtents()
-                        if spatial:
-                            # spatial is a list of QgsExtentSpatialInformation
-                            for spatial_ext in spatial:
-                                if hasattr(spatial_ext, "bounds"):
-                                    bounds = spatial_ext.bounds
-                                    # Could populate bounding box fields if they exist
-                                    pass
-                    except Exception:
-                        pass
-
-                if hasattr(extent, "temporalExtents") and callable(extent.temporalExtents):
-                    try:
-                        temporal = extent.temporalExtents()
-                        if temporal:
-                            # temporal is a list of QgsExtentTemporalInformation
-                            pass
-                    except Exception:
-                        pass
-
-            # 5. KEYWORDS - Extract and populate in table
-            keywords_list = qgis_meta.keywords()
-            if keywords_list:
-                # keywords format: list of dicts with 'vocabulary' and 'keywords' keys
-                for kw_item in keywords_list:
-                    try:
-                        if isinstance(kw_item, dict):
-                            vocab = kw_item.get("vocabulary", "default")
-                            kw_strings = kw_item.get("keywords", [])
-
-                            for kw in kw_strings:
-                                if kw and isinstance(kw, str):
-                                    # Try to add keyword to table
-                                    self._add_keyword_row(kw, vocab)
-                        elif isinstance(kw_item, str):
-                            # Simple string keyword
-                            self._add_keyword_row(kw_item, "default")
-                    except Exception:
-                        pass
-
-            # 6. TOPIC CATEGORY - Try to populate
-            # QgsLayerMetadata doesn't have direct access to ISO topic category
-            # but we can check if there are categories in keywords
-            try:
-                if hasattr(qgis_meta, "categories") and callable(qgis_meta.categories):
-                    categories = qgis_meta.categories()
-                    if categories:
-                        for cat in categories:
-                            # Try to find in topic category dropdown
-                            index = self.topic_category.findData(cat)
-                            if index >= 0:
-                                self.topic_category.setCurrentIndex(index)
-                                break  # Use first match
-            except Exception:
-                pass
-
-            # 7. IDENTIFIER - Extract UUID if available
-            # Note: QgsLayerMetadata might not have this, but could be in custom properties
-            try:
-                if hasattr(qgis_meta, "identifier") and callable(qgis_meta.identifier):
-                    identifier = qgis_meta.identifier()
-                    if identifier:
-                        # Store for use in export
-                        pass
-            except Exception:
-                pass
-
-            # 8. EXTENT DESCRIPTION
-            # Try to get from layer name or metadata
-            extent_desc = ""
-            if self.layer:
-                # Try to construct from layer info
-                extent_desc = f"Layer: {self.layer.name()}"
-                if self.layer.crs() and self.layer.crs().isValid():
-                    extent_desc += f" (CRS: {self.layer.crs().authid()})"
-
-            if extent_desc:
-                self.extent_description.setText(extent_desc)
-
-        except Exception as e:
-            print(f"Error populating from QGIS metadata: {e}")
 
     def _update_metadata_info_display(self) -> None:
         """Update the metadata info display labels with current internal state."""
@@ -2639,47 +2235,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         except Exception as e:
             print(f"Error extracting contacts by role: {e}")
 
-    def _extract_text_from_pt_freetext_or_string(self, element) -> str:
-        """Extract text from PT_FreeText or CharacterString element.
-
-        First tries to get CharacterString (fallback value), then PT_FreeText with
-        locale preference: DE (German), then first non-empty locale.
-
-        Args:
-            element: XML element that may contain PT_FreeText or CharacterString
-
-        Returns:
-            Extracted text, or empty string if not found
-        """
-        if element is None:
-            return ""
-
-        # First, try to get from PT_FreeText with language preference
-        # Look for PT_FreeText containing LocalisedCharacterString
-        free_text = element.find("./{" + NAMESPACES["lan"] + "}PT_FreeText")
-        if free_text is not None:
-            # Try DE first, then EN, then first non-empty
-            for locale_code in ["DE", "EN", "FR", "IT", "RM"]:
-                for text_group in free_text.findall("./{" + NAMESPACES["lan"] + "}textGroup"):
-                    loc_string = text_group.find("./{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
-                    if loc_string is not None:
-                        locale = loc_string.get("locale", "").lstrip("#")
-                        if locale == locale_code and loc_string.text:
-                            return loc_string.text
-
-            # If no preferred locale found, take first non-empty
-            for text_group in free_text.findall("./{" + NAMESPACES["lan"] + "}textGroup"):
-                loc_string = text_group.find("./{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
-                if loc_string is not None and loc_string.text:
-                    return loc_string.text
-
-        # Fallback to CharacterString
-        char_string = element.find("./{" + NAMESPACES["gco"] + "}CharacterString")
-        if char_string is not None and char_string.text:
-            return char_string.text
-
-        return ""
-
     def _extract_ci_responsibility_from_xml(self, ci_resp_elem, contact_type: str) -> None:
         """Extract CI_Responsibility data from XML element and populate form.
 
@@ -2702,7 +2257,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             )
             print(f"[Extract CI_Responsibility] {contact_type}: individual_elem found = {individual_elem is not None}")
             individual_name = (
-                self._extract_text_from_pt_freetext_or_string(individual_elem) if individual_elem is not None else ""
+                MetadataExtractionManager.extract_text_from_pt_freetext_or_string(individual_elem) if individual_elem is not None else ""
             )
             print(f"[Extract CI_Responsibility] {contact_type}: individual_name = '{individual_name}'")
 
@@ -2731,7 +2286,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     ".//{" + NAMESPACES["cit"] + "}CI_Organisation/{" + NAMESPACES["cit"] + "}name"
                 )
 
-            org_name = self._extract_text_from_pt_freetext_or_string(org_name_elem) if org_name_elem is not None else ""
+            org_name = MetadataExtractionManager.extract_text_from_pt_freetext_or_string(org_name_elem) if org_name_elem is not None else ""
 
             # Extract multilingual organization names from PT_FreeText if available
             multilingual_org = {}

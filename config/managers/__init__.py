@@ -25,6 +25,8 @@ from .contact_manager import ContactManager
 from .extent_manager import ExtentManager
 from .keyword_manager import KeywordManager
 from .topic_category_manager import TopicCategoryManager
+from .metadata_extraction_manager import MetadataExtractionManager
+from .form_population_manager import FormPopulationManager
 
 __all__ = [
     # Data managers
@@ -38,6 +40,8 @@ __all__ = [
     'ExtentManager',
     'KeywordManager',
     'TopicCategoryManager',
+    'MetadataExtractionManager',
+    'FormPopulationManager',
 ]
 
 
