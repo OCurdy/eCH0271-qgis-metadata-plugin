@@ -6,6 +6,7 @@ from typing import Dict, Optional
 from qgis.PyQt.QtWidgets import QDoubleSpinBox, QLineEdit
 
 from ..api.subtemplates_service import SubtemplatesService
+from ..constants import NAMESPACES
 from ..xml import XMLHelper
 
 
@@ -173,7 +174,7 @@ class ExtentManager:
             root = ET.fromstring(self.xml_text.encode("utf-8"))
 
             # Find EX_Extent in subtemplate
-            ex_extent = root.find(".//{http://standards.iso.org/iso/19115/-3/gex/1.0}EX_Extent")
+            ex_extent = root.find(f".//{{NAMESPACES['gex']}}EX_Extent")
             if ex_extent is None:
                 return None
 

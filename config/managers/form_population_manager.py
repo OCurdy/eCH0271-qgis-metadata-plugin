@@ -12,6 +12,18 @@ class FormPopulationManager:
     """Manager for populating dialog forms from XML and QGIS metadata sources."""
 
     @staticmethod
+    def _ns(prefix: str) -> str:
+        """Build namespace-qualified tag prefix for XPath.
+        
+        Args:
+            prefix: Namespace prefix (e.g., 'che', 'mri')
+            
+        Returns:
+            Namespace string with braces for XPath (e.g., '{http://geocat.ch/che}')
+        """
+        return "{" + NAMESPACES[prefix] + "}"
+
+    @staticmethod
     def populate_form_from_xml(dialog, xml_string: str) -> None:
         """Parse eCH-0271 XML and populate form fields with ALL available data.
 
@@ -30,31 +42,31 @@ class FormPopulationManager:
                 ET.register_namespace(prefix, uri)
 
             # Extract identification section
-            identification = root.find(f".//{NAMESPACES['che']}CHE_MD_DataIdentification")
+            identification = root.find(f".//{FormPopulationManager._ns('che')}CHE_MD_DataIdentification")
             if not identification:
-                identification = root.find(f".//{NAMESPACES['mri']}MD_DataIdentification")
+                identification = root.find(f".//{FormPopulationManager._ns('mri')}MD_DataIdentification")
 
             if identification:
                 # === CITATION SECTION ===
                 citation_elem = identification.find(
-                    f".//{NAMESPACES['mri']}citation/{NAMESPACES['cit']}CI_Citation"
+                    f".//{FormPopulationManager._ns('mri')}citation/{FormPopulationManager._ns('cit')}CI_Citation"
                 )
                 if citation_elem is not None:
                     # Extract multilingual title
-                    title_elem = citation_elem.find(f"./{NAMESPACES['cit']}title")
+                    title_elem = citation_elem.find(f"./{FormPopulationManager._ns('cit')}title")
                     if title_elem is not None:
                         FormPopulationManager.extract_pt_freetext(dialog, title_elem, dialog.title_fields)
 
                     # Extract multilingual alternate title
-                    alt_title_elem = citation_elem.find(f"./{NAMESPACES['cit']}alternateTitle")
+                    alt_title_elem = citation_elem.find(f"./{FormPopulationManager._ns('cit')}alternateTitle")
                     if alt_title_elem is not None:
                         FormPopulationManager.extract_pt_freetext(dialog, alt_title_elem, dialog.alternate_title_fields)
 
                     # Extract resource dates (creation and revision)
-                    for date_info in citation_elem.findall(f".//{NAMESPACES['cit']}CI_Date"):
-                        date_elem = date_info.find(f"./{NAMESPACES['cit']}date/{NAMESPACES['gco']}Date")
+                    for date_info in citation_elem.findall(f".//{FormPopulationManager._ns('cit')}CI_Date"):
+                        date_elem = date_info.find(f"./{FormPopulationManager._ns('cit')}date/{FormPopulationManager._ns('gco')}Date")
                         type_elem = date_info.find(
-                            f"./{NAMESPACES['cit']}dateType/{NAMESPACES['cit']}CI_DateTypeCode"
+                            f"./{FormPopulationManager._ns('cit')}dateType/{FormPopulationManager._ns('cit')}CI_DateTypeCode"
                         )
 
                         if date_elem is not None and date_elem.text and type_elem is not None:
@@ -68,19 +80,19 @@ class FormPopulationManager:
                                 pass
 
                 # === ABSTRACT ===
-                abstract_elem = identification.find(f".//{NAMESPACES['mri']}abstract")
+                abstract_elem = identification.find(f".//{FormPopulationManager._ns('mri')}abstract")
                 if abstract_elem is not None:
                     FormPopulationManager.extract_pt_freetext(dialog, abstract_elem, dialog.abstract_fields)
 
                 # === TOPIC CATEGORY ===
                 topic_elem = identification.find(
-                    f".//{NAMESPACES['mri']}topicCategory/{NAMESPACES['mri']}MD_TopicCategoryCode"
+                    f".//{FormPopulationManager._ns('mri')}topicCategory/{FormPopulationManager._ns('mri')}MD_TopicCategoryCode"
                 )
 
                 # === SUBTOPIC CATEGORY (eCH-0271 specific) ===
                 default_subtopic = None
                 subtopic_elem = identification.find(
-                    f".//{NAMESPACES['che']}subTopicCategory/{NAMESPACES['che']}CHE_MD_SubTopicCategoryCode"
+                    f".//{FormPopulationManager._ns('che')}subTopicCategory/{FormPopulationManager._ns('che')}CHE_MD_SubTopicCategoryCode"
                 )
                 if subtopic_elem is not None and subtopic_elem.get("codeListValue"):
                     default_subtopic = subtopic_elem.get("codeListValue")
@@ -96,11 +108,11 @@ class FormPopulationManager:
 
                 # === MAINTENANCE FREQUENCY ===
                 freq_elem = identification.find(
-                    f".//{NAMESPACES['mri']}resourceMaintenance/{{http://geocat.ch/che}}CHE_MD_MaintenanceInformation/{NAMESPACES['mmi']}maintenanceAndUpdateFrequency/{NAMESPACES['mmi']}MD_MaintenanceFrequencyCode"
+                    f".//{FormPopulationManager._ns('mri')}resourceMaintenance/{{http://geocat.ch/che}}CHE_MD_MaintenanceInformation/{FormPopulationManager._ns('mmi')}maintenanceAndUpdateFrequency/{FormPopulationManager._ns('mmi')}MD_MaintenanceFrequencyCode"
                 )
                 if freq_elem is None:
                     freq_elem = identification.find(
-                        f".//{NAMESPACES['mri']}resourceMaintenance/{NAMESPACES['mmi']}MD_MaintenanceInformation/{NAMESPACES['mmi']}maintenanceAndUpdateFrequency/{NAMESPACES['mmi']}MD_MaintenanceFrequencyCode"
+                        f".//{FormPopulationManager._ns('mri')}resourceMaintenance/{FormPopulationManager._ns('mmi')}MD_MaintenanceInformation/{FormPopulationManager._ns('mmi')}maintenanceAndUpdateFrequency/{FormPopulationManager._ns('mmi')}MD_MaintenanceFrequencyCode"
                     )
 
                 if freq_elem is not None and freq_elem.get("codeListValue"):
@@ -111,7 +123,7 @@ class FormPopulationManager:
 
                 # === STATUS ===
                 status_elem = identification.find(
-                    f".//{NAMESPACES['mri']}status/{NAMESPACES['mcc']}MD_ProgressCode"
+                    f".//{FormPopulationManager._ns('mri')}status/{FormPopulationManager._ns('mcc')}MD_ProgressCode"
                 )
                 if status_elem is not None and status_elem.get("codeListValue"):
                     code = status_elem.get("codeListValue")
@@ -121,7 +133,7 @@ class FormPopulationManager:
 
             # === METADATA CONTACT ===
             contact_elem = root.find(
-                f".//{NAMESPACES['mdb']}contact/{NAMESPACES['cit']}CI_Responsibility"
+                f".//{FormPopulationManager._ns('mdb')}contact/{FormPopulationManager._ns('cit')}CI_Responsibility"
             )
             if contact_elem is not None:
                 dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
@@ -132,7 +144,7 @@ class FormPopulationManager:
 
             # === REFERENCE SYSTEM ===
             ref_system_elem = root.find(
-                f".//{NAMESPACES['mrs']}MD_ReferenceSystem/{NAMESPACES['mrs']}referenceSystemIdentifier/{NAMESPACES['mcc']}MD_Identifier/{NAMESPACES['mcc']}code/{NAMESPACES['gco']}CharacterString"
+                f".//{FormPopulationManager._ns('mrs')}MD_ReferenceSystem/{FormPopulationManager._ns('mrs')}referenceSystemIdentifier/{FormPopulationManager._ns('mcc')}MD_Identifier/{FormPopulationManager._ns('mcc')}code/{FormPopulationManager._ns('gco')}CharacterString"
             )
             if ref_system_elem is not None and ref_system_elem.text:
                 dialog.reference_system.setText(ref_system_elem.text)
@@ -341,15 +353,7 @@ class FormPopulationManager:
 
             # Extract metadata UUID (may override the one from _recover_or_create_uuid if XML exists)
             uuid_elem = root_elem.find(
-                ".//{"
-                + NAMESPACES["mdb"]
-                + "}metadataIdentifier/{"
-                + NAMESPACES["mcc"]
-                + "}MD_Identifier/{"
-                + NAMESPACES["mcc"]
-                + "}code/{"
-                + NAMESPACES["gco"]
-                + "}CharacterString"
+                ".//{" + FormPopulationManager._ns("mdb") + "}metadataIdentifier/{" + FormPopulationManager._ns("mcc") + "}MD_Identifier/{" + FormPopulationManager._ns("mcc") + "}code/{" + FormPopulationManager._ns("gco") + "}CharacterString"
             )
             if uuid_elem is not None and uuid_elem.text:
                 dialog.metadata_uuid = uuid_elem.text
@@ -360,12 +364,12 @@ class FormPopulationManager:
             revision_found = False
 
             for date_info in root_elem.findall(
-                ".//{" + NAMESPACES["mdb"] + "}dateInfo/{" + NAMESPACES["cit"] + "}CI_Date"
+                ".//{" + FormPopulationManager._ns("mdb") + "}dateInfo/{" + FormPopulationManager._ns("cit") + "}CI_Date"
             ):
                 # Get date value
-                date_elem = date_info.find("./{" + NAMESPACES["cit"] + "}date/{" + NAMESPACES["gco"] + "}DateTime")
+                date_elem = date_info.find("./{" + FormPopulationManager._ns("cit") + "}date/{" + FormPopulationManager._ns("gco") + "}DateTime")
                 if date_elem is None:
-                    date_elem = date_info.find("./{" + NAMESPACES["cit"] + "}date/{" + NAMESPACES["gco"] + "}Date")
+                    date_elem = date_info.find("./{" + FormPopulationManager._ns("cit") + "}date/{" + FormPopulationManager._ns("gco") + "}Date")
 
                 date_value = date_elem.text if date_elem is not None else None
                 if not date_value:
@@ -373,7 +377,7 @@ class FormPopulationManager:
 
                 # Get date type
                 type_elem = date_info.find(
-                    "./{" + NAMESPACES["cit"] + "}dateType/{" + NAMESPACES["cit"] + "}CI_DateTypeCode"
+                    "./{" + FormPopulationManager._ns("cit") + "}dateType/{" + FormPopulationManager._ns("cit") + "}CI_DateTypeCode"
                 )
                 date_type = type_elem.get("codeListValue") if type_elem is not None else ""
 
@@ -410,7 +414,7 @@ class FormPopulationManager:
                 return
 
             subtopic_elem = identification_elem.find(
-                ".//{" + NAMESPACES["che"] + "}subTopicCategory/{" + NAMESPACES["che"] + "}CHE_MD_SubTopicCategoryCode"
+                ".//{" + FormPopulationManager._ns("che") + "}subTopicCategory/{" + FormPopulationManager._ns("che") + "}CHE_MD_SubTopicCategoryCode"
             )
             if subtopic_elem is not None and subtopic_elem.get("codeListValue"):
                 code = subtopic_elem.get("codeListValue")
@@ -443,10 +447,10 @@ class FormPopulationManager:
 
             # Find all pointOfContact elements
             for poc_elem in identification_elem.findall(
-                ".//{" + NAMESPACES["mri"] + "}pointOfContact/{" + NAMESPACES["cit"] + "}CI_Responsibility"
+                ".//{" + FormPopulationManager._ns("mri") + "}pointOfContact/{" + FormPopulationManager._ns("cit") + "}CI_Responsibility"
             ):
                 # Get the role
-                role_elem = poc_elem.find("./{" + NAMESPACES["cit"] + "}role/{" + NAMESPACES["cit"] + "}CI_RoleCode")
+                role_elem = poc_elem.find("./{" + FormPopulationManager._ns("cit") + "}role/{" + FormPopulationManager._ns("cit") + "}CI_RoleCode")
                 role = role_elem.get("codeListValue") if role_elem is not None else ""
 
                 # Extract based on role - take first of each type
@@ -481,20 +485,12 @@ class FormPopulationManager:
 
             # Find all descriptiveKeywords groups
             for kw_group in identification_elem.findall(
-                ".//{" + NAMESPACES["mri"] + "}descriptiveKeywords/{" + NAMESPACES["mri"] + "}MD_Keywords"
+                ".//{" + FormPopulationManager._ns("mri") + "}descriptiveKeywords/{" + FormPopulationManager._ns("mri") + "}MD_Keywords"
             ):
                 # Extract thesaurus name
                 thesaurus_name = ""
                 thesaurus_elem = kw_group.find(
-                    ".//{"
-                    + NAMESPACES["mri"]
-                    + "}thesaurusName/{"
-                    + NAMESPACES["cit"]
-                    + "}CI_Citation/{"
-                    + NAMESPACES["cit"]
-                    + "}title/{"
-                    + NAMESPACES["gcx"]
-                    + "}Anchor"
+                    ".//{" + FormPopulationManager._ns("mri") + "}thesaurusName/{" + FormPopulationManager._ns("cit") + "}CI_Citation/{" + FormPopulationManager._ns("cit") + "}title/{" + FormPopulationManager._ns("gcx") + "}Anchor"
                 )
                 if thesaurus_elem is not None and thesaurus_elem.text:
                     thesaurus_name = thesaurus_elem.text
@@ -502,23 +498,23 @@ class FormPopulationManager:
                 # Extract keyword type
                 kw_type = ""
                 type_elem = kw_group.find(
-                    ".//{" + NAMESPACES["mri"] + "}type/{" + NAMESPACES["mri"] + "}MD_KeywordTypeCode"
+                    ".//{" + FormPopulationManager._ns("mri") + "}type/{" + FormPopulationManager._ns("mri") + "}MD_KeywordTypeCode"
                 )
                 if type_elem is not None and type_elem.get("codeListValue"):
                     kw_type = type_elem.get("codeListValue")
 
                 # Extract all keywords
-                for kw_elem in kw_group.findall(".//{" + NAMESPACES["mri"] + "}keyword"):
+                for kw_elem in kw_group.findall(".//{" + FormPopulationManager._ns("mri") + "}keyword"):
                     # Get default value from CharacterString
-                    default_val = kw_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    default_val = kw_elem.find("./{" + FormPopulationManager._ns("gco") + "}CharacterString")
                     default_text = default_val.text if default_val is not None else ""
 
                     # Extract multilingual values
                     labels = {}
-                    free_text = kw_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    free_text = kw_elem.find(".//{" + FormPopulationManager._ns("lan") + "}PT_FreeText")
                     if free_text is not None:
-                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
-                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                        for text_group in free_text.findall(".//{" + FormPopulationManager._ns("lan") + "}textGroup"):
+                            localized = text_group.find(".//{" + FormPopulationManager._ns("lan") + "}LocalisedCharacterString")
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if locale and localized.text:
@@ -573,11 +569,11 @@ class FormPopulationManager:
 
             # Find legal constraints
             legal_elem = identification_elem.find(
-                ".//{" + NAMESPACES["mco"] + "}MD_LegalConstraints/{" + NAMESPACES["mco"] + "}otherConstraints"
+                ".//{" + FormPopulationManager._ns("mco") + "}MD_LegalConstraints/{" + FormPopulationManager._ns("mco") + "}otherConstraints"
             )
             if legal_elem is not None:
                 # Try to get the anchor text
-                anchor = legal_elem.find(".//{" + NAMESPACES["gcx"] + "}Anchor")
+                anchor = legal_elem.find(".//{" + FormPopulationManager._ns("gcx") + "}Anchor")
                 if anchor is not None and anchor.text:
                     # Find matching index in combo box
                     for i in range(dialog.legal_constraint.count()):
@@ -606,31 +602,25 @@ class FormPopulationManager:
 
             # Find all associated resources
             for assoc in identification_elem.findall(
-                ".//{" + NAMESPACES["mri"] + "}associatedResource/{" + NAMESPACES["mri"] + "}MD_AssociatedResource"
+                ".//{" + FormPopulationManager._ns("mri") + "}associatedResource/{" + FormPopulationManager._ns("mri") + "}MD_AssociatedResource"
             ):
                 # Extract title (multilingual)
                 title_values = ["", "", "", "", ""]  # for DE, FR, IT, EN, RM
                 name_elem = assoc.find(
-                    ".//{"
-                    + NAMESPACES["mri"]
-                    + "}name/{"
-                    + NAMESPACES["cit"]
-                    + "}CI_Citation/{"
-                    + NAMESPACES["cit"]
-                    + "}title"
+                    ".//{" + FormPopulationManager._ns("mri") + "}name/{" + FormPopulationManager._ns("cit") + "}CI_Citation/{" + FormPopulationManager._ns("cit") + "}title"
                 )
                 if name_elem is not None:
                     # Get default value
-                    default_val = name_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    default_val = name_elem.find("./{" + FormPopulationManager._ns("gco") + "}CharacterString")
                     if default_val is not None and default_val.text:
                         title_values[0] = default_val.text  # DE
 
                     # Get multilingual values
-                    free_text = name_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    free_text = name_elem.find(".//{" + FormPopulationManager._ns("lan") + "}PT_FreeText")
                     if free_text is not None:
                         lang_map = {"FR": 1, "IT": 2, "EN": 3, "RM": 4}
-                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
-                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                        for text_group in free_text.findall(".//{" + FormPopulationManager._ns("lan") + "}textGroup"):
+                            localized = text_group.find(".//{" + FormPopulationManager._ns("lan") + "}LocalisedCharacterString")
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if locale in lang_map and localized.text:
@@ -639,7 +629,7 @@ class FormPopulationManager:
                 # Extract association type
                 assoc_type = ""
                 type_elem = assoc.find(
-                    ".//{" + NAMESPACES["mri"] + "}associationType/{" + NAMESPACES["mri"] + "}DS_AssociationTypeCode"
+                    ".//{" + FormPopulationManager._ns("mri") + "}associationType/{" + FormPopulationManager._ns("mri") + "}DS_AssociationTypeCode"
                 )
                 if type_elem is not None and type_elem.get("codeListValue"):
                     assoc_type = type_elem.get("codeListValue")
@@ -690,12 +680,12 @@ class FormPopulationManager:
 
             # Find all online resources
             for online_res in root_elem.findall(
-                ".//{" + NAMESPACES["mrd"] + "}onLine/{" + NAMESPACES["cit"] + "}CI_OnlineResource"
+                ".//{" + FormPopulationManager._ns("mrd") + "}onLine/{" + FormPopulationManager._ns("cit") + "}CI_OnlineResource"
             ):
                 # Extract URL
                 url = ""
                 linkage = online_res.find(
-                    ".//{" + NAMESPACES["cit"] + "}linkage/{" + NAMESPACES["gco"] + "}CharacterString"
+                    ".//{" + FormPopulationManager._ns("cit") + "}linkage/{" + FormPopulationManager._ns("gco") + "}CharacterString"
                 )
                 if linkage is not None and linkage.text:
                     url = linkage.text
@@ -703,7 +693,7 @@ class FormPopulationManager:
                 # Extract protocol
                 protocol = ""
                 proto_elem = online_res.find(
-                    ".//{" + NAMESPACES["cit"] + "}protocol/{" + NAMESPACES["gco"] + "}CharacterString"
+                    ".//{" + FormPopulationManager._ns("cit") + "}protocol/{" + FormPopulationManager._ns("gco") + "}CharacterString"
                 )
                 if proto_elem is not None and proto_elem.text:
                     protocol = proto_elem.text
@@ -713,18 +703,18 @@ class FormPopulationManager:
                 name_fr = ""
                 name_it = ""
                 name_en = ""
-                name_elem = online_res.find(".//{" + NAMESPACES["cit"] + "}name")
+                name_elem = online_res.find(".//{" + FormPopulationManager._ns("cit") + "}name")
                 if name_elem is not None:
                     # Get default value (usually DE)
-                    default_val = name_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    default_val = name_elem.find("./{" + FormPopulationManager._ns("gco") + "}CharacterString")
                     if default_val is not None and default_val.text:
                         name_de = default_val.text
 
                     # Get multilingual values
-                    free_text = name_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    free_text = name_elem.find(".//{" + FormPopulationManager._ns("lan") + "}PT_FreeText")
                     if free_text is not None:
-                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
-                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                        for text_group in free_text.findall(".//{" + FormPopulationManager._ns("lan") + "}textGroup"):
+                            localized = text_group.find(".//{" + FormPopulationManager._ns("lan") + "}LocalisedCharacterString")
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if localized.text:
@@ -742,18 +732,18 @@ class FormPopulationManager:
                 desc_fr = ""
                 desc_it = ""
                 desc_en = ""
-                desc_elem = online_res.find(".//{" + NAMESPACES["cit"] + "}description")
+                desc_elem = online_res.find(".//{" + FormPopulationManager._ns("cit") + "}description")
                 if desc_elem is not None:
                     # Get default value (usually DE)
-                    default_val = desc_elem.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+                    default_val = desc_elem.find("./{" + FormPopulationManager._ns("gco") + "}CharacterString")
                     if default_val is not None and default_val.text:
                         desc_de = default_val.text
 
                     # Get multilingual values
-                    free_text = desc_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+                    free_text = desc_elem.find(".//{" + FormPopulationManager._ns("lan") + "}PT_FreeText")
                     if free_text is not None:
-                        for text_group in free_text.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
-                            localized = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                        for text_group in free_text.findall(".//{" + FormPopulationManager._ns("lan") + "}textGroup"):
+                            localized = text_group.find(".//{" + FormPopulationManager._ns("lan") + "}LocalisedCharacterString")
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if localized.text:
@@ -769,7 +759,7 @@ class FormPopulationManager:
                 # Extract function
                 function = ""
                 func_elem = online_res.find(
-                    ".//{" + NAMESPACES["cit"] + "}function/{" + NAMESPACES["cit"] + "}CI_OnLineFunctionCode"
+                    ".//{" + FormPopulationManager._ns("cit") + "}function/{" + FormPopulationManager._ns("cit") + "}CI_OnLineFunctionCode"
                 )
                 if func_elem is not None and func_elem.get("codeListValue"):
                     function = func_elem.get("codeListValue")
@@ -821,21 +811,21 @@ class FormPopulationManager:
 
             # Find basicGeodata to check if it's true
             basic_geodata_elem = root_elem.find(
-                ".//{" + NAMESPACES["che"] + "}basicGeodata/{" + NAMESPACES["gco"] + "}Boolean"
+                ".//{" + FormPopulationManager._ns("che") + "}basicGeodata/{" + FormPopulationManager._ns("gco") + "}Boolean"
             )
             if basic_geodata_elem is not None and basic_geodata_elem.text == "true":
                 dialog.basic_geodata.setChecked(True)
 
             # Find basicGeodataID (not basicGeodataIdentifier)
             basic_id_elem = root_elem.find(
-                ".//{" + NAMESPACES["che"] + "}basicGeodataID/{" + NAMESPACES["gco"] + "}CharacterString"
+                ".//{" + FormPopulationManager._ns("che") + "}basicGeodataID/{" + FormPopulationManager._ns("gco") + "}CharacterString"
             )
             if basic_id_elem is not None and basic_id_elem.text:
                 dialog.basic_geodata_id.setText(basic_id_elem.text)
 
             # Find basicGeodataLegalLevel
             basic_level_elem = root_elem.find(
-                ".//{" + NAMESPACES["che"] + "}basicGeodataLegalLevel/{" + NAMESPACES["che"] + "}CHE_MD_LevelCode"
+                ".//{" + FormPopulationManager._ns("che") + "}basicGeodataLegalLevel/{" + FormPopulationManager._ns("che") + "}CHE_MD_LevelCode"
             )
             if basic_level_elem is not None and basic_level_elem.get("codeListValue"):
                 code = basic_level_elem.get("codeListValue")
@@ -859,7 +849,7 @@ class FormPopulationManager:
                 return
 
             # Find the EX_Extent element
-            ex_extent = root_elem.find(".//{" + NAMESPACES["gex"] + "}EX_Extent")
+            ex_extent = root_elem.find(".//{" + FormPopulationManager._ns("gex") + "}EX_Extent")
             if ex_extent is None:
                 return
 
@@ -879,7 +869,7 @@ class FormPopulationManager:
                 print(f"[Extent Load] Restored extent from XML: {extent_title}")
             else:
                 # For manual extents, extract coordinates
-                bbox_elem = ex_extent.find(".//{" + NAMESPACES["gex"] + "}EX_GeographicBoundingBox")
+                bbox_elem = ex_extent.find(".//{" + FormPopulationManager._ns("gex") + "}EX_GeographicBoundingBox")
                 if bbox_elem is not None:
                     # Extract coordinates
                     for coord_name, spin_box in [
@@ -889,7 +879,7 @@ class FormPopulationManager:
                         ("northBoundLatitude", dialog.north),
                     ]:
                         coord_elem = bbox_elem.find(
-                            ".//{" + NAMESPACES["gex"] + "}" + coord_name + "/{" + NAMESPACES["gco"] + "}Decimal"
+                            ".//{" + FormPopulationManager._ns("gex") + "}" + coord_name + "/{" + FormPopulationManager._ns("gco") + "}Decimal"
                         )
                         if coord_elem is not None and coord_elem.text:
                             try:
@@ -911,7 +901,7 @@ class FormPopulationManager:
         """
         try:
             # Try to extract from default CharacterString
-            char_string = element.find("./{" + NAMESPACES["gco"] + "}CharacterString")
+            char_string = element.find("./{" + FormPopulationManager._ns("gco") + "}CharacterString")
             if char_string is not None and char_string.text:
                 # Put in DE (default) if only one value
                 (
@@ -921,10 +911,10 @@ class FormPopulationManager:
                 )
 
             # Extract multilingual versions from PT_FreeText
-            free_text = element.find("./{" + NAMESPACES["lan"] + "}PT_FreeText")
+            free_text = element.find("./{" + FormPopulationManager._ns("lan") + "}PT_FreeText")
             if free_text is not None:
-                for text_group in free_text.findall("./{" + NAMESPACES["lan"] + "}textGroup"):
-                    loc_string = text_group.find("./{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                for text_group in free_text.findall("./{" + FormPopulationManager._ns("lan") + "}textGroup"):
+                    loc_string = text_group.find("./{" + FormPopulationManager._ns("lan") + "}LocalisedCharacterString")
                     if loc_string is not None:
                         locale = loc_string.get("locale", "").lstrip("#")
                         if locale in fields_dict and loc_string.text:

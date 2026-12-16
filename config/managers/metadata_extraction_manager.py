@@ -13,6 +13,19 @@ from typing import Dict, Optional, Tuple
 from ..constants import NAMESPACES
 
 
+
+def _ns(prefix: str) -> str:
+    """Build namespace-qualified tag prefix for XPath.
+    
+    Args:
+        prefix: Namespace prefix (e.g., 'che', 'mri')
+        
+    Returns:
+        Namespace string with braces for XPath (e.g., '{http://geocat.ch/che}')
+    """
+    return "{" + NAMESPACES[prefix] + "}"
+
+
 class MetadataExtractionManager:
     """Manager for extracting metadata information from XML and API responses."""
 
@@ -78,25 +91,25 @@ class MetadataExtractionManager:
         if element is None:
             return ""
 
-        free_text = element.find(f".//{NAMESPACES['lan']}PT_FreeText")
+        free_text = element.find(f".//{_ns('lan')}PT_FreeText")
         if free_text is not None:
             # Try preferred locales first
             for locale_code in ["DE", "EN", "FR", "IT", "RM"]:
-                for text_group in free_text.findall(f".//{NAMESPACES['lan']}textGroup"):
-                    loc_string = text_group.find(f".//{NAMESPACES['lan']}LocalisedCharacterString")
+                for text_group in free_text.findall(f".//{_ns('lan')}textGroup"):
+                    loc_string = text_group.find(f".//{_ns('lan')}LocalisedCharacterString")
                     if loc_string is not None:
                         locale = loc_string.get("locale", "").lstrip("#")
                         if locale == locale_code and loc_string.text:
                             return loc_string.text
 
             # Fallback to first available
-            for text_group in free_text.findall(f".//{NAMESPACES['lan']}textGroup"):
-                loc_string = text_group.find(f".//{NAMESPACES['lan']}LocalisedCharacterString")
+            for text_group in free_text.findall(f".//{_ns('lan')}textGroup"):
+                loc_string = text_group.find(f".//{_ns('lan')}LocalisedCharacterString")
                 if loc_string is not None and loc_string.text:
                     return loc_string.text
 
         # Fallback to CharacterString
-        char_string = element.find(f".//{NAMESPACES['gco']}CharacterString")
+        char_string = element.find(f".//{_ns('gco')}CharacterString")
         if char_string is not None and char_string.text:
             return char_string.text
 
@@ -120,15 +133,15 @@ class MetadataExtractionManager:
 
         try:
             # Extract creation date
-            date_created = root_elem.find(f".//{NAMESPACES['mdb']}dateInfo/{NAMESPACES['cit']}CI_Date/{NAMESPACES['cit']}date/{NAMESPACES['gco']}DateTime")
+            date_created = root_elem.find(f".//{_ns('mdb')}dateInfo/{_ns('cit')}CI_Date/{_ns('cit')}date/{_ns('gco')}DateTime")
             if date_created is not None and date_created.text:
                 creation_date = date_created.text
 
             # Extract revision date
-            for date_elem in root_elem.findall(f".//{NAMESPACES['mdb']}dateInfo/{NAMESPACES['cit']}CI_Date"):
-                date_type = date_elem.find(f".//{NAMESPACES['cit']}dateType/{NAMESPACES['cit']}CI_DateTypeCode")
+            for date_elem in root_elem.findall(f".//{_ns('mdb')}dateInfo/{_ns('cit')}CI_Date"):
+                date_type = date_elem.find(f".//{_ns('cit')}dateType/{_ns('cit')}CI_DateTypeCode")
                 if date_type is not None and date_type.get("codeListValue") == "revision":
-                    date_value = date_elem.find(f".//{NAMESPACES['cit']}date/{NAMESPACES['gco']}DateTime")
+                    date_value = date_elem.find(f".//{_ns('cit')}date/{_ns('gco')}DateTime")
                     if date_value is not None and date_value.text:
                         revision_date = date_value.text
                         break
@@ -152,7 +165,7 @@ class MetadataExtractionManager:
 
         try:
             topic_elem = identification_elem.find(
-                f".//{NAMESPACES['mri']}topicCategory/{NAMESPACES['mri']}MD_TopicCategoryCode"
+                f".//{_ns('mri')}topicCategory/{_ns('mri')}MD_TopicCategoryCode"
             )
             if topic_elem is not None and topic_elem.text:
                 return topic_elem.text
@@ -180,24 +193,24 @@ class MetadataExtractionManager:
 
         try:
             for kw_group in identification_elem.findall(
-                f".//{NAMESPACES['mri']}descriptiveKeywords/{NAMESPACES['mri']}MD_Keywords"
+                f".//{_ns('mri')}descriptiveKeywords/{_ns('mri')}MD_Keywords"
             ):
                 thesaurus_name = ""
                 thesaurus_anchor = ""
 
                 # Extract thesaurus name and anchor
                 thesaurus_elem = kw_group.find(
-                    f".//{NAMESPACES['mri']}thesaurusName/{NAMESPACES['cit']}CI_Citation/{NAMESPACES['cit']}title/{NAMESPACES['gcx']}Anchor"
+                    f".//{_ns('mri')}thesaurusName/{_ns('cit')}CI_Citation/{_ns('cit')}title/{_ns('gcx')}Anchor"
                 )
                 if thesaurus_elem is not None:
                     thesaurus_name = thesaurus_elem.text or ""
-                    thesaurus_anchor = thesaurus_elem.get(f"{NAMESPACES['xlink']}href", "")
+                    thesaurus_anchor = thesaurus_elem.get(f"{_ns('xlink')}href", "")
 
                 # Extract keywords
                 keywords = []
-                for kw_elem in kw_group.findall(f".//{NAMESPACES['mri']}keyword"):
+                for kw_elem in kw_group.findall(f".//{_ns('mri')}keyword"):
                     kw_text = ""
-                    char_string = kw_elem.find(f".//{NAMESPACES['gco']}CharacterString")
+                    char_string = kw_elem.find(f".//{_ns('gco')}CharacterString")
                     if char_string is not None and char_string.text:
                         kw_text = char_string.text
                     if kw_text:
@@ -231,9 +244,9 @@ class MetadataExtractionManager:
 
         try:
             for constraint in identification_elem.findall(
-                f".//{NAMESPACES['mri']}resourceConstraints/{NAMESPACES['mco']}MD_LegalConstraints/{NAMESPACES['mco']}otherConstraints"
+                f".//{_ns('mri')}resourceConstraints/{_ns('mco')}MD_LegalConstraints/{_ns('mco')}otherConstraints"
             ):
-                char_string = constraint.find(f".//{NAMESPACES['gco']}CharacterString")
+                char_string = constraint.find(f".//{_ns('gco')}CharacterString")
                 if char_string is not None and char_string.text:
                     conditions.append(char_string.text)
         except Exception as e:
@@ -258,26 +271,26 @@ class MetadataExtractionManager:
 
         try:
             for online in root_elem.findall(
-                f".//{NAMESPACES['mrd']}distributionInfo/{NAMESPACES['mrd']}MD_Distribution/{NAMESPACES['mrd']}transferOptions/{NAMESPACES['mrd']}MD_DigitalTransferOptions/{NAMESPACES['mrd']}onLine/{NAMESPACES['cit']}CI_OnlineResource"
+                f".//{_ns('mrd')}distributionInfo/{_ns('mrd')}MD_Distribution/{_ns('mrd')}transferOptions/{_ns('mrd')}MD_DigitalTransferOptions/{_ns('mrd')}onLine/{_ns('cit')}CI_OnlineResource"
             ):
                 url = ""
                 protocol = ""
                 name = ""
                 description = ""
 
-                url_elem = online.find(f".//{NAMESPACES['cit']}linkage/{NAMESPACES['gco']}CharacterString")
+                url_elem = online.find(f".//{_ns('cit')}linkage/{_ns('gco')}CharacterString")
                 if url_elem is not None:
                     url = url_elem.text or ""
 
-                protocol_elem = online.find(f".//{NAMESPACES['cit']}protocol/{NAMESPACES['gco']}CharacterString")
+                protocol_elem = online.find(f".//{_ns('cit')}protocol/{_ns('gco')}CharacterString")
                 if protocol_elem is not None:
                     protocol = protocol_elem.text or ""
 
-                name_elem = online.find(f".//{NAMESPACES['cit']}name/{NAMESPACES['gco']}CharacterString")
+                name_elem = online.find(f".//{_ns('cit')}name/{_ns('gco')}CharacterString")
                 if name_elem is not None:
                     name = name_elem.text or ""
 
-                desc_elem = online.find(f".//{NAMESPACES['cit']}description/{NAMESPACES['gco']}CharacterString")
+                desc_elem = online.find(f".//{_ns('cit')}description/{_ns('gco')}CharacterString")
                 if desc_elem is not None:
                     description = desc_elem.text or ""
 
@@ -310,16 +323,16 @@ class MetadataExtractionManager:
 
         try:
             for assoc in identification_elem.findall(
-                f".//{NAMESPACES['mri']}associatedResource/{NAMESPACES['mri']}MD_AssociatedResource"
+                f".//{_ns('mri')}associatedResource/{_ns('mri')}MD_AssociatedResource"
             ):
                 reference = ""
                 ref_type = ""
 
-                name_elem = assoc.find(f".//{NAMESPACES['mcc']}code/{NAMESPACES['gco']}CharacterString")
+                name_elem = assoc.find(f".//{_ns('mcc')}code/{_ns('gco')}CharacterString")
                 if name_elem is not None:
                     reference = name_elem.text or ""
 
-                type_elem = assoc.find(f".//{NAMESPACES['mri']}associationType/{NAMESPACES['mri']}DS_AssociationTypeCode")
+                type_elem = assoc.find(f".//{_ns('mri')}associationType/{_ns('mri')}DS_AssociationTypeCode")
                 if type_elem is not None:
                     ref_type = type_elem.get("codeListValue", "")
 
@@ -348,7 +361,7 @@ class MetadataExtractionManager:
 
         try:
             basic_geodata = root_elem.find(
-                f".//{NAMESPACES['che']}basicGeodataLevel/{NAMESPACES['che']}basicGeodataLevelCode"
+                f".//{_ns('che')}basicGeodataLevel/{_ns('che')}basicGeodataLevelCode"
             )
             if basic_geodata is not None:
                 return basic_geodata.get("codeListValue")
@@ -371,7 +384,7 @@ class MetadataExtractionManager:
             return None
 
         try:
-            return root_elem.find(f".//{NAMESPACES['gex']}EX_Extent")
+            return root_elem.find(f".//{_ns('gex')}EX_Extent")
         except Exception as e:
             print(f"[Extract Extent] Error: {e}")
 
@@ -394,15 +407,15 @@ class MetadataExtractionManager:
 
         try:
             # Try to get CharacterString (default)
-            char_string = element.find(f".//{NAMESPACES['gco']}CharacterString")
+            char_string = element.find(f".//{_ns('gco')}CharacterString")
             if char_string is not None and char_string.text:
                 result["default"] = char_string.text
 
             # Extract PT_FreeText localized versions
-            free_text = element.find(f".//{NAMESPACES['lan']}PT_FreeText")
+            free_text = element.find(f".//{_ns('lan')}PT_FreeText")
             if free_text is not None:
-                for text_group in free_text.findall(f".//{NAMESPACES['lan']}textGroup"):
-                    loc_string = text_group.find(f".//{NAMESPACES['lan']}LocalisedCharacterString")
+                for text_group in free_text.findall(f".//{_ns('lan')}textGroup"):
+                    loc_string = text_group.find(f".//{_ns('lan')}LocalisedCharacterString")
                     if loc_string is not None and loc_string.text:
                         locale = loc_string.get("locale", "").lstrip("#")
                         if locale:

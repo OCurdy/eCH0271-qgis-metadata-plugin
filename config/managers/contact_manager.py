@@ -154,7 +154,7 @@ class ContactManager:
                 return subtemplate_root
             
             # Otherwise search for it
-            ci_resp_elem = subtemplate_root.find(".//{http://www.opengis.net/ont/gml}CI_Responsibility")
+            ci_resp_elem = subtemplate_root.find(f".//{{{NAMESPACES['cit']}}}CI_Responsibility")
             if ci_resp_elem is None:
                 # Try without namespace
                 ci_resp_elem = subtemplate_root.find(".//CI_Responsibility")
