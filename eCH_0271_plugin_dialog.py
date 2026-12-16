@@ -55,12 +55,12 @@ from .config.constants import (
     BASIC_GEODATA_LEVELS,
 )
 from .config.thesaurus_manager import ThesaurusManager
-from .config.geocat_search_widget import GeoNetworkSearchWidget
-from .config.contact_manager import ContactManager
+from .config.ui.keywords_search_widget import KeywordsSearchWidget
+from .config.managers.contacts_manager import ContactsManager
 from .config.translation_manager import TranslationManager
 from .config.layer_metadata_manager import LayerMetadataManager
-from .config.subtemplate_manager import SubtemplateManager
-from .config.extent_search_widget import ExtentSearchWidget
+from .config.api.subtemplates_service import SubtemplatesService
+from .config.ui.extents_search_widget import ExtentsSearchWidget
 from .config.api.geonetwork_service import GeoNetworkService
 from .config.credentials_manager import CredentialsManager
 from .config.ui.geonetwork_login_dialog import GeoNetworkLoginDialog
@@ -175,7 +175,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.thesaurus_manager = ThesaurusManager(plugin_dir)
 
         # Initialize contact manager
-        self.contact_manager = ContactManager()
+        self.contact_manager = ContactsManager()
 
         # Initialize internal metadata tracking (not user-editable)
         # Use intelligent UUID recovery: check QGIS native metadata first, then XML, then generate new
@@ -487,9 +487,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """
         msg_title = self.translation_manager.get_message(title_key)
         msg_text = self.translation_manager.get_message(text_key, **kwargs)
-        reply = QMessageBox.warning(
-            self, msg_title, msg_text, QMessageBox.Yes | QMessageBox.No
-        )
+        reply = QMessageBox.warning(self, msg_title, msg_text, QMessageBox.Yes | QMessageBox.No)
         return reply == QMessageBox.Yes
 
     def _show_info_with_message(self, title: str, message: str) -> None:
@@ -662,7 +660,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         keywords_layout = QVBoxLayout(keywords_group)
 
         # GeoNetwork search widget with live API suggestions
-        self.geocat_search = GeoNetworkSearchWidget(translation_manager=self.translation_manager)
+        self.geocat_search = KeywordsSearchWidget(translation_manager=self.translation_manager)
         self.geocat_search.keyword_selected.connect(self._on_keyword_selected_from_search)
         keywords_layout.addWidget(self.geocat_search)
 
@@ -757,7 +755,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Fetch and store the complete XML from GeoNetwork (like for extents)
             if uuid:
                 try:
-                    subtemplate_mgr = SubtemplateManager()
+                    subtemplate_mgr = SubtemplatesService()
                     xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
                     if xml_text:
@@ -802,7 +800,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Fetch and store the complete XML from GeoNetwork (like for extents)
             if uuid:
                 try:
-                    subtemplate_mgr = SubtemplateManager()
+                    subtemplate_mgr = SubtemplatesService()
                     xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
                     if xml_text:
@@ -848,7 +846,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Fetch and store the complete XML from GeoNetwork (like for extents)
             if uuid:
                 try:
-                    subtemplate_mgr = SubtemplateManager()
+                    subtemplate_mgr = SubtemplatesService()
                     xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
                     if xml_text:
@@ -1041,7 +1039,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """
         try:
             # Create subtemplate manager to fetch full XML
-            subtemplate_mgr = SubtemplateManager()
+            subtemplate_mgr = SubtemplatesService()
 
             print(f"[Extent Selection] UUID: {uuid}")
             print(f"[Extent Selection] Title: {metadata.get('title', '')}")
@@ -1110,7 +1108,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         extent_layout.addLayout(desc_layout)
 
         # Extent search widget (always visible for search)
-        self.extent_search_widget = ExtentSearchWidget(translation_manager=self.translation_manager)
+        self.extent_search_widget = ExtentsSearchWidget(translation_manager=self.translation_manager)
         self.extent_search_widget.extent_selected.connect(self._on_extent_selected)
         self.extent_search_widget.setVisible(True)
         extent_layout.addWidget(self.extent_search_widget)
@@ -3818,17 +3816,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.geocat_logged_in = True
         self._update_geocat_status(True)
 
-        self._show_info_with_message(
-            self.translation_manager.get_ui_string("geocatConnectionStatus"), message
-        )
+        self._show_info_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
 
     def _on_geocat_login_failed(self, message: str):
         """Handle failed geocat login."""
         self.geocat_logged_in = False
         self._update_geocat_status(False)
-        self._show_error_with_message(
-            self.translation_manager.get_ui_string("geocatConnectionStatus"), message
-        )
+        self._show_error_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
 
     def _update_geocat_status(self, logged_in: bool):
         """Update geocat button states based on login status."""
