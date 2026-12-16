@@ -1047,6 +1047,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _on_extent_selected(self, uuid: str, metadata: dict):
         """Handle extent subtemplate selection from search results.
 
+        Auto-populates extent description and coordinates from selected subtemplate.
+
         Args:
             uuid: UUID of the selected extent subtemplate
             metadata: Metadata dict containing title, source, etc.
@@ -1061,7 +1063,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
             if xml_text:
-                # Parse XML to extract multilingual title
+                # Parse XML to extract multilingual title and coordinates
                 root = ET.fromstring(xml_text.encode("utf-8"))
                 extent_title = self._extract_multilingual_extent_title(root)
                 if not extent_title:
@@ -1074,6 +1076,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
                 # Update description field with the extent title
                 self.extent_description.setText(extent_title)
+
+                # Extract and auto-fill coordinates
+                coords = self._extract_extent_coordinates(root)
+                if coords:
+                    self.west.setValue(coords["west"])
+                    self.east.setValue(coords["east"])
+                    self.south.setValue(coords["south"])
+                    self.north.setValue(coords["north"])
+                    print(f"[Extent Selection] Coordinates auto-filled: W={coords['west']}, E={coords['east']}, " 
+                          f"S={coords['south']}, N={coords['north']}")
 
                 # Update compact info display
                 info_text = f"<b>Extent:</b> {self.extent_title}"
@@ -1591,6 +1603,55 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             return char_string.text
 
         return None
+
+    def _extract_extent_coordinates(self, ex_extent):
+        """Extract geographic bounding box coordinates from EX_Extent XML.
+
+        Returns dict with keys: west, east, south, north (or None if not found).
+
+        Args:
+            ex_extent: EX_Extent XML element
+
+        Returns:
+            dict: {'west': float, 'east': float, 'south': float, 'north': float} or None
+        """
+        if ex_extent is None:
+            return None
+
+        try:
+            # Find EX_GeographicBoundingBox element
+            bbox_elem = ex_extent.find(".//{" + NAMESPACES["gex"] + "}EX_GeographicBoundingBox")
+            if bbox_elem is None:
+                return None
+
+            coords = {}
+            coord_map = {
+                "westBoundLongitude": "west",
+                "eastBoundLongitude": "east",
+                "southBoundLatitude": "south",
+                "northBoundLatitude": "north",
+            }
+
+            # Extract each coordinate
+            for xml_name, key in coord_map.items():
+                coord_elem = bbox_elem.find(".//{" + NAMESPACES["gex"] + "}" + xml_name)
+                if coord_elem is not None:
+                    decimal_elem = coord_elem.find(".//{" + NAMESPACES["gco"] + "}Decimal")
+                    if decimal_elem is not None and decimal_elem.text:
+                        try:
+                            coords[key] = float(decimal_elem.text)
+                        except ValueError:
+                            continue
+
+            # Only return if we have all 4 coordinates
+            if len(coords) == 4:
+                return coords
+
+            return None
+
+        except Exception as e:
+            print(f"Error extracting extent coordinates: {e}")
+            return None
 
     def _clean_subtemplate_attributes(self, elem):
         """Remove subtemplate metadata attributes before export.
