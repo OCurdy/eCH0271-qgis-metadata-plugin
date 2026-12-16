@@ -4,10 +4,7 @@
 Provides access to GeoNetwork API for searching keywords in various thesaurus.
 """
 
-try:
-    import requests
-except ImportError:
-    requests = None
+from .geocat_client import GEOCATClient
 
 
 class KeywordsService:
@@ -43,7 +40,7 @@ class KeywordsService:
     
     def __init__(self):
         """Initialize the keywords service."""
-        self.geonetwork_url = "https://www.geocat.ch/geonetwork/srv/api/registries/vocabularies/search"
+        self.client = GEOCATClient()
         self.cache = {}  # Simple dict cache for search results
     
     def search_keywords(self, search_term: str, language: str = 'fra', 
@@ -73,7 +70,7 @@ class KeywordsService:
                 ...
             ]
         """
-        if not requests:
+        if not self.client.is_available():
             print("[Keywords Service] requests library not available - offline mode")
             return []
         
@@ -89,35 +86,36 @@ class KeywordsService:
             # Build pLang parameter with all available languages
             plang_value = ','.join(self.ALL_LANGUAGES_API)
             
-            # Match the Swagger API spec with pLang for multilingual results
             params = {
                 'q': search_term,
                 'lang': language,
-                'pLang': plang_value,  # Request all language versions
+                'pLang': plang_value,
                 'thesaurus': thesaurus_key,
                 'rows': limit,
                 'type': 'CONTAINS',
                 'sort': 'DESC'
             }
             
-            print(f"[Keywords Service] URL: {self.geonetwork_url}")
             print(f"[Keywords Service] Thesaurus: {thesaurus_key}")
             print(f"[Keywords Service] Primary Language: {language}")
             print(f"[Keywords Service] All Languages (pLang): {plang_value}")
             print(f"[Keywords Service] Search: {search_term}")
             
-            response = requests.get(
-                self.geonetwork_url,
+            headers = {
+                'accept': 'application/json',
+                'X-XSRF-TOKEN': 'null'
+            }
+            
+            success, response, error_msg = self.client.get(
+                '/srv/api/registries/vocabularies/search',
                 params=params,
-                headers={
-                    'accept': 'application/json',
-                    'X-XSRF-TOKEN': 'null'
-                },
+                headers=headers,
                 timeout=10
             )
             
-            print(f"[Keywords Service] Status: {response.status_code}")
-            response.raise_for_status()
+            if not success:
+                print(f"[Keywords Service] Error: {error_msg}")
+                return []
             
             results = response.json()
             # API returns dict indexed by number, convert to list

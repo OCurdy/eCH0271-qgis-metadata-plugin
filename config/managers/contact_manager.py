@@ -1,0 +1,329 @@
+# -*- coding: utf-8 -*-
+"""Contact Manager - Centralized contact search, extraction, and XML building.
+
+Provides contact-related functionality:
+- Search contacts via GeoNetwork API
+- Extract contact information from subtemplates
+- Extract CI_Responsibility from XML
+- Build CI_Responsibility XML elements
+"""
+
+import json
+from xml.etree import ElementTree as ET
+from typing import Dict, Tuple, Optional, Any
+
+from qgis.PyQt.QtCore import Qt
+from qgis.PyQt.QtWidgets import QListWidgetItem
+
+from config.api.subtemplates_service import SubtemplatesService
+from config.constants import NAMESPACES
+
+
+class ContactManager:
+    """Manager for contact search and extraction."""
+    
+    def __init__(self, translation_manager=None):
+        """
+        Initialize contact manager.
+        
+        Args:
+            translation_manager: Optional TranslationManager for translations
+        """
+        self.translation_manager = translation_manager
+        self.subtemplates_service = SubtemplatesService()
+    
+    # ========== Contact Search ==========
+    
+    def search_contacts_formatted(self, search_term: str) -> Tuple[bool, list, str]:
+        """
+        Search for contact subtemplates with UI-friendly formatting.
+        
+        Args:
+            search_term: Search query term
+            
+        Returns:
+            Tuple of (success: bool, results: list, error_message: str)
+        """
+        if not search_term.strip():
+            return False, [], "Please enter a search term"
+        
+        success, formatted_results, error_msg = self.subtemplates_service.search_contacts_formatted(
+            search_term=search_term,
+            extract_resource_title_func=self.extract_resource_title_object
+        )
+        
+        return success, formatted_results, error_msg
+    
+    def format_contact_for_listwidget(self, contact_dict: Dict) -> QListWidgetItem:
+        """
+        Format contact result for display in QListWidget.
+        
+        Args:
+            contact_dict: Contact dict from search_contacts_formatted
+            
+        Returns:
+            QListWidgetItem with contact data stored in UserRole
+        """
+        item = QListWidgetItem(contact_dict['display_text'])
+        item.setData(
+            Qt.UserRole,
+            json.dumps({
+                'uuid': contact_dict['uuid'],
+                'name': contact_dict['org_name'],
+                'contact_person': contact_dict['contact_person'],
+                'email': contact_dict['email'],
+                'org': contact_dict['org_name'],
+                'multilingual': json.dumps(contact_dict['multilingual_org']),
+                'multilingual_org': json.dumps(contact_dict['multilingual_org']),
+            })
+        )
+        return item
+    
+    # ========== Resource Title Object Processing ==========
+    
+    def extract_resource_title_object(self, resource_obj: Dict) -> Tuple[Dict, Optional[str]]:
+        """
+        Extract multilingual organization and contact person names from resourceTitleObject.
+
+        Format: "Organization Name (Contact Person)" or just "Organization Name"
+        
+        Args:
+            resource_obj: resourceTitleObject dict from API
+            
+        Returns:
+            Tuple of (multilingual_org_dict, contact_person_name_or_none)
+        """
+        multilingual_org = {}
+        contact_person = None
+        
+        # Map lang keys to 2-letter codes
+        lang_map = {
+            "langfre": "fr",
+            "langger": "de",
+            "langita": "it",
+            "langeng": "en",
+            "langroh": "rm",
+            "fre": "fr",
+            "ger": "de",
+            "ita": "it",
+            "eng": "en",
+            "roh": "rm",
+        }
+        
+        for key, lang_code in lang_map.items():
+            if key in resource_obj and resource_obj[key]:
+                value = resource_obj[key]
+                if isinstance(value, list):
+                    value = value[0] if value else ""
+                # Remove " - Subtemplate" suffix if present
+                if isinstance(value, str):
+                    value = value.replace(" - Subtemplate", "").strip()
+                
+                # Extract contact person (in parentheses) - use English version if available
+                if lang_code == "en" and "(" in value and ")" in value:
+                    # Extract from first occurrence (all languages should have same person)
+                    try:
+                        contact_person = value.split("(")[1].split(")")[0].strip()
+                    except (IndexError, AttributeError):
+                        pass
+                
+                # Extract organization part (before parenthesis if present)
+                if "(" in value:
+                    value = value.split("(")[0].strip()
+                if value:
+                    multilingual_org[lang_code] = value
+        
+        return multilingual_org, contact_person
+    
+    # ========== CI_Responsibility Extraction ==========
+    
+    def extract_ci_responsibility_from_subtemplate(self, subtemplate_xml: str) -> Optional[ET.Element]:
+        """
+        Extract CI_Responsibility element from subtemplate XML.
+
+        Args:
+            subtemplate_xml: XML string of subtemplate
+            
+        Returns:
+            CI_Responsibility element, or None if not found
+        """
+        try:
+            subtemplate_root = ET.fromstring(subtemplate_xml.encode("utf-8"))
+            
+            # Check if root itself is CI_Responsibility (most common case)
+            if "CI_Responsibility" in subtemplate_root.tag:
+                return subtemplate_root
+            
+            # Otherwise search for it
+            ci_resp_elem = subtemplate_root.find(".//{http://www.opengis.net/ont/gml}CI_Responsibility")
+            if ci_resp_elem is None:
+                # Try without namespace
+                ci_resp_elem = subtemplate_root.find(".//CI_Responsibility")
+            
+            return ci_resp_elem
+        except Exception as e:
+            print(f"[Contact Manager] Error extracting CI_Responsibility: {e}")
+            return None
+    
+    def extract_ci_responsibility_from_xml(self, ci_resp_elem: ET.Element, 
+                                          contact_type: str, translation_manager=None) -> Dict[str, Any]:
+        """
+        Extract contact information from CI_Responsibility XML element.
+
+        Args:
+            ci_resp_elem: XML element containing CI_Responsibility
+            contact_type: Type of contact ('pointOfContact', 'owner', etc.)
+            translation_manager: Optional TranslationManager
+            
+        Returns:
+            Dict with 'name', 'email', 'role', 'multilingual_names'
+        """
+        contact_data = {
+            'name': '',
+            'email': '',
+            'role': contact_type,
+            'multilingual_names': {}
+        }
+        
+        try:
+            # Extract role
+            role_elem = ci_resp_elem.find(".//{" + NAMESPACES["cit"] + "}CI_RoleCode")
+            if role_elem is not None:
+                contact_data['role'] = role_elem.get("codeListValue", contact_type)
+            
+            # Extract organization name
+            org_name_elem = ci_resp_elem.find(".//{" + NAMESPACES["cit"] + "}name")
+            if org_name_elem is not None:
+                # Try to get multilingual names
+                char_string = org_name_elem.find("{" + NAMESPACES["gco"] + "}CharacterString")
+                if char_string is not None:
+                    contact_data['name'] = char_string.text or ''
+                
+                # Extract localized versions
+                pt_freetext = org_name_elem.find("{" + NAMESPACES["lan"] + "}PT_FreeText")
+                if pt_freetext is not None:
+                    for locale_elem in pt_freetext.findall("{" + NAMESPACES["lan"] + "}LocalisedCharacterString"):
+                        locale = locale_elem.get("locale", "")
+                        text = locale_elem.text or ""
+                        if locale and text:
+                            # Map #DE, #FR, etc. to lowercase codes
+                            lang_map = {"#DE": "de", "#FR": "fr", "#IT": "it", "#EN": "en", "#RM": "rm"}
+                            lang_code = lang_map.get(locale.upper(), locale.lower())
+                            contact_data['multilingual_names'][lang_code] = text
+            
+            # Extract email
+            email_elem = ci_resp_elem.find(".//{" + NAMESPACES["cit"] + "}electronicMailAddress/"
+                                          "{" + NAMESPACES["gco"] + "}CharacterString")
+            if email_elem is not None:
+                contact_data['email'] = email_elem.text or ''
+            
+        except Exception as e:
+            print(f"[Contact Manager] Error extracting CI_Responsibility data: {e}")
+        
+        return contact_data
+    
+    # ========== CI_Responsibility Building ==========
+    
+    def set_responsibility_role(self, ci_resp_elem: ET.Element, role: str) -> None:
+        """
+        Set the role in a CI_Responsibility element.
+
+        Args:
+            ci_resp_elem: XML element containing CI_Responsibility
+            role: Role to set (e.g., 'pointOfContact', 'owner')
+        """
+        try:
+            role_elem = ci_resp_elem.find("./{" + NAMESPACES["cit"] + "}role/{" + NAMESPACES["cit"] + "}CI_RoleCode")
+            if role_elem is not None:
+                role_elem.set("codeListValue", role)
+                role_elem.text = role
+                print(f"[Contact Manager] Set role to '{role}'")
+            else:
+                print(f"[Contact Manager] Warning: Could not find CI_RoleCode element")
+        except Exception as e:
+            print(f"[Contact Manager] Error setting role: {e}")
+    
+    def append_ci_responsibility(self, parent: ET.Element, tag_name: str, 
+                                 name: str, email: str, role: str,
+                                 uuidref: Optional[str] = None,
+                                 multilingual_names: Optional[Dict] = None) -> ET.Element:
+        """
+        Append CI_Responsibility element with optional multilingual name support.
+
+        Args:
+            parent: Parent XML element
+            tag_name: Element tag name (mdb:contact or mri:pointOfContact)
+            name: Primary contact name
+            email: Contact email
+            role: Contact role (pointOfContact, owner, etc.)
+            uuidref: Optional reference UUID
+            multilingual_names: Optional dict of language->name mappings
+            
+        Returns:
+            Created responsibility element
+        """
+        def _q(prefix: str, name: str) -> str:
+            """Build qualified name."""
+            return "{{{}}}{}".format(NAMESPACES[prefix], name)
+        
+        responsibility = ET.SubElement(
+            parent, 
+            _q("mdb", "contact") if tag_name == "mdb:contact" else _q("mri", "pointOfContact")
+        )
+        if uuidref:
+            responsibility.set(_q("xlink", "show"), "embed")
+            responsibility.set(_q("xlink", "href"), uuidref)
+        
+        ci = ET.SubElement(responsibility, _q("cit", "CI_Responsibility"))
+        role_element = ET.SubElement(ci, _q("cit", "role"))
+        role_code = ET.SubElement(role_element, _q("cit", "CI_RoleCode"))
+        role_code.set(
+            "codeList",
+            "https://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#CI_RoleCode"
+        )
+        role_code.set("codeListValue", role)
+        role_code.text = role
+        
+        party = ET.SubElement(ci, _q("cit", "party"))
+        organisation = ET.SubElement(
+            party, _q("che", "CHE_CI_Organisation"),
+            {_q("gco", "isoType"): "cit:CI_Organisation"}
+        )
+        
+        if name or multilingual_names:
+            name_element = ET.SubElement(organisation, _q("cit", "name"))
+            
+            # Use multilingual data if available, otherwise use simple text
+            if multilingual_names and len(multilingual_names) > 0:
+                name_element.set(_q("xsi", "type"), "lan:PT_FreeText_PropertyType")
+                
+                # Set default value
+                default_value = (
+                    multilingual_names.get("de") or 
+                    multilingual_names.get("fr") or 
+                    (list(multilingual_names.values())[0] if multilingual_names else name)
+                )
+                ET.SubElement(name_element, _q("gco", "CharacterString")).text = default_value
+                
+                # Add multilingual free text
+                free_text = ET.SubElement(name_element, _q("lan", "PT_FreeText"))
+                lang_to_uppercase = {"de": "DE", "fr": "FR", "it": "IT", "en": "EN", "rm": "RM"}
+                
+                for lang, uppercase_lang in lang_to_uppercase.items():
+                    if lang in multilingual_names and multilingual_names[lang]:
+                        locale_string = ET.SubElement(free_text, _q("lan", "LocalisedCharacterString"))
+                        locale_string.set("locale", f"#{uppercase_lang}")
+                        locale_string.text = multilingual_names[lang]
+            else:
+                # Simple text without multilingual
+                ET.SubElement(name_element, _q("gco", "CharacterString")).text = name
+        
+        if email:
+            contact_info = ET.SubElement(organisation, _q("cit", "contactInfo"))
+            ci_contact = ET.SubElement(contact_info, _q("cit", "CI_Contact"))
+            address = ET.SubElement(ci_contact, _q("cit", "address"))
+            ci_address = ET.SubElement(address, _q("cit", "CI_Address"))
+            electronic_mail = ET.SubElement(ci_address, _q("cit", "electronicMailAddress"))
+            ET.SubElement(electronic_mail, _q("gco", "CharacterString")).text = email
+        
+        return responsibility

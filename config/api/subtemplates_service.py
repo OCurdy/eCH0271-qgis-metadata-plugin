@@ -5,10 +5,9 @@ Provides access to GeoNetwork API for searching and fetching contact and extent
 subtemplates. Uses a single Elasticsearch endpoint filtered by template type.
 """
 
-try:
-    import requests
-except ImportError:
-    requests = None
+from typing import Tuple, Callable, Optional, Dict, Any
+
+from .geocat_client import GEOCATClient
 
 
 class SubtemplatesService:
@@ -37,6 +36,7 @@ class SubtemplatesService:
     
     def __init__(self):
         """Initialize the subtemplates service."""
+        self.client = GEOCATClient()
         self.cache = {}  # UUID -> XML cache
     
     def search_subtemplates(self, search_term: str, subtemplate_type: str = 'contact',
@@ -63,7 +63,7 @@ class SubtemplatesService:
                 ...
             ]
         """
-        if not requests:
+        if not self.client.is_available():
             print("[Subtemplates Service] requests library not available - offline mode")
             return []
         
@@ -71,21 +71,26 @@ class SubtemplatesService:
             root_type = self.SUBTEMPLATE_TYPES.get(subtemplate_type, 'cit:CI_Responsibility')
             query = self._build_search_query(search_term, root_type, language)
             
-            url = self.GEONETWORK_URL + self.SEARCH_ENDPOINT
             headers = {
                 'accept': 'application/json',
                 'X-XSRF-TOKEN': 'null',
                 'Content-Type': 'application/json'
             }
             
-            print(f"[Subtemplates Service] URL: {url}")
             print(f"[Subtemplates Service] Type: {subtemplate_type} ({root_type})")
             print(f"[Subtemplates Service] Language: {language}")
             
-            response = requests.post(url, json=query, headers=headers, timeout=10)
-            print(f"[Subtemplates Service] Status: {response.status_code}")
+            success, response, error_msg = self.client.post(
+                '/srv/api/search/records/_search',
+                json=query,
+                headers=headers,
+                timeout=10
+            )
             
-            response.raise_for_status()
+            if not success:
+                print(f"[Subtemplates Service] Error: {error_msg}")
+                return []
+            
             data = response.json()
             
             # Extract hits from Elasticsearch response
@@ -98,7 +103,7 @@ class SubtemplatesService:
                 result = {
                     'uuid': hit.get('_id', ''),
                     'title': source.get('resourceTitleObject', {}).get('default', 'Untitled'),
-                    'resourceTitleObject': source.get('resourceTitleObject', {}),  # Include full localized titles
+                    'resourceTitleObject': source.get('resourceTitleObject', {}),
                     'email': source.get('email', ''),
                     'org': source.get('Org', ''),
                     'changeDate': source.get('changeDate', ''),
@@ -121,7 +126,7 @@ class SubtemplatesService:
         Returns:
             XML string of the subtemplate or empty string on error
         """
-        if not requests:
+        if not self.client.is_available():
             return ""
         
         # Check cache first
@@ -129,19 +134,21 @@ class SubtemplatesService:
             return self.cache[uuid]
         
         try:
-            url = self.GEONETWORK_URL + self.GET_ENDPOINT.format(uuid=uuid)
-            
             print(f"[Subtemplates Service] Fetching UUID: {uuid}")
-            print(f"[Subtemplates Service] URL: {url}")
             
-            response = requests.get(url, timeout=10)
-            print(f"[Subtemplates Service] Status: {response.status_code}")
+            success, response, error_msg = self.client.get(
+                f'/srv/api/records/{uuid}/formatters/xml',
+                timeout=10
+            )
             
-            response.raise_for_status()
+            if not success:
+                print(f"[Subtemplates Service] Error: {error_msg}")
+                return ""
             
             # Cache the result
-            self.cache[uuid] = response.text
-            return response.text
+            xml_content = response.text
+            self.cache[uuid] = xml_content
+            return xml_content
         
         except Exception as e:
             print(f"[Subtemplates Service] Error: {e}")
@@ -202,3 +209,92 @@ class SubtemplatesService:
     def cache_size(self) -> int:
         """Get the current cache size (number of cached subtemplates)."""
         return len(self.cache)
+    
+    def search_contacts_formatted(self, search_term: str, extract_resource_title_func=None) -> Tuple[bool, list, str]:
+        """
+        Search for contact subtemplates with UI-friendly formatting.
+        
+        This method is specifically designed for UI integration and returns
+        formatted data ready for display in a QListWidget.
+        
+        Args:
+            search_term: Search query term
+            extract_resource_title_func: Optional callback to extract multilingual titles
+                                        Signature: (resourceTitleObject) -> (multilingual_dict, contact_person)
+            
+        Returns:
+            Tuple of (success: bool, results: list, error_message: str)
+            Results format:
+            [
+                {
+                    'uuid': 'contact-uuid',
+                    'display_text': 'Organization - Contact Person (email)',
+                    'org_name': 'Organization Name',
+                    'contact_person': 'Contact Person or empty',
+                    'email': 'contact@example.com',
+                    'multilingual_org': dict with localized org names
+                },
+                ...
+            ]
+        """
+        if not search_term.strip():
+            return False, [], "Please enter a search term"
+        
+        if not self.client.is_available():
+            return False, [], "Offline mode: requests library not available"
+        
+        try:
+            # Search for contact subtemplates
+            raw_results = self.search_subtemplates(
+                search_term=search_term,
+                subtemplate_type='contact',
+                language='fra',
+                limit=20
+            )
+            
+            if not raw_results:
+                return True, [], ""  # Success but no results
+            
+            # Format results for UI display
+            formatted_results = []
+            for result in raw_results:
+                resource_title_obj = result.get('resourceTitleObject', {})
+                
+                # Extract multilingual org names and contact person
+                if extract_resource_title_func:
+                    multilingual_org, contact_person = extract_resource_title_func(resource_title_obj)
+                else:
+                    # Fallback: simple extraction
+                    multilingual_org = resource_title_obj if isinstance(resource_title_obj, dict) else {}
+                    contact_person = ""
+                
+                # Determine display org name (prioritize localized versions)
+                org_name = (
+                    multilingual_org.get('de') or 
+                    multilingual_org.get('fr') or 
+                    (list(multilingual_org.values())[0] if multilingual_org else 'Unknown')
+                )
+                
+                # Build display text
+                email = result.get('email', '').strip()
+                display_text = org_name
+                if contact_person:
+                    display_text += f" - {contact_person}"
+                if email:
+                    display_text += f" ({email})"
+                
+                formatted_results.append({
+                    'uuid': result.get('uuid', ''),
+                    'display_text': display_text,
+                    'org_name': org_name,
+                    'contact_person': contact_person or '',
+                    'email': email,
+                    'multilingual_org': multilingual_org,
+                })
+            
+            return True, formatted_results, ""
+            
+        except Exception as e:
+            error_msg = f"Error searching contacts: {str(e)}"
+            print(f"[Subtemplates Service] {error_msg}")
+            return False, [], error_msg

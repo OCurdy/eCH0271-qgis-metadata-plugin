@@ -14,6 +14,8 @@ except ImportError:
 import json
 from typing import Dict, Optional, Tuple, Any
 
+from .geocat_client import GEOCATClient
+
 
 class GeoNetworkService:
     """
@@ -35,6 +37,7 @@ class GeoNetworkService:
     
     def __init__(self):
         """Initialize the GeoNetwork service."""
+        self.client = GEOCATClient()
         self.base_url: Optional[str] = None
         self.session: Optional[Any] = None
         self.xsrf_token: Optional[str] = None
