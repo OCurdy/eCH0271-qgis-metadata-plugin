@@ -5,8 +5,8 @@ from typing import Dict, Optional
 
 from qgis.PyQt.QtWidgets import QDoubleSpinBox, QLineEdit
 
-from config.api import SubtemplatesService
-from config.xml import XMLHelper
+from ..api.subtemplates_service import SubtemplatesService
+from ..xml import XMLHelper
 
 
 class ExtentManager:

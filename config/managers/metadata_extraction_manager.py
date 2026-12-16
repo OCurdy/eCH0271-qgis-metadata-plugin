@@ -10,7 +10,7 @@ Provides extraction utilities for metadata XML:
 from xml.etree import ElementTree as ET
 from typing import Dict, Optional, Tuple
 
-from config.constants import NAMESPACES
+from ..constants import NAMESPACES
 
 
 class MetadataExtractionManager:

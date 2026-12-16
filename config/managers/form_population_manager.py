@@ -5,8 +5,7 @@ from xml.etree import ElementTree as ET
 from PyQt5.QtCore import QDate, QDateTime, Qt
 from PyQt5.QtWidgets import QTableWidgetItem, QComboBox
 
-from config.constants import NAMESPACES, ASSOCIATION_TYPES_CODES
-from config.managers.metadata_extraction_manager import MetadataExtractionManager
+from ..constants import NAMESPACES, ASSOCIATION_TYPES_CODES
 
 
 class FormPopulationManager:

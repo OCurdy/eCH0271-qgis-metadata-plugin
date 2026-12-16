@@ -10,7 +10,7 @@ Provides common dialog functionality:
 
 from qgis.PyQt.QtWidgets import QMessageBox, QComboBox
 
-from config.constants import SUBTOPIC_BY_TOPIC
+from ..constants import SUBTOPIC_BY_TOPIC
 
 
 class DialogUIHelper:

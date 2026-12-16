@@ -4,7 +4,7 @@ from typing import Dict, Optional
 
 from PyQt5.QtWidgets import QComboBox
 
-from config.constants import SUBTOPIC_BY_TOPIC
+from ..constants import SUBTOPIC_BY_TOPIC
 
 
 class TopicCategoryManager:

@@ -10,7 +10,7 @@ from qgis.PyQt.QtWidgets import (
 from qgis.PyQt.QtCore import Qt, pyqtSignal, QTimer
 
 from ..api.geonetwork_service import GeoNetworkService
-from ..translation_manager import TranslationManager
+from ..managers.translation_manager import TranslationManager
 
 
 class GeoNetworkUploadDialog(QDialog):

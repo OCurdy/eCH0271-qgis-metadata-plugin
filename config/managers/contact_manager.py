@@ -14,8 +14,8 @@ from typing import Dict, Tuple, Optional, Any
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtWidgets import QListWidgetItem
 
-from config.api.subtemplates_service import SubtemplatesService
-from config.constants import NAMESPACES
+from ..api.subtemplates_service import SubtemplatesService
+from ..constants import NAMESPACES
 
 
 class ContactManager:
