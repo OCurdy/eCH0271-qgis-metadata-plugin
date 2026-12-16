@@ -936,7 +936,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 info_text = f"<b>Extent:</b> {self.extent_title}"
                 if self.extent_change_date:
                     info_text += f"<br><b>Modified:</b> {self.extent_change_date}"
-                self.extent_info_label.setText(info_text)
+                # Only update if changed
+                if self.extent_info_label.text() != info_text:
+                    self.extent_info_label.setText(info_text)
                 
                 # Hide search widget after selection
                 self.extent_search_widget.setVisible(True)
@@ -3266,7 +3268,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 info_text = f"<b>Extent:</b> {self.extent_title}"
                 if self.extent_change_date and self.extent_change_date != '-':
                     info_text += f"<br><b>Modified:</b> {self.extent_change_date}"
-                self.extent_info_label.setText(info_text)
+                # Only update if changed
+                if self.extent_info_label.text() != info_text:
+                    self.extent_info_label.setText(info_text)
                 
                 print(f"[Extent Load] Restored subtemplate info: {subtemplate_title} ({subtemplate_uuid})")
             else:

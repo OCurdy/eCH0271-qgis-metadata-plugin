@@ -190,7 +190,7 @@
     "underDevelopment": "En développement"
   },
   "basicGeodataLevels": {
-    "federal": "National",
+    "federal": "Fédéral",
     "cantonal": "Cantonal",
     "communal": "Communal",
     "other": "Autre"
@@ -211,12 +211,12 @@
     "unableWriteFile": "Impossible d'écrire le fichier:\n{exc}",
     "noLayerAvailable": "Aucune couche disponible",
     "successTitle": "Succès",
-    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche",
+    "metadataLoadedFromLayer": "Métadonnées chargées depuis la couche (Propriétés -> Métadonnées)",
     "noEch0271Metadata": "Aucune métadonnée eCH-0271 trouvée. Les métadonnées QGIS natives ont été chargées.",
     "errorTitle": "Erreur",
     "loadErrorTitle": "Erreur de chargement",
     "loadErrorMsg": "Erreur lors du chargement des métadonnées: {exc}",
-    "loadedFromXml": "Métadonnées chargées du XML",
+    "loadedFromXml": "Métadonnées chargées du XML enregistré en eCH-0271",
     "parseErrorTitle": "Erreur de parsing",
     "parseErrorMsg": "Erreur parsing XML: {exc}",
     "validationErrorTitle": "Erreur de validation",
