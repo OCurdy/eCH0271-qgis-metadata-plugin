@@ -1219,119 +1219,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addStretch()
         self.tabs.addTab(scroll, self._t("basicGeodata", "Basic geodata"))
 
-    def _extract_ci_responsibility_from_subtemplate(self, subtemplate_xml):
-        """Extract CI_Responsibility element from subtemplate XML.
-
-        Returns the CI_Responsibility element, or None if not found.
-        Handles both cases: when root is CI_Responsibility or when it's nested.
-        """
-        try:
-            subtemplate_root = ET.fromstring(subtemplate_xml.encode("utf-8"))
-
-            # Check if root itself is CI_Responsibility (most common case)
-            if "CI_Responsibility" in subtemplate_root.tag:
-                return subtemplate_root
-
-            # Otherwise search for it
-            ci_resp_elem = subtemplate_root.find(".//{http://www.opengis.net/ont/gml}CI_Responsibility")
-            if ci_resp_elem is None:
-                # Try without namespace
-                ci_resp_elem = subtemplate_root.find(".//CI_Responsibility")
-
-            return ci_resp_elem
-        except Exception as e:
-            print(f"[Extract CI_Responsibility] Error: {e}")
-            return None
-
-    def _set_responsibility_role(self, ci_resp_elem, role: str) -> None:
-        """Set the role in a CI_Responsibility element.
-
-        Args:
-            ci_resp_elem: XML element containing CI_Responsibility
-            role: Role to set (e.g., 'pointOfContact', 'owner')
-        """
-        try:
-            role_elem = ci_resp_elem.find("./{" + NAMESPACES["cit"] + "}role/{" + NAMESPACES["cit"] + "}CI_RoleCode")
-            if role_elem is not None:
-                role_elem.set("codeListValue", role)
-                role_elem.text = role
-                print(f"[Set Responsibility Role] Set role to '{role}'")
-            else:
-                print(f"[Set Responsibility Role] Warning: Could not find CI_RoleCode element")
-        except Exception as e:
-            print(f"[Set Responsibility Role] Error: {e}")
-
-    def _append_ci_responsibility(self, parent, tag_name, name, email, role, uuidref=None, multilingual_names=None):
-        """Append CI_Responsibility element with optional multilingual name support.
-
-        Args:
-            parent: Parent XML element
-            tag_name: Element tag name (mdb:contact or mri:pointOfContact)
-            name: Primary contact name
-            email: Contact email
-            role: Contact role (pointOfContact, owner, etc.)
-            uuidref: Optional reference UUID
-            multilingual_names: Optional dict of language->name mappings
-        """
-        responsibility = ET.SubElement(
-            parent, self.q("mdb", "contact") if tag_name == "mdb:contact" else self.q("mri", "pointOfContact")
-        )
-        if uuidref:
-            responsibility.set(self.q("xlink", "show"), "embed")
-            responsibility.set(self.q("xlink", "href"), uuidref)
-        ci = ET.SubElement(responsibility, self.q("cit", "CI_Responsibility"))
-        role_element = ET.SubElement(ci, self.q("cit", "role"))
-        role_code = ET.SubElement(role_element, self.q("cit", "CI_RoleCode"))
-        role_code.set(
-            "codeList", "https://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#CI_RoleCode"
-        )
-        role_code.set("codeListValue", role)
-        role_code.text = role
-
-        party = ET.SubElement(ci, self.q("cit", "party"))
-        organisation = ET.SubElement(
-            party, self.q("che", "CHE_CI_Organisation"), {self.q("gco", "isoType"): "cit:CI_Organisation"}
-        )
-
-        if name or multilingual_names:
-            name_element = ET.SubElement(organisation, self.q("cit", "name"))
-
-            # Use multilingual data if available, otherwise use simple text
-            if multilingual_names and len(multilingual_names) > 0:
-                name_element.set(self.q("xsi", "type"), "lan:PT_FreeText_PropertyType")
-
-                # Set default value
-                default_value = (
-                    multilingual_names.get("de") or multilingual_names.get("fr") or list(multilingual_names.values())[0]
-                    if multilingual_names
-                    else name
-                )
-                ET.SubElement(name_element, self.q("gco", "CharacterString")).text = default_value
-
-                # Add multilingual free text
-                free_text = ET.SubElement(name_element, self.q("lan", "PT_FreeText"))
-                # Map lowercase language codes to uppercase LANGUAGES format
-                lang_to_uppercase = {"de": "DE", "fr": "FR", "it": "IT", "en": "EN", "rm": "RM"}
-
-                for lang, uppercase_lang in lang_to_uppercase.items():
-                    if lang in multilingual_names and multilingual_names[lang]:
-                        locale_string = ET.SubElement(free_text, self.q("lan", "LocalisedCharacterString"))
-                        locale_string.set("locale", f"#{uppercase_lang}")
-                        locale_string.text = multilingual_names[lang]
-            else:
-                # Simple text without multilingual
-                ET.SubElement(name_element, self.q("gco", "CharacterString")).text = name
-
-        if email:
-            contact_info = ET.SubElement(organisation, self.q("cit", "contactInfo"))
-            ci_contact = ET.SubElement(contact_info, self.q("cit", "CI_Contact"))
-            address = ET.SubElement(ci_contact, self.q("cit", "address"))
-            ci_address = ET.SubElement(address, self.q("cit", "CI_Address"))
-            electronic_mail = ET.SubElement(ci_address, self.q("cit", "electronicMailAddress"))
-            ET.SubElement(electronic_mail, self.q("gco", "CharacterString")).text = email
-
-        return responsibility
-
     def _append_manual_extent(self, extent_parent, ex_extent=False):
         """Append manual extent entry with coordinates.
 
@@ -1419,7 +1306,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         if self.metadata_contact_subtemplate_uuid and self.metadata_contact_subtemplate_xml:
             # Use complete XML from GeoNetwork subtemplate
             try:
-                ci_resp_elem = self._extract_ci_responsibility_from_subtemplate(self.metadata_contact_subtemplate_xml)
+                ci_resp_elem = self.contact_manager.extract_ci_responsibility_from_subtemplate(self.metadata_contact_subtemplate_xml)
 
                 if ci_resp_elem is not None:
                     # Wrap in contact element and add to root
@@ -1434,7 +1321,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
                     # Fallback to form-based construction
                     if self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
-                        self._append_ci_responsibility(
+                        self.contact_manager.append_ci_responsibility(
                             root,
                             "mdb:contact",
                             self.metadata_contact_name.text().strip(),
@@ -1446,7 +1333,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 print(f"[Metadata Contact Export] Error: {e}")
                 # Fallback to form-based construction
                 if self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
-                    self._append_ci_responsibility(
+                    self.contact_manager.append_ci_responsibility(
                         root,
                         "mdb:contact",
                         self.metadata_contact_name.text().strip(),
@@ -1456,7 +1343,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
         elif self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
             # Fallback: construct from form fields if no subtemplate XML
-            self._append_ci_responsibility(
+            self.contact_manager.append_ci_responsibility(
                 root,
                 "mdb:contact",
                 self.metadata_contact_name.text().strip(),
@@ -1598,14 +1485,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         if self.resource_poc_subtemplate_uuid and self.resource_poc_subtemplate_xml:
             # Use complete XML from GeoNetwork subtemplate
             try:
-                ci_resp_elem = self._extract_ci_responsibility_from_subtemplate(self.resource_poc_subtemplate_xml)
+                ci_resp_elem = self.contact_manager.extract_ci_responsibility_from_subtemplate(self.resource_poc_subtemplate_xml)
 
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     poc_elem = ET.SubElement(identification, self.q("mri", "pointOfContact"))
                     ci_resp_copy = self.xml_helper.copy_element(ci_resp_elem)
                     # Force the correct role for POC
-                    self._set_responsibility_role(ci_resp_copy, "pointOfContact")
+                    self.contact_manager.set_responsibility_role(ci_resp_copy, "pointOfContact")
                     poc_elem.append(ci_resp_copy)
                     print(f"[Resource POC Export] Using subtemplate XML (UUID: {self.resource_poc_subtemplate_uuid})")
                 else:
@@ -1614,7 +1501,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
                     # Fallback to form-based construction
                     if self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
-                        self._append_ci_responsibility(
+                        self.contact_manager.append_ci_responsibility(
                             identification,
                             "mri:pointOfContact",
                             self.resource_poc_name.text().strip(),
@@ -1626,7 +1513,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 print(f"[Resource POC Export] Error: {e}")
                 # Fallback to form-based construction
                 if self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
-                    self._append_ci_responsibility(
+                    self.contact_manager.append_ci_responsibility(
                         identification,
                         "mri:pointOfContact",
                         self.resource_poc_name.text().strip(),
@@ -1636,7 +1523,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
         elif self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
             # Fallback: construct from form fields if no subtemplate XML
-            self._append_ci_responsibility(
+            self.contact_manager.append_ci_responsibility(
                 identification,
                 "mri:pointOfContact",
                 self.resource_poc_name.text().strip(),
@@ -1649,14 +1536,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         if self.resource_owner_subtemplate_uuid and self.resource_owner_subtemplate_xml:
             # Use complete XML from GeoNetwork subtemplate
             try:
-                ci_resp_elem = self._extract_ci_responsibility_from_subtemplate(self.resource_owner_subtemplate_xml)
+                ci_resp_elem = self.contact_manager.extract_ci_responsibility_from_subtemplate(self.resource_owner_subtemplate_xml)
 
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     owner_elem = ET.SubElement(identification, self.q("mri", "pointOfContact"))
                     ci_resp_copy = self.xml_helper.copy_element(ci_resp_elem)
                     # Force the correct role for Owner
-                    self._set_responsibility_role(ci_resp_copy, "owner")
+                    self.contact_manager.set_responsibility_role(ci_resp_copy, "owner")
                     owner_elem.append(ci_resp_copy)
                     print(
                         f"[Resource Owner Export] Using subtemplate XML (UUID: {self.resource_owner_subtemplate_uuid})"
@@ -1667,7 +1554,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
                     # Fallback to form-based construction
                     if self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
-                        self._append_ci_responsibility(
+                        self.contact_manager.append_ci_responsibility(
                             identification,
                             "mri:pointOfContact",
                             self.resource_owner_name.text().strip(),
@@ -1679,7 +1566,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 print(f"[Resource Owner Export] Error: {e}")
                 # Fallback to form-based construction
                 if self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
-                    self._append_ci_responsibility(
+                    self.contact_manager.append_ci_responsibility(
                         identification,
                         "mri:pointOfContact",
                         self.resource_owner_name.text().strip(),
@@ -1689,7 +1576,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
         elif self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
             # Fallback: construct from form fields if no subtemplate XML
-            self._append_ci_responsibility(
+            self.contact_manager.append_ci_responsibility(
                 identification,
                 "mri:pointOfContact",
                 self.resource_owner_name.text().strip(),
@@ -2384,7 +2271,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 ".//{" + NAMESPACES["mdb"] + "}contact/{" + NAMESPACES["cit"] + "}CI_Responsibility"
             )
             if contact_elem is not None:
-                self._extract_ci_responsibility_from_xml(contact_elem, "metadata")
+                self.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
 
             # === RESOURCE POC & OWNER CONTACTS ===
             # Find in pointOfContact and owner roles - need to distinguish by role
@@ -2741,11 +2628,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
                 # Extract based on role - take first of each type
                 if role == "pointOfContact" and not poc_found:
-                    self._extract_ci_responsibility_from_xml(poc_elem, "poc")
+                    self.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "poc")
                     poc_found = True
                     print(f"[Extract Contacts] Found POC (role='pointOfContact')")
                 elif role == "owner" and not owner_found:
-                    self._extract_ci_responsibility_from_xml(poc_elem, "owner")
+                    self.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "owner")
                     owner_found = True
                     print(f"[Extract Contacts] Found Owner (role='owner')")
 
