@@ -1051,7 +1051,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         Args:
             uuid: UUID of the selected extent subtemplate
-            metadata: Metadata dict containing title, source, etc.
+            metadata: Metadata dict containing title, changeDate, source, etc.
         """
         try:
             # Create subtemplate manager to fetch full XML
@@ -1073,6 +1073,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.extent_subtemplate_uuid = uuid
                 self.extent_subtemplate_xml = xml_text
                 self.extent_title = extent_title
+                self.extent_change_date = metadata.get("changeDate", "")
 
                 # Update description field with the extent title
                 self.extent_description.setText(extent_title)
