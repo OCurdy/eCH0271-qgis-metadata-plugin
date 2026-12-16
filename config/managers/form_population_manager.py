@@ -102,7 +102,7 @@ class FormPopulationManager:
                     index = dialog.topic_category.findData(topic_elem.text)
                     if index >= 0:
                         dialog.topic_category.setCurrentIndex(index)
-                        dialog.dialog_ui_helper.populate_subtopic_for_topic(
+                        dialog.ui_helper.populate_subtopic_for_topic(
                             dialog.subtopic_category, topic_elem.text, default_subtopic
                         )
 
@@ -174,10 +174,10 @@ class FormPopulationManager:
             # === BASIC GEODATA ===
             FormPopulationManager.extract_basic_geodata_from_xml(dialog, root)
 
-            dialog.dialog_ui_helper.show_info("successTitle", "loadedFromXml")
+            dialog.ui_helper.show_info("successTitle", "loadedFromXml")
 
         except ET.ParseError as e:
-            dialog.dialog_ui_helper.show_error("parseErrorTitle", "parseErrorMsg", exc=str(e))
+            dialog.ui_helper.show_error("parseErrorTitle", "parseErrorMsg", exc=str(e))
 
     @staticmethod
     def populate_form_from_qgis_metadata(dialog) -> None:
