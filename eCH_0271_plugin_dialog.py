@@ -1529,6 +1529,29 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         return copy
 
+    def _clean_subtemplate_attributes(self, elem):
+        """Remove subtemplate metadata attributes before export.
+
+        These attributes (_subtemplate_uuid, _subtemplate_title, _subtemplate_changeDate) are
+        internal metadata used to preserve subtemplate selection state during editing. They must
+        be removed before final XML export because they are not valid according to the XSD schema.
+
+        Args:
+            elem: Root XML element (or any element in the tree)
+
+        Returns:
+            Modified element with subtemplate attributes removed (recursive)
+        """
+        subtemplate_attrs = ["_subtemplate_uuid", "_subtemplate_title", "_subtemplate_changeDate"]
+
+        # Remove these attributes from all elements in the tree
+        for el in elem.iter():
+            for attr in subtemplate_attrs:
+                if attr in el.attrib:
+                    del el.attrib[attr]
+
+        return elem
+
     def _extract_ci_responsibility_from_subtemplate(self, subtemplate_xml):
         """Extract CI_Responsibility element from subtemplate XML.
 
@@ -2346,6 +2369,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     "http://standards.iso.org/iso/19115/resources/Codelists/cat/codelists.xml#CI_OnLineFunctionCode",
                 )
                 function_code.set("codeListValue", function)
+
+        # Clean up subtemplate attributes before returning (they're internal metadata, not for export)
+        self._clean_subtemplate_attributes(root)
 
         ET.indent(root, space="  ")
         return root  # Return Element, not bytes - will be encoded when saving/exporting
