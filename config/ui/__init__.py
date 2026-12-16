@@ -6,13 +6,11 @@ Widgets for user interactions with GeoNetwork search and form input.
 
 try:
     from .keywords_search_widget import KeywordsSearchWidget
-    from .contacts_search_widget import ContactsSearchWidget
     from .extents_search_widget import ExtentsSearchWidget
-    
+
     __all__ = [
-        'KeywordsSearchWidget',
-        'ContactsSearchWidget',
-        'ExtentsSearchWidget',
+        "KeywordsSearchWidget",
+        "ExtentsSearchWidget",
     ]
 except ImportError:
     # QGIS not available (testing or offline)

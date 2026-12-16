@@ -10,12 +10,8 @@ This package provides:
   - KeywordsService: search keywords in vocabularies
 - Managers: data management for selected data (managers/ submodule)
   - ContactsManager: manage selected contacts
-  - ExtentsManager: manage selected extents
-  - KeywordsManager: manage selected keywords
-  - ThesaurusManager: manage local RDF vocabularies (thesaurus fallback)
 - UI: search widgets for user interaction (ui/ submodule)
   - KeywordsSearchWidget: search and select keywords
-  - ContactsSearchWidget: search and select contacts
   - ExtentsSearchWidget: search and select extents
 """
 
@@ -23,29 +19,27 @@ This package provides:
 from .api import SubtemplatesService, KeywordsService
 
 # Re-export managers
-from .managers import ContactsManager, ExtentsManager, KeywordsManager, ThesaurusManager
+from .managers import ContactsManager
+
+# Re-export thesaurus manager
+from .thesaurus_manager import ThesaurusManager
 
 # Re-export UI widgets (optional if QGIS unavailable)
 try:
-    from .ui import KeywordsSearchWidget, ContactsSearchWidget, ExtentsSearchWidget
+    from .ui import KeywordsSearchWidget, ExtentsSearchWidget
 except ImportError:
     # QGIS not available (testing or offline)
     KeywordsSearchWidget = None
-    ContactsSearchWidget = None
     ExtentsSearchWidget = None
 
 __all__ = [
     # API Services
-    'SubtemplatesService',
-    'KeywordsService',
+    "SubtemplatesService",
+    "KeywordsService",
     # Managers
-    'ContactsManager',
-    'ExtentsManager',
-    'KeywordsManager',
-    'ThesaurusManager',
+    "ContactsManager",
+    "ThesaurusManager",
     # UI Widgets (may be None if QGIS unavailable)
-    'KeywordsSearchWidget',
-    'ContactsSearchWidget',
-    'ExtentsSearchWidget',
+    "KeywordsSearchWidget",
+    "ExtentsSearchWidget",
 ]
-
