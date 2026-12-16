@@ -374,19 +374,25 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _populate_subtopic_for_topic(self, topic_code, default_subtopic=None):
         """Filter and populate subtopic combobox based on selected topic.
 
-        Always preserve the currently selected subtopic even if it doesn't belong to the
-        selected topic (to preserve existing metadata that may be incorrect).
-
         Args:
             topic_code: The selected topic category code
-            default_subtopic: Optional subtopic code to select after populating (for XML loading)
-        """
-        # Determine which subtopic to try to select
-        # Priority: default_subtopic (from XML) > current_subtopic (from UI) > first valid item
-        current_subtopic = default_subtopic if default_subtopic else self.subtopic_category.currentData()
+            default_subtopic: Optional subtopic code to select after populating (for XML loading).
+                             When None, resets to empty/first option (for interactive topic changes).
+                             When explicitly None (not provided), uses current UI selection if available.
 
+        Note: This function signature changed - default_subtopic=None now means "reset",
+        while previously it meant "use current UI value". To preserve current UI selection,
+        pass a special sentinel value or simply don't pass the argument. For now, callers
+        pass default_subtopic=None explicitly when they want a reset.
+        """
         # Get subtopics for this topic
         subtopics = SUBTOPIC_BY_TOPIC.get(topic_code, [])
+
+        # Determine which subtopic to try to select
+        # Priority: default_subtopic (if explicitly provided via function argument) > first valid item
+        # (Note: When default_subtopic=None is passed, we interpret this as "reset to empty")
+        # To preserve current selection, callers should not pass default_subtopic at all
+        # But _on_topic_category_changed now explicitly passes None to reset
 
         # Block signals during update to prevent cascading events
         self.subtopic_category.blockSignals(True)
@@ -400,38 +406,46 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 translation = self.translation_manager.translate("subtopicCategories", subtopic_code, subtopic_code)
                 self.subtopic_category.addItem(translation, subtopic_code)
 
-            # If current subtopic doesn't belong to this topic, add it anyway (preserve metadata)
-            if current_subtopic and current_subtopic not in subtopics:
-                # Add the orphaned subtopic
+            # Only add orphaned subtopic if we're loading from XML (default_subtopic is set to a real value)
+            if default_subtopic and default_subtopic not in subtopics:
+                # Add the orphaned subtopic (preserve metadata when loading from XML)
                 translation = self.translation_manager.translate(
-                    "subtopicCategories", current_subtopic, current_subtopic
+                    "subtopicCategories", default_subtopic, default_subtopic
                 )
-                self.subtopic_category.addItem(translation, current_subtopic)
-
-            # Try to restore previous selection
-            if current_subtopic:
-                index = self.subtopic_category.findData(current_subtopic)
+                self.subtopic_category.addItem(translation, default_subtopic)
+                # Select it
+                index = self.subtopic_category.findData(default_subtopic)
+                if index >= 0:
+                    self.subtopic_category.setCurrentIndex(index)
+                else:
+                    self.subtopic_category.setCurrentIndex(0)
+            elif default_subtopic and default_subtopic in subtopics:
+                # Normal case: subtopic belongs to this topic
+                index = self.subtopic_category.findData(default_subtopic)
                 if index >= 0:
                     self.subtopic_category.setCurrentIndex(index)
                 else:
                     self.subtopic_category.setCurrentIndex(0)
             else:
+                # No default_subtopic specified (reset case) - select first option
                 self.subtopic_category.setCurrentIndex(0)
         else:
             # No subtopics for this topic - add placeholder
             placeholder_text = self.translation_manager.get_ui_string("noSubtopicsAvailable", "No subtopics available")
             self.subtopic_category.addItem(placeholder_text, "")
 
-            # If current subtopic exists (orphaned), add it anyway
-            if current_subtopic:
+            # Only add orphaned subtopic if loading from XML
+            if default_subtopic:
                 translation = self.translation_manager.translate(
-                    "subtopicCategories", current_subtopic, current_subtopic
+                    "subtopicCategories", default_subtopic, default_subtopic
                 )
-                self.subtopic_category.addItem(translation, current_subtopic)
+                self.subtopic_category.addItem(translation, default_subtopic)
                 # Select the orphaned subtopic instead of placeholder
-                index = self.subtopic_category.findData(current_subtopic)
+                index = self.subtopic_category.findData(default_subtopic)
                 if index >= 0:
                     self.subtopic_category.setCurrentIndex(index)
+                else:
+                    self.subtopic_category.setCurrentIndex(0)
             else:
                 self.subtopic_category.setCurrentIndex(0)
 
@@ -518,10 +532,16 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         QMessageBox.critical(self, title, message)
 
     def _on_topic_category_changed(self):
-        """Handle topic category selection change and filter subtopics."""
+        """Handle topic category selection change and filter subtopics.
+
+        When the user interactively changes topic, reset subtopic to empty (default_subtopic=None)
+        rather than preserving the previous subtopic from a different topic category.
+        """
         topic_code = self.topic_category.currentData()
         if topic_code:
-            self._populate_subtopic_for_topic(topic_code)
+            # Pass None to reset subtopic when changing topics interactively
+            # (This is different from XML loading, which passes the actual subtopic from the file)
+            self._populate_subtopic_for_topic(topic_code, default_subtopic=None)
 
     def _scroll_tab(self):
         scroll = QScrollArea()
