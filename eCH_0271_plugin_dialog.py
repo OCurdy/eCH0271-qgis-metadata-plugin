@@ -388,12 +388,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Get subtopics for this topic
         subtopics = SUBTOPIC_BY_TOPIC.get(topic_code, [])
 
-        # Determine which subtopic to try to select
-        # Priority: default_subtopic (if explicitly provided via function argument) > first valid item
-        # (Note: When default_subtopic=None is passed, we interpret this as "reset to empty")
-        # To preserve current selection, callers should not pass default_subtopic at all
-        # But _on_topic_category_changed now explicitly passes None to reset
-
         # Block signals during update to prevent cascading events
         self.subtopic_category.blockSignals(True)
 
@@ -1062,20 +1056,24 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             subtemplate_mgr = SubtemplatesService()
 
             print(f"[Extent Selection] UUID: {uuid}")
-            print(f"[Extent Selection] Title: {metadata.get('title', '')}")
 
             # Fetch full XML from GeoNetwork
             xml_text = subtemplate_mgr.get_subtemplate_xml(uuid)
 
             if xml_text:
+                # Parse XML to extract multilingual title
+                root = ET.fromstring(xml_text.encode("utf-8"))
+                extent_title = self._extract_multilingual_extent_title(root)
+                if not extent_title:
+                    extent_title = metadata.get("title", "Untitled")
+
                 # Store for later export
                 self.extent_subtemplate_uuid = uuid
                 self.extent_subtemplate_xml = xml_text
-                self.extent_title = metadata.get("title", "")
-                self.extent_change_date = metadata.get("changeDate", "")
+                self.extent_title = extent_title
 
                 # Update description field with the extent title
-                self.extent_description.setText(metadata.get("title", ""))
+                self.extent_description.setText(extent_title)
 
                 # Update compact info display
                 info_text = f"<b>Extent:</b> {self.extent_title}"
@@ -1548,6 +1546,51 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         del el.attrib[srsName_key]
 
         return copy
+
+    def _extract_multilingual_extent_title(self, ex_extent):
+        """Extract title from extent description in current QGIS language.
+
+        Extents have a description element with:
+        - gco:CharacterString (default language)
+        - lan:PT_FreeText with lan:textGroup entries for each locale
+
+        Args:
+            ex_extent: EX_Extent XML element
+
+        Returns:
+            str: Title in QGIS language, or default if not available
+        """
+        if ex_extent is None:
+            return None
+
+        # Get current QGIS language (map to ISO-639-1 two-letter code)
+        qgis_lang = self.translation_manager.current_language.lower()[:2]  # 'de', 'fr', etc.
+        lang_map = {"de": "DE", "fr": "FR", "it": "IT", "en": "EN", "rm": "RM"}
+        qgis_locale = lang_map.get(qgis_lang, "EN")  # Default to EN
+
+        # Find description element
+        desc_elem = ex_extent.find(".//{" + NAMESPACES["gex"] + "}description")
+        if desc_elem is None:
+            return None
+
+        # Try to get multilingual text
+        pt_freetext = desc_elem.find(".//{" + NAMESPACES["lan"] + "}PT_FreeText")
+        if pt_freetext is not None:
+            # Look for text in QGIS language
+            for text_group in pt_freetext.findall(".//{" + NAMESPACES["lan"] + "}textGroup"):
+                locale_string = text_group.find(".//{" + NAMESPACES["lan"] + "}LocalisedCharacterString")
+                if locale_string is not None:
+                    locale = locale_string.get("locale", "")
+                    # Match locale like "#DE", "#FR", etc.
+                    if locale.endswith(qgis_locale):
+                        return locale_string.text
+
+        # Fallback to default CharacterString
+        char_string = desc_elem.find(".//{" + NAMESPACES["gco"] + "}CharacterString")
+        if char_string is not None and char_string.text:
+            return char_string.text
+
+        return None
 
     def _clean_subtemplate_attributes(self, elem):
         """Remove subtemplate metadata attributes before export.
@@ -3681,10 +3724,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _extract_extent_from_xml(self, root_elem) -> None:
         """Extract extent information from XML and populate the form.
 
-        When a subtemplate extent was used, we stored metadata attributes
-        (_subtemplate_uuid, _subtemplate_title, _subtemplate_changeDate)
-        in the EX_Extent element to restore the selection on reload.
-
         Args:
             root_elem: Root XML element
         """
@@ -3697,26 +3736,20 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if ex_extent is None:
                 return
 
-            # Check if this came from a subtemplate
-            subtemplate_uuid = ex_extent.get("_subtemplate_uuid")
-            subtemplate_title = ex_extent.get("_subtemplate_title")
-            subtemplate_changedate = ex_extent.get("_subtemplate_changeDate")
+            # Try to extract title from extent description (multilingual, in QGIS language)
+            extent_title = self._extract_multilingual_extent_title(ex_extent)
 
-            # If we have subtemplate metadata, restore the display
-            if subtemplate_uuid:
-                self.extent_subtemplate_uuid = subtemplate_uuid
-                self.extent_title = subtemplate_title or "-"
-                self.extent_change_date = subtemplate_changedate or "-"
+            # If we have a title, this was likely a subtemplate extent - display it
+            if extent_title:
+                self.extent_title = extent_title
+                self.extent_subtemplate_uuid = ex_extent.get("uuid", "")  # Store UUID if available
 
                 # Update the compact info display
                 info_text = f"<b>Extent:</b> {self.extent_title}"
-                if self.extent_change_date and self.extent_change_date != "-":
-                    info_text += f"<br><b>Modified:</b> {self.extent_change_date}"
-                # Only update if changed
                 if self.extent_info_label.text() != info_text:
                     self.extent_info_label.setText(info_text)
 
-                print(f"[Extent Load] Restored subtemplate info: {subtemplate_title} ({subtemplate_uuid})")
+                print(f"[Extent Load] Restored extent from XML: {extent_title}")
             else:
                 # For manual extents, extract coordinates
                 bbox_elem = ex_extent.find(".//{" + NAMESPACES["gex"] + "}EX_GeographicBoundingBox")
