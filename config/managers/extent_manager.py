@@ -10,6 +10,18 @@ from ..constants import NAMESPACES
 from ..xml import XMLHelper
 
 
+def _ns(prefix: str) -> str:
+    """Build namespace-qualified tag prefix for XPath.
+    
+    Args:
+        prefix: Namespace prefix (e.g., 'che', 'mri')
+        
+    Returns:
+        Namespace string with braces for XPath (e.g., '{http://geocat.ch/che}')
+    """
+    return "{" + NAMESPACES[prefix] + "}"
+
+
 class ExtentManager:
     """Manages extent selection, extraction, and XML building."""
 
@@ -174,7 +186,7 @@ class ExtentManager:
             root = ET.fromstring(self.xml_text.encode("utf-8"))
 
             # Find EX_Extent in subtemplate
-            ex_extent = root.find(f".//{{NAMESPACES['gex']}}EX_Extent")
+            ex_extent = root.find(f".//{_ns('gex')}EX_Extent")
             if ex_extent is None:
                 return None
 

@@ -18,6 +18,18 @@ from ..api.subtemplates_service import SubtemplatesService
 from ..constants import NAMESPACES
 
 
+def _ns(prefix: str) -> str:
+    """Build namespace-qualified tag prefix for XPath.
+    
+    Args:
+        prefix: Namespace prefix (e.g., 'che', 'mri')
+        
+    Returns:
+        Namespace string with braces for XPath (e.g., '{http://geocat.ch/che}')
+    """
+    return "{" + NAMESPACES[prefix] + "}"
+
+
 class ContactManager:
     """Manager for contact search and extraction."""
     
@@ -154,7 +166,7 @@ class ContactManager:
                 return subtemplate_root
             
             # Otherwise search for it
-            ci_resp_elem = subtemplate_root.find(f".//{{{NAMESPACES['cit']}}}CI_Responsibility")
+            ci_resp_elem = subtemplate_root.find(f".//{_ns('cit')}CI_Responsibility")
             if ci_resp_elem is None:
                 # Try without namespace
                 ci_resp_elem = subtemplate_root.find(".//CI_Responsibility")
@@ -186,22 +198,22 @@ class ContactManager:
         
         try:
             # Extract role
-            role_elem = ci_resp_elem.find(".//{" + NAMESPACES["cit"] + "}CI_RoleCode")
+            role_elem = ci_resp_elem.find(".//{" + _ns("cit") + "}CI_RoleCode")
             if role_elem is not None:
                 contact_data['role'] = role_elem.get("codeListValue", contact_type)
             
             # Extract organization name
-            org_name_elem = ci_resp_elem.find(".//{" + NAMESPACES["cit"] + "}name")
+            org_name_elem = ci_resp_elem.find(".//{" + _ns("cit") + "}name")
             if org_name_elem is not None:
                 # Try to get multilingual names
-                char_string = org_name_elem.find("{" + NAMESPACES["gco"] + "}CharacterString")
+                char_string = org_name_elem.find("{" + _ns("gco") + "}CharacterString")
                 if char_string is not None:
                     contact_data['name'] = char_string.text or ''
                 
                 # Extract localized versions
-                pt_freetext = org_name_elem.find("{" + NAMESPACES["lan"] + "}PT_FreeText")
+                pt_freetext = org_name_elem.find("{" + _ns("lan") + "}PT_FreeText")
                 if pt_freetext is not None:
-                    for locale_elem in pt_freetext.findall("{" + NAMESPACES["lan"] + "}LocalisedCharacterString"):
+                    for locale_elem in pt_freetext.findall("{" + _ns("lan") + "}LocalisedCharacterString"):
                         locale = locale_elem.get("locale", "")
                         text = locale_elem.text or ""
                         if locale and text:
@@ -212,7 +224,7 @@ class ContactManager:
             
             # Extract email
             email_elem = ci_resp_elem.find(".//{" + NAMESPACES["cit"] + "}electronicMailAddress/"
-                                          "{" + NAMESPACES["gco"] + "}CharacterString")
+                                          "{" + _ns("gco") + "}CharacterString")
             if email_elem is not None:
                 contact_data['email'] = email_elem.text or ''
             
@@ -232,7 +244,7 @@ class ContactManager:
             role: Role to set (e.g., 'pointOfContact', 'owner')
         """
         try:
-            role_elem = ci_resp_elem.find("./{" + NAMESPACES["cit"] + "}role/{" + NAMESPACES["cit"] + "}CI_RoleCode")
+            role_elem = ci_resp_elem.find("./{" + _ns("cit") + "}role/{" + _ns("cit") + "}CI_RoleCode")
             if role_elem is not None:
                 role_elem.set("codeListValue", role)
                 role_elem.text = role
