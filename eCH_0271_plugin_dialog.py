@@ -170,11 +170,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         # Initialize translation manager (for codelists)
         if translation_manager is None:
+            # Fallback: create and configure if not provided
             plugin_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
             self.translation_manager = TranslationManager(plugin_dir)
-            # Detect QGIS application language and set it
             self.translation_manager.detect_qgis_language()
         else:
+            # Use the provided translation manager (already configured by plugin)
             self.translation_manager = translation_manager
 
         # Initialize geocat services
@@ -1262,9 +1263,55 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             return False
         return True
 
+    def _post_process_xml_for_export_lxml(self, root_lxml):
+        """
+        Post-process lxml root element: auto-populate FeatureCatalogue from layer attributes.
+
+        Args:
+            root_lxml: lxml Element (root)
+
+        Returns:
+            Serialized XML as bytes, or None if no processing needed
+        """
+        try:
+            from lxml import etree as lxml_etree
+
+            # Auto-populate FeatureCatalogue if layer is available
+            if self.layer:
+                # Get current UI language for feature descriptions
+                current_language = "DE"  # Default
+                if self.translation_manager:
+                    current_language = self.translation_manager.get_language()
+                
+                success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
+                    root_lxml,
+                    layer=self.layer,
+                    language=current_language
+                )
+                if success:
+                    self.logger.info(f"[FeatureCatalogue Export] ✓ Auto-populated: {msg}")
+                else:
+                    self.logger.debug(f"[FeatureCatalogue Export] Auto-population skipped: {msg}")
+            else:
+                self.logger.debug("[FeatureCatalogue Export] No active layer, skipping auto-population")
+
+            # Serialize and return
+            xml_bytes = lxml_etree.tostring(
+                root_lxml,
+                encoding='utf-8',
+                xml_declaration=True,
+                pretty_print=False  # Don't pretty-print here, we'll do it at the end
+            )
+            return xml_bytes
+
+        except Exception as e:
+            self.logger.error(f"[FeatureCatalogue Export] ✗ Error during post-processing: {str(e)}", exc_info=True)
+            return None
+
     def _post_process_xml_for_export(self, xml_bytes: bytes) -> bytes:
         """
         Post-process XML before export: auto-populate FeatureCatalogue from layer attributes.
+        Also applies pretty-printing to the entire document for readability.
 
         Args:
             xml_bytes: XML as bytes
@@ -1273,50 +1320,52 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             Processed XML as bytes
         """
         try:
-            if not self.layer:
-                self.logger.debug("[FeatureCatalogue Export] No active layer, skipping auto-population")
-                return xml_bytes
-
             from lxml import etree as lxml_etree
 
-            # Parse with lxml to work with feature_catalogue_manager
+            # Parse with lxml
             try:
                 root_lxml = lxml_etree.fromstring(xml_bytes)
             except lxml_etree.XMLSyntaxError as e:
                 self.logger.error(f"[FeatureCatalogue Export] XML parse error: {str(e)}")
                 return xml_bytes
 
-            # Auto-populate FeatureCatalogue
-            success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
-                root_lxml,
-                layer=self.layer
-            )
-
-            if success:
-                # Convert back to bytes
-                try:
-                    # Clean up namespace redeclarations
-                    # This removes redundant xmlns declarations from child elements
-                    # and keeps them only at the root level
-                    lxml_etree.cleanup_namespaces(root_lxml)
-                    
-                    xml_bytes = lxml_etree.tostring(
-                        root_lxml,
-                        encoding='utf-8',
-                        xml_declaration=True,
-                        pretty_print=True
-                    )
+            # Auto-populate FeatureCatalogue if layer is available
+            if self.layer:
+                # Get current UI language for feature descriptions
+                current_language = "DE"  # Default
+                if self.translation_manager:
+                    current_language = self.translation_manager.get_language()
+                
+                success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
+                    root_lxml,
+                    layer=self.layer,
+                    language=current_language
+                )
+                if success:
                     self.logger.info(f"[FeatureCatalogue Export] ✓ Auto-populated: {msg}")
-                except Exception as e:
-                    self.logger.error(f"[FeatureCatalogue Export] Error serializing XML: {str(e)}")
-                    return xml_bytes
-                return xml_bytes
+                else:
+                    self.logger.debug(f"[FeatureCatalogue Export] Auto-population skipped: {msg}")
             else:
-                self.logger.debug(f"[FeatureCatalogue Export] Auto-population skipped: {msg}")
+                self.logger.debug("[FeatureCatalogue Export] No active layer, skipping auto-population")
+
+            # Apply pretty-printing to entire document
+            try:
+                xml_bytes = lxml_etree.tostring(
+                    root_lxml,
+                    encoding='utf-8',
+                    xml_declaration=True,
+                    pretty_print=True
+                )
+                
+                self.logger.info("[FeatureCatalogue Export] ✓ Applied pretty-printing")
+            except Exception as e:
+                self.logger.error(f"[FeatureCatalogue Export] Error serializing XML: {str(e)}")
                 return xml_bytes
+
+            return xml_bytes
 
         except Exception as e:
-            self.logger.error(f"[FeatureCatalogue Export] ✗ Error during auto-population: {str(e)}", exc_info=True)
+            self.logger.error(f"[FeatureCatalogue Export] ✗ Error during post-processing: {str(e)}", exc_info=True)
             return xml_bytes
 
     def build_xml(self):
@@ -2108,12 +2157,40 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             path += ".xml"
 
         try:
-            # Build XML
+            from lxml import etree as lxml_etree
+
+            # Build XML with ElementTree
             xml_root = self.build_xml()
             xml_bytes = ET.tostring(xml_root, encoding="utf-8", xml_declaration=True)
 
+            # Convert to lxml and ensure all namespaces are declared at root
+            root_lxml = lxml_etree.fromstring(xml_bytes)
+            
+            # Rebuild root element with all namespaces declared at root level
+            # This ensures proper xmlns declarations without redundancy
+            nsmap = {prefix: uri for prefix, uri in NAMESPACES.items()}
+            root_rebuilt = lxml_etree.Element(
+                root_lxml.tag,
+                attrib={k: v for k, v in root_lxml.attrib.items() if not k.startswith('{http://www.w3.org/2000/xmlns}')},
+                nsmap=nsmap
+            )
+            # Copy all children from original root
+            for child in root_lxml:
+                root_rebuilt.append(child)
+            root_lxml = root_rebuilt
+
             # Auto-populate FeatureCatalogue from QGIS layer attributes before export
-            xml_bytes = self._post_process_xml_for_export(xml_bytes)
+            # Pass the lxml root directly to avoid re-parsing
+            xml_bytes_processed = self._post_process_xml_for_export_lxml(root_lxml)
+            if xml_bytes_processed:
+                root_lxml = lxml_etree.fromstring(xml_bytes_processed)
+            
+            xml_bytes = lxml_etree.tostring(
+                root_lxml,
+                encoding='utf-8',
+                xml_declaration=True,
+                pretty_print=True  # This makes it readable!
+            )
 
             # Validate XSD before export (optional warning)
             valid, validation_msg = self.validate_against_xsd(xml_bytes)
