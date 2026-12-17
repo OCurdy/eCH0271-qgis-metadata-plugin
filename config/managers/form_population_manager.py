@@ -31,10 +31,8 @@ class FormPopulationManager:
             dialog: Dialog instance with form widgets
             xml_string: XML metadata as string
         """
-        print(f"[Populate Form] Starting XML parsing ({len(xml_string)} chars)")
         try:
             root = ET.fromstring(xml_string)
-            print(f"[Populate Form] XML parsed successfully, root tag: {root.tag}")
 
             # Clear existing form data
             dialog._clear_form()
@@ -48,7 +46,6 @@ class FormPopulationManager:
             if identification is None:
                 identification = root.find(f".//{FormPopulationManager._ns('mri')}MD_DataIdentification")
 
-            print(f"[Populate Form] Found identification element: {identification is not None}")
             if identification is not None:
                 # === CITATION SECTION ===
                 citation_elem = identification.find(
@@ -135,12 +132,10 @@ class FormPopulationManager:
                         dialog.status.setCurrentIndex(index)
 
             # === METADATA CONTACT ===
-            print(f"[Populate Form] Processing metadata contact...")
             contact_wrapper = root.find(f".//{FormPopulationManager._ns('mdb')}contact")
             if contact_wrapper is not None:
                 # Extract UUID from xlink:href if present
                 xlink_href = contact_wrapper.get(f"{FormPopulationManager._ns('xlink')}href")
-                print(f"[Populate Form] metadata contact xlink:href={xlink_href}")
                 
                 contact_elem = contact_wrapper.find(f"./{FormPopulationManager._ns('cit')}CI_Responsibility")
                 contact_data = None
@@ -148,18 +143,15 @@ class FormPopulationManager:
                 # Store UUID for later export
                 if xlink_href:
                     dialog.metadata_contact_subtemplate_uuid = xlink_href
-                    print(f"[Populate Form] Stored metadata contact UUID: {xlink_href}")
                     # Try to fetch and restore the full subtemplate XML from GeoNetwork
                     try:
                         xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
                         if xml_text:
                             dialog.metadata_contact_subtemplate_xml = xml_text
-                            print(f"[Populate Form] Fetched metadata contact subtemplate XML ({len(xml_text)} chars)")
                             # Parse the fetched subtemplate XML and extract from it
                             try:
                                 subtemplate_root = ET.fromstring(xml_text)
                                 contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(subtemplate_root, "metadata")
-                                print(f"[Populate Form] Extracted from fetched subtemplate: name='{contact_data.get('name', '')}', email='{contact_data.get('email', '')}'")
                             except Exception as parse_err:
                                 print(f"[Populate Form] Warning: Could not parse fetched subtemplate: {parse_err}")
                     except Exception as e:
@@ -167,7 +159,6 @@ class FormPopulationManager:
                 
                 # If no subtemplate UUID or fetch failed, try embedded XML
                 if not contact_data and contact_elem is not None:
-                    print(f"[Populate Form] No subtemplate UUID or fetch failed, trying embedded XML")
                     contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
                     
                 # Update metadata contact UI fields (even if only email exists)
@@ -182,20 +173,16 @@ class FormPopulationManager:
                         qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
                         if qgis_lang in contact_data['multilingual_names']:
                             display_name = contact_data['multilingual_names'][qgis_lang]
-                            print(f"[Populate] Using {qgis_lang} individual name: {display_name}")
                         elif "fr" in contact_data['multilingual_names']:
                             # Fallback to French if QGIS language not found
                             display_name = contact_data['multilingual_names']['fr']
-                            print(f"[Populate] Using fallback fr individual name: {display_name}")
                     
                     if display_name:
                         dialog.metadata_contact_name.setText(display_name)
                         has_data = True
-                        print(f"[Populate] Loaded metadata contact name: {display_name}")
                     if contact_data.get('email'):
                         dialog.metadata_contact_email.setText(contact_data.get('email', ''))
                         has_data = True
-                        print(f"[Populate] Loaded metadata contact email: {contact_data.get('email', '')}")
                     
                     # Determine the best organisation name to display based on QGIS language
                     display_org = contact_data.get('organisation', '')
@@ -204,28 +191,15 @@ class FormPopulationManager:
                         qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
                         if qgis_lang in contact_data['multilingual_organisation']:
                             display_org = contact_data['multilingual_organisation'][qgis_lang]
-                            print(f"[Populate] Using {qgis_lang} organisation: {display_org}")
                         elif "fr" in contact_data['multilingual_organisation']:
                             display_org = contact_data['multilingual_organisation']['fr']
-                            print(f"[Populate] Using fallback fr organisation: {display_org}")
                     
                     if display_org:
                         dialog.metadata_contact_org.setText(display_org)
-                        print(f"[Populate] Loaded metadata contact org: {display_org}")
-                    
-                    if not has_data:
-                        print(f"[Populate Form] No metadata contact data found (name and email both empty)")
-                else:
-                    print(f"[Populate Form] No metadata contact data to display")
-            else:
-                print(f"[Populate Form] No metadata contact element found")
 
             # === RESOURCE POC & OWNER CONTACTS ===
-            print(f"[Populate Form] Processing resource POC & Owner contacts...")
             if identification is not None:
                 FormPopulationManager.extract_contacts_by_role_from_xml(dialog, identification, root)
-            else:
-                print(f"[Populate Form] WARNING: identification is None, cannot extract POC/Owner")
 
             # === REFERENCE SYSTEM ===
             ref_system_elem = root.find(
@@ -259,7 +233,6 @@ class FormPopulationManager:
             # === BASIC GEODATA ===
             FormPopulationManager.extract_basic_geodata_from_xml(dialog, root)
 
-            print(f"[Populate Form] Completed successfully")
             dialog.ui_helper.show_info("successTitle", "loadedFromXml")
 
         except ET.ParseError as e:
@@ -1074,28 +1047,31 @@ class FormPopulationManager:
 
             extent_elem_to_parse = ex_extent  # Default to embedded XML
 
-            # Try to extract UUID from xlink:href on the wrapper (for subtemplate-sourced extents)
-            xlink_href = extent_wrapper.get(f"{FormPopulationManager._ns('xlink')}href")
-            if xlink_href:
-                dialog.extent_subtemplate_uuid = xlink_href
-                print(f"[Extent Load] Stored extent UUID from xlink:href: {xlink_href}")
+            # Try to extract UUID from uuidref attribute on the wrapper (for subtemplate-sourced extents)
+            uuidref = extent_wrapper.get("uuidref")
+            if uuidref:
+                dialog.extent_subtemplate_uuid = uuidref
+                print(f"[Extent Load] Stored extent UUID from uuidref: {uuidref}")
                 # Try to fetch and restore the full subtemplate XML from GeoNetwork
                 try:
-                    xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
+                    xml_text = dialog.subtemplates_service.get_subtemplate_xml(uuidref)
                     if xml_text:
                         dialog.extent_subtemplate_xml = xml_text
-                        print(f"[Extent Load] Fetched extent subtemplate XML ({len(xml_text)} chars)")
-                        # Parse the fetched subtemplate and use it for extraction
+                        # Parse the fetched subtemplate and extract EX_Extent
                         try:
-                            extent_elem_to_parse = ET.fromstring(xml_text)
-                            print(f"[Extent Load] Using fetched subtemplate for data extraction")
+                            subtemplate_root = ET.fromstring(xml_text)
+                            # Find EX_Extent in the subtemplate
+                            subtemplate_ex_extent = subtemplate_root.find(f".//{FormPopulationManager._ns('gex')}EX_Extent")
+                            if subtemplate_ex_extent is not None:
+                                extent_elem_to_parse = subtemplate_ex_extent
                         except Exception as parse_err:
                             print(f"[Extent Load] Warning: Could not parse extent subtemplate: {parse_err}")
                 except Exception as fetch_err:
                     print(f"[Extent Load] Warning: Could not fetch extent subtemplate: {fetch_err}")
 
             # Try to extract title from extent description (multilingual, in QGIS language)
-            extent_title = dialog.xml_helper.extract_extent_title(extent_elem_to_parse, dialog.translation_manager.get_current_language_code(target_format="qgis"))
+            qgis_locale = dialog.translation_manager.get_current_language_code(target_format="qgis")
+            extent_title = dialog.xml_helper.extract_extent_title(extent_elem_to_parse, qgis_locale)
 
             # If we have a title, this was likely a subtemplate extent - display it
             if extent_title:
@@ -1126,7 +1102,6 @@ class FormPopulationManager:
                         if coord_elem is not None and coord_elem.text:
                             try:
                                 spin_box.setValue(float(coord_elem.text))
-                                print(f"[Extent Load] Set {coord_name} = {coord_elem.text}")
                             except (ValueError, TypeError):
                                 pass
 

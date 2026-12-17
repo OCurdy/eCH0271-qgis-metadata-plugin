@@ -208,10 +208,10 @@ class XMLHelper:
         if element is None:
             return ""
 
-        lan_ns = "{http://www.isotc211.org/2005/lan}"
+        lan_ns = "{http://standards.iso.org/iso/19115/-3/lan/1.0}"
 
         # Try PT_FreeText localized versions first
-        for text_group in element.findall(f".//{lan_ns}textGroup"):
+        for text_group in element.findall(f"{lan_ns}textGroup"):
             localised = text_group.find(f"{lan_ns}LocalisedCharacterString")
             if localised is not None and localised.text:
                 locale = localised.get("locale", "").lstrip("#")
@@ -220,13 +220,13 @@ class XMLHelper:
         
 
         # Fall back to any localized version
-        for text_group in element.findall(f".//{lan_ns}textGroup"):
+        for text_group in element.findall(f"{lan_ns}textGroup"):
             localised = text_group.find(f"{lan_ns}LocalisedCharacterString")
             if localised is not None and localised.text:
                 return localised.text
 
         # Finally, try CharacterString
-        gco_ns = "{http://www.isotc211.org/2005/gco}"
+        gco_ns = "{http://standards.iso.org/iso/19115/-3/gco/1.0}"
         char_string = element.find(f"{gco_ns}CharacterString")
         if char_string is not None and char_string.text:
             return char_string.text
@@ -280,27 +280,27 @@ class XMLHelper:
         if ex_extent is None:
             return None
 
-        # Find description element
-        lan_ns = "{http://www.isotc211.org/2005/lan}"
+        # Find description element (using ISO 19115-3:2018 namespaces)
+        lan_ns = "{http://standards.iso.org/iso/19115/-3/lan/1.0}"
         gex_ns = "{http://standards.iso.org/iso/19115/-3/gex/1.0}"
-        gco_ns = "{http://www.isotc211.org/2005/gco}"
+        gco_ns = "{http://standards.iso.org/iso/19115/-3/gco/1.0}"
 
         desc_elem = ex_extent.find(f".//{gex_ns}description")
         if desc_elem is None:
             return None
 
         # Try multilingual PT_FreeText first
-        pt_freetext = desc_elem.find(f".//{lan_ns}PT_FreeText")
+        pt_freetext = desc_elem.find(f"{lan_ns}PT_FreeText")
         if pt_freetext is not None:
-            for text_group in pt_freetext.findall(f".//{lan_ns}textGroup"):
-                locale_string = text_group.find(f".//{lan_ns}LocalisedCharacterString")
+            for text_group in pt_freetext.findall(f"{lan_ns}textGroup"):
+                locale_string = text_group.find(f"{lan_ns}LocalisedCharacterString")
                 if locale_string is not None:
                     locale = locale_string.get("locale", "")
                     if locale.endswith(qgis_locale):
                         return locale_string.text
 
-        # Fallback to default CharacterString
-        char_string = desc_elem.find(f".//{gco_ns}CharacterString")
+        # Fallback to default CharacterString (direct child of desc_elem)
+        char_string = desc_elem.find(f"{gco_ns}CharacterString")
         if char_string is not None and char_string.text:
             return char_string.text
 
@@ -321,7 +321,7 @@ class XMLHelper:
 
         try:
             gex_ns = "{http://standards.iso.org/iso/19115/-3/gex/1.0}"
-            gco_ns = "{http://www.isotc211.org/2005/gco}"
+            gco_ns = "{http://standards.iso.org/iso/19115/-3/gco/1.0}"
 
             # Find EX_GeographicBoundingBox element
             bbox_elem = ex_extent.find(f".//{gex_ns}EX_GeographicBoundingBox")
@@ -340,7 +340,7 @@ class XMLHelper:
             for xml_name, key in coord_map.items():
                 coord_elem = bbox_elem.find(f".//{gex_ns}{xml_name}")
                 if coord_elem is not None:
-                    decimal_elem = coord_elem.find(f".//{gco_ns}Decimal")
+                    decimal_elem = coord_elem.find(f"{gco_ns}Decimal")
                     if decimal_elem is not None and decimal_elem.text:
                         try:
                             coords[key] = float(decimal_elem.text)

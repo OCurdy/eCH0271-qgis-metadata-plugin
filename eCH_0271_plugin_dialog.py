@@ -687,16 +687,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             data = json.loads(data_str)
             uuid = data.get("uuid", "")
 
-            # Name field should contain the contact person, not the organization
-            self.metadata_contact_name.setText(data.get("contact_person", "") or data.get("name", ""))
-            self.metadata_contact_email.setText(data.get("email", ""))
-            self.metadata_contact_org.setText(data.get("org", ""))
-            # Store multilingual translations
-            self.metadata_contact_multilingual = json.loads(data.get("multilingual", "{}"))
-            self.metadata_contact_multilingual_org = json.loads(data.get("multilingual_org", "{}"))
-            self.metadata_contact_contact_person = data.get("contact_person", "")
-
-            # Fetch and store the complete XML from GeoNetwork (like for extents)
+            # Fetch and store the complete XML from GeoNetwork
+            contact_data = None
             if uuid:
                 try:
                     subtemplate_mgr = self.subtemplates_service
@@ -708,6 +700,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         self.metadata_contact_subtemplate_xml = xml_text
                         print(f"[Metadata Contact] XML fetched successfully ({len(xml_text)} chars)")
                         print(f"[Metadata Contact] UUID: {uuid}")
+                        
+                        # Extract contact data from the full XML
+                        try:
+                            import xml.etree.ElementTree as ET
+                            subtemplate_root = ET.fromstring(xml_text)
+                            contact_data = self.contact_manager.extract_ci_responsibility_from_xml(subtemplate_root, "metadata")
+                            print(f"[Metadata Contact] Extracted contact data from XML: name={contact_data.get('individual_name', '')}, org={contact_data.get('organisation', '')}")
+                        except Exception as parse_err:
+                            print(f"[Metadata Contact] Warning: Could not parse XML: {parse_err}")
                     else:
                         print(f"[Metadata Contact] Warning: could not fetch XML for UUID {uuid}")
                         self.metadata_contact_subtemplate_uuid = None
@@ -716,6 +717,47 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     print(f"[Metadata Contact] Error fetching XML: {e}")
                     self.metadata_contact_subtemplate_uuid = None
                     self.metadata_contact_subtemplate_xml = None
+
+            # Display contact data with language preference
+            if contact_data:
+                # Determine the best individual name to display based on QGIS language
+                display_name = contact_data.get('individual_name', '') or contact_data.get('name', '')
+                if contact_data.get('multilingual_names'):
+                    self.metadata_contact_multilingual = contact_data['multilingual_names']
+                    # Try to get the name in the current QGIS language
+                    qgis_lang = self.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(self, 'translation_manager') else "en"
+                    if qgis_lang in contact_data['multilingual_names']:
+                        display_name = contact_data['multilingual_names'][qgis_lang]
+                        print(f"[Metadata Contact] Using {qgis_lang} individual name: {display_name}")
+                    elif "fr" in contact_data['multilingual_names']:
+                        # Fallback to French if QGIS language not found
+                        display_name = contact_data['multilingual_names']['fr']
+                        print(f"[Metadata Contact] Using fallback fr individual name: {display_name}")
+                
+                self.metadata_contact_name.setText(display_name)
+                self.metadata_contact_email.setText(contact_data.get('email', ''))
+                
+                # Determine the best organisation name to display based on QGIS language
+                display_org = contact_data.get('organisation', '')
+                if contact_data.get('multilingual_organisation'):
+                    self.metadata_contact_multilingual_org = contact_data['multilingual_organisation']
+                    qgis_lang = self.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(self, 'translation_manager') else "en"
+                    if qgis_lang in contact_data['multilingual_organisation']:
+                        display_org = contact_data['multilingual_organisation'][qgis_lang]
+                        print(f"[Metadata Contact] Using {qgis_lang} organisation: {display_org}")
+                    elif "fr" in contact_data['multilingual_organisation']:
+                        display_org = contact_data['multilingual_organisation']['fr']
+                        print(f"[Metadata Contact] Using fallback fr organisation: {display_org}")
+                
+                self.metadata_contact_org.setText(display_org)
+            else:
+                # Fallback to old method if XML extraction didn't work
+                self.metadata_contact_name.setText(data.get("contact_person", "") or data.get("name", ""))
+                self.metadata_contact_email.setText(data.get("email", ""))
+                self.metadata_contact_org.setText(data.get("org", ""))
+                # Store multilingual translations from search results
+                self.metadata_contact_multilingual = json.loads(data.get("multilingual", "{}"))
+                self.metadata_contact_multilingual_org = json.loads(data.get("multilingual_org", "{}"))
 
             self.metadata_contact_results.clear()
             self.metadata_contact_search.clear()
@@ -1600,10 +1642,25 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ex_extent_elem is not None:
                     # Import the subtemplate element directly (deep copy)
                     ex_extent_copy = self.xml_helper.copy_element(ex_extent_elem)
+                    
+                    # Clean xlink:href and other subtemplate attributes from the copied element
+                    # (these should not be part of an embedded element)
+                    xlink_ns = "{http://www.w3.org/1999/xlink}"
+                    for el in ex_extent_copy.iter():
+                        # Remove xlink:href attributes
+                        if f"{xlink_ns}href" in el.attrib:
+                            del el.attrib[f"{xlink_ns}href"]
+                        # Remove xlink:show attributes
+                        if f"{xlink_ns}show" in el.attrib:
+                            del el.attrib[f"{xlink_ns}show"]
+                        # Also remove uuidref if present
+                        if "uuidref" in el.attrib:
+                            del el.attrib["uuidref"]
+                    
                     extent.append(ex_extent_copy)
-                    # Store subtemplate UUID reference as xlink:href on the wrapper (mri:extent)
+                    # Store subtemplate UUID reference as uuidref on the wrapper (mri:extent)
                     extent.set(self.q("xlink", "show"), "embed")
-                    extent.set(self.q("xlink", "href"), self.extent_subtemplate_uuid)
+                    extent.set("uuidref", self.extent_subtemplate_uuid)
                     print(f"[Extent Export] Using subtemplate extent XML (UUID: {self.extent_subtemplate_uuid})")
                 else:
                     # Fallback to manual entry

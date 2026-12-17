@@ -244,11 +244,14 @@ class ContactManager:
                 print(f"[ContactMgr] Could not find org_name_elem at: party/CHE_CI_Organisation/name")
             
             # Extract individual name (contact person)
-            # Structure: CI_Responsibility → party → CHE_CI_Organisation → individualName
-            # OR: CI_Responsibility → party → CI_Individual → name
-            individual_name_elem = ci_resp_elem.find(f"./{_ns('cit')}party/{_ns('che')}CHE_CI_Organisation/{_ns('cit')}individualName")
+            # Structure: CI_Responsibility → party → CHE_CI_Organisation → individual → CI_Individual → name
+            # Also try: CI_Responsibility → party → CI_Individual → name
+            individual_name_elem = ci_resp_elem.find(f"./{_ns('cit')}party/{_ns('che')}CHE_CI_Organisation/{_ns('cit')}individual/{_ns('cit')}CI_Individual/{_ns('cit')}name")
             if individual_name_elem is None:
-                # Try alternate structure
+                # Try alternate structure (old: direct individualName element)
+                individual_name_elem = ci_resp_elem.find(f"./{_ns('cit')}party/{_ns('che')}CHE_CI_Organisation/{_ns('cit')}individualName")
+            if individual_name_elem is None:
+                # Try alternate structure (CI_Individual directly)
                 individual_name_elem = ci_resp_elem.find(f"./{_ns('cit')}party/{_ns('cit')}CI_Individual/{_ns('cit')}name")
             
             if individual_name_elem is not None:
