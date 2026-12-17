@@ -136,7 +136,14 @@ class FormPopulationManager:
                 f".//{FormPopulationManager._ns('mdb')}contact/{FormPopulationManager._ns('cit')}CI_Responsibility"
             )
             if contact_elem is not None:
-                dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
+                contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
+                # Update metadata contact UI fields
+                if contact_data:
+                    dialog.metadata_contact_name.setText(contact_data.get('name', ''))
+                    dialog.metadata_contact_email.setText(contact_data.get('email', ''))
+                    if contact_data.get('multilingual_names'):
+                        dialog.metadata_contact_multilingual = contact_data['multilingual_names']
+                    print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
 
             # === RESOURCE POC & OWNER CONTACTS ===
             if identification is not None:
@@ -455,13 +462,27 @@ class FormPopulationManager:
 
                 # Extract based on role - take first of each type
                 if role == "pointOfContact" and not poc_found:
-                    dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "poc")
+                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "poc")
+                    if contact_data:
+                        # Update resource POC UI fields
+                        dialog.resource_poc_name.setText(contact_data.get('name', ''))
+                        dialog.resource_poc_email.setText(contact_data.get('email', ''))
+                        dialog.resource_poc_org.setText(contact_data.get('name', ''))  # Use name as org
+                        if contact_data.get('multilingual_names'):
+                            dialog.resource_poc_multilingual = contact_data['multilingual_names']
+                        print(f"[Populate] Loaded resource POC: {contact_data.get('name', '')}")
                     poc_found = True
-                    print(f"[Extract Contacts] Found POC (role='pointOfContact')")
                 elif role == "owner" and not owner_found:
-                    dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "owner")
+                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "owner")
+                    if contact_data:
+                        # Update resource owner UI fields
+                        dialog.resource_owner_name.setText(contact_data.get('name', ''))
+                        dialog.resource_owner_email.setText(contact_data.get('email', ''))
+                        dialog.resource_owner_org.setText(contact_data.get('name', ''))  # Use name as org
+                        if contact_data.get('multilingual_names'):
+                            dialog.resource_owner_multilingual = contact_data['multilingual_names']
+                        print(f"[Populate] Loaded resource owner: {contact_data.get('name', '')}")
                     owner_found = True
-                    print(f"[Extract Contacts] Found Owner (role='owner')")
 
         except Exception as e:
             print(f"Error extracting contacts by role: {e}")

@@ -206,14 +206,14 @@ class ContactManager:
             org_name_elem = ci_resp_elem.find(f".//{_ns('cit')}name")
             if org_name_elem is not None:
                 # Try to get multilingual names
-                char_string = org_name_elem.find("{" + _ns("gco") + "}CharacterString")
+                char_string = org_name_elem.find(f"./{_ns('gco')}CharacterString")
                 if char_string is not None:
                     contact_data['name'] = char_string.text or ''
                 
                 # Extract localized versions
-                pt_freetext = org_name_elem.find("{" + _ns("lan") + "}PT_FreeText")
+                pt_freetext = org_name_elem.find(f"./{_ns('lan')}PT_FreeText")
                 if pt_freetext is not None:
-                    for locale_elem in pt_freetext.findall("{" + _ns("lan") + "}LocalisedCharacterString"):
+                    for locale_elem in pt_freetext.findall(f"./{_ns('lan')}LocalisedCharacterString"):
                         locale = locale_elem.get("locale", "")
                         text = locale_elem.text or ""
                         if locale and text:
