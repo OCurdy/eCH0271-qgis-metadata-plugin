@@ -1258,6 +1258,49 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             return False
         return True
 
+    def _post_process_xml_for_export(self, xml_bytes: bytes) -> bytes:
+        """
+        Post-process XML before export: auto-populate FeatureCatalogue from layer attributes.
+
+        Args:
+            xml_bytes: XML as bytes
+
+        Returns:
+            Processed XML as bytes
+        """
+        try:
+            if not self.layer:
+                return xml_bytes
+
+            from lxml import etree as lxml_etree
+
+            # Parse with lxml to work with feature_catalogue_manager
+            root_lxml = lxml_etree.fromstring(xml_bytes)
+
+            # Auto-populate FeatureCatalogue
+            success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
+                root_lxml,
+                layer=self.layer
+            )
+
+            if success:
+                # Convert back to bytes
+                xml_bytes = lxml_etree.tostring(
+                    root_lxml,
+                    encoding='utf-8',
+                    xml_declaration=True,
+                    pretty_print=True
+                )
+                self.logger.info(f"[FeatureCatalogue Export] Auto-populated: {msg}")
+                return xml_bytes
+            else:
+                self.logger.debug(f"[FeatureCatalogue Export] Could not auto-populate: {msg}")
+                return xml_bytes
+
+        except Exception as e:
+            self.logger.warning(f"[FeatureCatalogue Export] Error during auto-population: {str(e)}")
+            return xml_bytes
+
     def build_xml(self):
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
@@ -2050,6 +2093,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Build XML
             xml_root = self.build_xml()
             xml_bytes = ET.tostring(xml_root, encoding="utf-8", xml_declaration=True)
+
+            # Auto-populate FeatureCatalogue from QGIS layer attributes before export
+            xml_bytes = self._post_process_xml_for_export(xml_bytes)
 
             # Validate XSD before export (optional warning)
             valid, validation_msg = self.validate_against_xsd(xml_bytes)

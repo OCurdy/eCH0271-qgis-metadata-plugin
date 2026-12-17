@@ -12,8 +12,9 @@ from qgis.core import QgsVectorLayer, QgsMapLayer
 
 LOGGER = logging.getLogger('FeatureCatalogueManager')
 
-# Namespaces
+# Namespaces - must match eCH-0271 ISO 19115-3 standard (2.0 version as per constants.py)
 NAMESPACES = {
+    'che': 'http://geocat.ch/che',
     'mdb': 'http://www.isotc211.org/2005/mdb',
     'mrc': 'http://www.isotc211.org/2005/mrc',
     'gfc': 'http://www.isotc211.org/2005/gfc',
@@ -96,6 +97,11 @@ class FeatureCatalogueManager:
         """
         Extract field names and descriptions from QGIS layer fields.
 
+        Priority order for description:
+        1. Field alias (user-friendly name set in QGIS layer properties)
+        2. Field comment (additional documentation)
+        3. Field name (fallback to actual column name)
+
         Args:
             fields: QgsFields object from layer
 
@@ -107,10 +113,18 @@ class FeatureCatalogueManager:
         for field in fields:
             field_name = field.name()
             
-            # Get description from alias or comment
+            # Get description: alias is the primary source (user-friendly label)
+            # In QGIS metadata, alias is where users store human-readable field descriptions
             alias = field.alias()
             comment = field.comment()
-            description = alias if alias else (comment if comment else field_name)
+            
+            # Priority: alias > comment > field_name
+            if alias and alias.strip():
+                description = alias.strip()
+            elif comment and comment.strip():
+                description = comment.strip()
+            else:
+                description = field_name
 
             field_data.append({
                 'name': field_name,
@@ -119,7 +133,7 @@ class FeatureCatalogueManager:
             })
 
             self.logger.debug(
-                f"[Feature Catalogue] Field: {field_name}, Desc: {description}"
+                f"[Feature Catalogue] Field: {field_name} | Type: {field.typeName()} | Alias: '{alias}' | Comment: '{comment}' | Description: '{description}'"
             )
 
         return field_data
