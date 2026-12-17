@@ -11,6 +11,7 @@ Provides modular managers and services:
 - ExtentManager: Extent selection, extraction, and XML building
 - KeywordManager: Keyword selection, extraction, and XML building
 - TopicCategoryManager: Topic/subtopic category filtering and XML building
+- FeatureCatalogueManager: Auto-populate FeatureCatalogue from QGIS layer
 """
 
 # Data managers
@@ -27,6 +28,7 @@ from .keyword_manager import KeywordManager
 from .topic_category_manager import TopicCategoryManager
 from .metadata_extraction_manager import MetadataExtractionManager
 from .form_population_manager import FormPopulationManager
+from .feature_catalogue_manager import FeatureCatalogueManager
 
 __all__ = [
     # Data managers
@@ -42,6 +44,7 @@ __all__ = [
     'TopicCategoryManager',
     'MetadataExtractionManager',
     'FormPopulationManager',
+    'FeatureCatalogueManager',
 ]
 
 

@@ -1,0 +1,390 @@
+# coding=utf-8
+"""Feature Catalogue Manager for auto-populating feature descriptions from QGIS layer.
+
+This module handles automatic population of MD_FeatureCatalogue sections
+in eCH-0271 metadata from QGIS layer attribute definitions.
+"""
+
+import logging
+from typing import Optional, Dict, List, Tuple
+from lxml import etree
+from qgis.core import QgsVectorLayer, QgsMapLayer
+
+LOGGER = logging.getLogger('FeatureCatalogueManager')
+
+# Namespaces
+NAMESPACES = {
+    'mdb': 'http://www.isotc211.org/2005/mdb',
+    'mrc': 'http://www.isotc211.org/2005/mrc',
+    'gfc': 'http://www.isotc211.org/2005/gfc',
+    'cit': 'http://www.isotc211.org/2005/cit',
+    'gco': 'http://www.isotc211.org/2005/gco',
+    'lan': 'http://www.isotc211.org/2005/lan',
+    'xsi': 'http://www.w3.org/2001/XMLSchema-instance',
+}
+
+
+class FeatureCatalogueManager:
+    """Manages automatic population of FeatureCatalogue from QGIS layer."""
+
+    def __init__(self):
+        """Initialize the manager."""
+        self.logger = LOGGER
+
+    def auto_populate_feature_catalogue(
+        self,
+        xml_root: etree._Element,
+        layer: Optional[QgsMapLayer] = None,
+        language: str = 'fra'
+    ) -> Tuple[bool, str]:
+        """
+        Auto-populate FeatureCatalogue from QGIS layer attributes.
+
+        Args:
+            xml_root: Root element of the metadata XML
+            layer: QGIS vector layer (if None, uses active layer)
+            language: Language code (default: 'fra')
+
+        Returns:
+            Tuple of (success: bool, message: str)
+        """
+        try:
+            # Get the layer
+            if layer is None:
+                from qgis.core import QgsProject
+                layer = QgsProject.instance().activeLayer()
+
+            if not layer:
+                return False, "No active layer found"
+
+            if not isinstance(layer, QgsVectorLayer):
+                return False, "Layer is not a vector layer"
+
+            self.logger.info(f"[Feature Catalogue] Processing layer: {layer.name()}")
+
+            # Extract layer information
+            layer_name = layer.name()
+            fields = layer.fields()
+            field_data = self._extract_field_data(fields)
+
+            if not field_data:
+                return False, "Layer has no fields"
+
+            self.logger.info(f"[Feature Catalogue] Found {len(field_data)} fields")
+
+            # Build the FeatureCatalogue XML structure
+            fc_element = self._build_feature_catalogue_xml(
+                layer_name, field_data, language
+            )
+
+            # Replace or update the contentInfo section
+            success, msg = self._update_xml_content_info(xml_root, fc_element)
+
+            if success:
+                self.logger.info(f"[Feature Catalogue] {msg}")
+                return True, msg
+            else:
+                self.logger.warning(f"[Feature Catalogue] {msg}")
+                return False, msg
+
+        except Exception as e:
+            error_msg = f"Error auto-populating FeatureCatalogue: {str(e)}"
+            self.logger.error(f"[Feature Catalogue] {error_msg}")
+            return False, error_msg
+
+    def _extract_field_data(self, fields) -> List[Dict[str, str]]:
+        """
+        Extract field names and descriptions from QGIS layer fields.
+
+        Args:
+            fields: QgsFields object from layer
+
+        Returns:
+            List of dicts with field_name and description
+        """
+        field_data = []
+
+        for field in fields:
+            field_name = field.name()
+            
+            # Get description from alias or comment
+            alias = field.alias()
+            comment = field.comment()
+            description = alias if alias else (comment if comment else field_name)
+
+            field_data.append({
+                'name': field_name,
+                'description': description,
+                'type': field.typeName()
+            })
+
+            self.logger.debug(
+                f"[Feature Catalogue] Field: {field_name}, Desc: {description}"
+            )
+
+        return field_data
+
+    def _build_feature_catalogue_xml(
+        self,
+        layer_name: str,
+        field_data: List[Dict[str, str]],
+        language: str
+    ) -> etree._Element:
+        """
+        Build the MD_FeatureCatalogue XML element.
+
+        Args:
+            layer_name: Name of the layer
+            field_data: List of field information dicts
+            language: Language code
+
+        Returns:
+            Root XML element of FeatureCatalogue
+        """
+        # Create namespace map
+        nsmap = {k: v for k, v in NAMESPACES.items()}
+
+        # Create MD_FeatureCatalogue element
+        md_fc = etree.Element(
+            f"{{{NAMESPACES['mrc']}}}MD_FeatureCatalogue",
+            nsmap=nsmap
+        )
+
+        # Create featureCatalogue wrapper
+        feature_cat_wrapper = etree.SubElement(
+            md_fc,
+            f"{{{NAMESPACES['mrc']}}}featureCatalogue"
+        )
+
+        # Create FC_FeatureCatalogue
+        fc_feature_cat = etree.SubElement(
+            feature_cat_wrapper,
+            f"{{{NAMESPACES['gfc']}}}FC_FeatureCatalogue"
+        )
+
+        # Add name
+        name_elem = etree.SubElement(
+            fc_feature_cat,
+            f"{{{NAMESPACES['cat']}}}name"
+        )
+        name_elem.set(f"{{{NAMESPACES['xsi']}}}type", "lan:PT_FreeText_PropertyType")
+
+        # Add CharacterString
+        char_string = etree.SubElement(
+            name_elem,
+            f"{{{NAMESPACES['gco']}}}CharacterString"
+        )
+        char_string.text = layer_name
+
+        # Add PT_FreeText
+        pt_free_text = etree.SubElement(name_elem, f"{{{NAMESPACES['lan']}}}PT_FreeText")
+        text_group = etree.SubElement(pt_free_text, f"{{{NAMESPACES['lan']}}}textGroup")
+        localized_string = etree.SubElement(
+            text_group,
+            f"{{{NAMESPACES['lan']}}}LocalisedCharacterString",
+            locale=f"#{language.upper()}"
+        )
+        localized_string.text = layer_name
+
+        # Add other required elements
+        scope = etree.SubElement(fc_feature_cat, f"{{{NAMESPACES['cat']}}}scope")
+        scope.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
+
+        version_num = etree.SubElement(
+            fc_feature_cat,
+            f"{{{NAMESPACES['cat']}}}versionNumber"
+        )
+        version_num.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
+
+        # Add featureType
+        feature_type = etree.SubElement(
+            fc_feature_cat,
+            f"{{{NAMESPACES['gfc']}}}featureType"
+        )
+        fc_feature_type = etree.SubElement(
+            feature_type,
+            f"{{{NAMESPACES['gfc']}}}FC_FeatureType"
+        )
+
+        # Add typeName
+        type_name = etree.SubElement(
+            fc_feature_type,
+            f"{{{NAMESPACES['gfc']}}}typeName"
+        )
+        type_name.text = layer_name
+
+        # Add isAbstract
+        is_abstract = etree.SubElement(
+            fc_feature_type,
+            f"{{{NAMESPACES['gfc']}}}isAbstract"
+        )
+        is_abstract.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
+
+        # Add field attributes
+        for field in field_data:
+            self._add_feature_attribute(
+                fc_feature_type,
+                field,
+                language
+            )
+
+        # Add featureCatalogue reference
+        fc_ref = etree.SubElement(
+            fc_feature_type,
+            f"{{{NAMESPACES['gfc']}}}featureCatalogue"
+        )
+        fc_ref.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
+
+        return md_fc
+
+    def _add_feature_attribute(
+        self,
+        fc_feature_type: etree._Element,
+        field: Dict[str, str],
+        language: str
+    ) -> None:
+        """
+        Add a single feature attribute to FC_FeatureType.
+
+        Args:
+            fc_feature_type: Parent FC_FeatureType element
+            field: Field information dict
+            language: Language code
+        """
+        # Create carrierOfCharacteristics wrapper
+        carrier = etree.SubElement(
+            fc_feature_type,
+            f"{{{NAMESPACES['gfc']}}}carrierOfCharacteristics"
+        )
+
+        # Create FC_FeatureAttribute
+        fc_attr = etree.SubElement(
+            carrier,
+            f"{{{NAMESPACES['gfc']}}}FC_FeatureAttribute"
+        )
+
+        # Add memberName
+        member_name = etree.SubElement(
+            fc_attr,
+            f"{{{NAMESPACES['gfc']}}}memberName"
+        )
+        member_name.text = field['name']
+
+        # Add definition with PT_FreeText
+        definition = etree.SubElement(
+            fc_attr,
+            f"{{{NAMESPACES['gfc']}}}definition"
+        )
+        definition.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
+        definition.set(f"{{{NAMESPACES['xsi']}}}type", "lan:PT_FreeText_PropertyType")
+
+        # Add CharacterString
+        char_string = etree.SubElement(
+            definition,
+            f"{{{NAMESPACES['gco']}}}CharacterString"
+        )
+        char_string.text = field['description']
+
+        # Add PT_FreeText
+        pt_free_text = etree.SubElement(
+            definition,
+            f"{{{NAMESPACES['lan']}}}PT_FreeText"
+        )
+        text_group = etree.SubElement(
+            pt_free_text,
+            f"{{{NAMESPACES['lan']}}}textGroup"
+        )
+        localized_string = etree.SubElement(
+            text_group,
+            f"{{{NAMESPACES['lan']}}}LocalisedCharacterString",
+            locale=f"#{language.upper()}"
+        )
+        localized_string.text = field['description']
+
+        # Add cardinality
+        cardinality = etree.SubElement(
+            fc_attr,
+            f"{{{NAMESPACES['gfc']}}}cardinality"
+        )
+        cardinality.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
+
+    def _update_xml_content_info(
+        self,
+        xml_root: etree._Element,
+        fc_element: etree._Element
+    ) -> Tuple[bool, str]:
+        """
+        Replace or update the contentInfo section with new FeatureCatalogue.
+
+        Args:
+            xml_root: Root XML element
+            fc_element: New MD_FeatureCatalogue element
+
+        Returns:
+            Tuple of (success: bool, message: str)
+        """
+        try:
+            # Find all mdb:contentInfo elements
+            content_info_elements = xml_root.findall(
+                './/mdb:contentInfo',
+                namespaces=NAMESPACES
+            )
+
+            if not content_info_elements:
+                # No contentInfo found, create new one
+                # Find mdb:distributionInfo to insert before it
+                dist_info = xml_root.find(
+                    './/mdb:distributionInfo',
+                    namespaces=NAMESPACES
+                )
+                
+                if dist_info is not None:
+                    index = list(xml_root).index(dist_info)
+                    content_info_wrapper = etree.Element(
+                        f"{{{NAMESPACES['mdb']}}}contentInfo"
+                    )
+                    content_info_wrapper.append(fc_element)
+                    xml_root.insert(index, content_info_wrapper)
+                else:
+                    # Insert at the end
+                    content_info_wrapper = etree.Element(
+                        f"{{{NAMESPACES['mdb']}}}contentInfo"
+                    )
+                    content_info_wrapper.append(fc_element)
+                    xml_root.append(content_info_wrapper)
+
+                self.logger.info("[Feature Catalogue] Created new contentInfo section")
+                return True, "FeatureCatalogue created and added"
+
+            # Find MD_FeatureCatalogue in contentInfo
+            for content_info in content_info_elements:
+                md_fc = content_info.find(
+                    'mrc:MD_FeatureCatalogue',
+                    namespaces=NAMESPACES
+                )
+                if md_fc is not None:
+                    # Replace the MD_FeatureCatalogue
+                    content_info.remove(md_fc)
+                    content_info.append(fc_element)
+                    self.logger.info("[Feature Catalogue] Replaced existing FeatureCatalogue")
+                    return True, "FeatureCatalogue updated"
+
+            # If we get here, there's a contentInfo but no MD_FeatureCatalogue
+            # Add our new one
+            if content_info_elements:
+                content_info_elements[0].append(fc_element)
+                self.logger.info("[Feature Catalogue] Added FeatureCatalogue to existing contentInfo")
+                return True, "FeatureCatalogue added"
+
+            return False, "Could not find suitable location for FeatureCatalogue"
+
+        except Exception as e:
+            error_msg = f"Error updating XML contentInfo: {str(e)}"
+            self.logger.error(f"[Feature Catalogue] {error_msg}")
+            return False, error_msg
+
+    @staticmethod
+    def register_namespaces() -> None:
+        """Register all required namespaces with lxml."""
+        for prefix, uri in NAMESPACES.items():
+            etree.register_namespace(prefix, uri)

@@ -64,6 +64,7 @@ from .config.managers import (
     TopicCategoryManager,
     MetadataExtractionManager,
     FormPopulationManager,
+    FeatureCatalogueManager,
 )
 from .config.ui.dialog_helpers import DialogUIHelper
 from .config.xml import XMLHelper
@@ -192,6 +193,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.extent_manager = ExtentManager(self.xml_helper, self.translation_manager)
         self.keyword_manager = KeywordManager(self.q)
         self.topic_category_manager = TopicCategoryManager(self.translation_manager)
+        self.feature_catalogue_manager = FeatureCatalogueManager()
 
         # Initialize internal metadata tracking (not user-editable)
         # Use intelligent UUID recovery: check QGIS native metadata first, then XML, then generate new
@@ -2167,7 +2169,28 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             xml_string = self.metadata_manager.load_metadata_xml()
 
             if xml_string:
-                # Parse XML and populate form
+                # Auto-populate FeatureCatalogue from layer attributes
+                try:
+                    from lxml import etree as lxml_etree
+                    
+                    # Parse with lxml for feature catalogue manager
+                    root_lxml = lxml_etree.fromstring(xml_string.encode('utf-8'))
+                    
+                    success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
+                        root_lxml,
+                        layer=self.layer
+                    )
+                    
+                    if success:
+                        # Convert back to string
+                        xml_string = lxml_etree.tostring(root_lxml, encoding='unicode')
+                        self.logger.info(f"[FeatureCatalogue] Auto-populated: {msg}")
+                    else:
+                        self.logger.debug(f"[FeatureCatalogue] Could not auto-populate: {msg}")
+                except Exception as e:
+                    self.logger.warning(f"[FeatureCatalogue] Error during auto-population: {str(e)}")
+                
+                # Parse XML and populate form with ET (ElementTree)
                 FormPopulationManager.populate_form_from_xml(self, xml_string)
                 self.ui_helper.show_info("successTitle", "metadataLoadedFromLayer")
                 return True
