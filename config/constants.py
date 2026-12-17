@@ -10,7 +10,7 @@ NAMESPACES = {
     'gco': 'http://standards.iso.org/iso/19115/-3/gco/1.0',
     'gex': 'http://standards.iso.org/iso/19115/-3/gex/1.0',
     'gcx': 'http://standards.iso.org/iso/19115/-3/gcx/1.0',
-    'gfc': 'http://www.isotc211.org/2005/gfc',
+    'gfc': 'http://standards.iso.org/iso/19110/gfc/1.1',
     'lan': 'http://standards.iso.org/iso/19115/-3/lan/1.0',
     'mcc': 'http://standards.iso.org/iso/19115/-3/mcc/1.0',
     'mco': 'http://standards.iso.org/iso/19115/-3/mco/1.0',
