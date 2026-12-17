@@ -207,8 +207,9 @@ class ContactManager:
             if org_name_elem is not None:
                 # Try to get multilingual names
                 char_string = org_name_elem.find(f"./{_ns('gco')}CharacterString")
-                if char_string is not None:
-                    contact_data['name'] = char_string.text or ''
+                if char_string is not None and char_string.text:
+                    contact_data['name'] = char_string.text
+                    print(f"[ContactMgr] Extracted name: {contact_data['name']}")
                 
                 # Extract localized versions
                 pt_freetext = org_name_elem.find(f"./{_ns('lan')}PT_FreeText")
@@ -221,14 +222,22 @@ class ContactManager:
                             lang_map = {"#DE": "de", "#FR": "fr", "#IT": "it", "#EN": "en", "#RM": "rm"}
                             lang_code = lang_map.get(locale.upper(), locale.lower())
                             contact_data['multilingual_names'][lang_code] = text
+                            print(f"[ContactMgr] Extracted {lang_code} name: {text}")
+            else:
+                print(f"[ContactMgr] Could not find org_name_elem")
             
             # Extract email
             email_elem = ci_resp_elem.find(f"./{_ns('cit')}electronicMailAddress/{_ns('gco')}CharacterString")
-            if email_elem is not None:
-                contact_data['email'] = email_elem.text or ''
+            if email_elem is not None and email_elem.text:
+                contact_data['email'] = email_elem.text
+                print(f"[ContactMgr] Extracted email: {contact_data['email']}")
+            else:
+                print(f"[ContactMgr] Could not find email element")
             
         except Exception as e:
             print(f"[Contact Manager] Error extracting CI_Responsibility data: {e}")
+            import traceback
+            traceback.print_exc()
         
         return contact_data
     

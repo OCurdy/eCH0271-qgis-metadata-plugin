@@ -447,23 +447,29 @@ class FormPopulationManager:
         """
         try:
             if identification_elem is None:
+                print("[Extract Contacts] identification_elem is None")
                 return
 
             poc_found = False
             owner_found = False
 
             # Find all pointOfContact elements
-            for poc_elem in identification_elem.findall(
-                f".//{FormPopulationManager._ns('mri')}pointOfContact/{FormPopulationManager._ns('cit')}CI_Responsibility"
-            ):
+            xpath = f".//{FormPopulationManager._ns('mri')}pointOfContact/{FormPopulationManager._ns('cit')}CI_Responsibility"
+            poc_elems = identification_elem.findall(xpath)
+            print(f"[Extract Contacts] XPath search found {len(poc_elems)} CI_Responsibility elements")
+            print(f"[Extract Contacts] XPath used: {xpath}")
+
+            for poc_elem in poc_elems:
                 # Get the role
                 role_elem = poc_elem.find(f"./{FormPopulationManager._ns('cit')}role/{FormPopulationManager._ns('cit')}CI_RoleCode")
                 role = role_elem.get("codeListValue") if role_elem is not None else ""
+                print(f"[Extract Contacts] Processing contact with role='{role}'")
 
                 # Extract based on role - take first of each type
                 if role == "pointOfContact" and not poc_found:
                     contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "poc")
-                    if contact_data:
+                    print(f"[Extract Contacts] Extracted POC data: {contact_data}")
+                    if contact_data and contact_data.get('name'):
                         # Update resource POC UI fields
                         dialog.resource_poc_name.setText(contact_data.get('name', ''))
                         dialog.resource_poc_email.setText(contact_data.get('email', ''))
@@ -474,7 +480,8 @@ class FormPopulationManager:
                     poc_found = True
                 elif role == "owner" and not owner_found:
                     contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "owner")
-                    if contact_data:
+                    print(f"[Extract Contacts] Extracted Owner data: {contact_data}")
+                    if contact_data and contact_data.get('name'):
                         # Update resource owner UI fields
                         dialog.resource_owner_name.setText(contact_data.get('name', ''))
                         dialog.resource_owner_email.setText(contact_data.get('email', ''))
@@ -486,6 +493,8 @@ class FormPopulationManager:
 
         except Exception as e:
             print(f"Error extracting contacts by role: {e}")
+            import traceback
+            traceback.print_exc()
 
     @staticmethod
     def extract_keywords_from_xml(dialog, identification_elem) -> None:
