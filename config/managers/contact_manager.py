@@ -223,7 +223,7 @@ class ContactManager:
                             contact_data['multilingual_names'][lang_code] = text
             
             # Extract email
-            email_elem = ci_resp_elem.find(f"./{{{NAMESPACES['cit']}}}electronicMailAddress/{_ns('gco')}CharacterString")
+            email_elem = ci_resp_elem.find(f"./{_ns('cit')}electronicMailAddress/{_ns('gco')}CharacterString")
             if email_elem is not None:
                 contact_data['email'] = email_elem.text or ''
             
