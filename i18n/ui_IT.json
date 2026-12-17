@@ -205,6 +205,7 @@
     "xsdValidationFailed": "Validazione XSD fallita",
     "continueExportAnyway": "{msg}\n\nContinuare l'esportazione comunque?",
     "exportErrorTitle": "Errore di esportazione",
+    "exportErrorMsg": "Errore di esportazione: {exc}",
     "fileNotCreated": "Il file non è stato creato:\n{path}",
     "fileIsEmpty": "Il file è stato creato ma è vuoto:\n{path}",
     "writeErrorTitle": "Errore di scrittura",

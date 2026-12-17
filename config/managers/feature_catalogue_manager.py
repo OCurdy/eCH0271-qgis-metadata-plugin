@@ -6,6 +6,7 @@ in eCH-0271 metadata from QGIS layer attribute definitions.
 """
 
 import logging
+from datetime import datetime
 from typing import Optional, Dict, List, Tuple
 from lxml import etree
 from qgis.core import QgsVectorLayer, QgsMapLayer
@@ -20,6 +21,8 @@ class FeatureCatalogueManager:
     def __init__(self):
         """Initialize the manager."""
         self.logger = LOGGER
+        # Register namespaces for lxml serialization
+        self.register_namespaces()
 
     def auto_populate_feature_catalogue(
         self,
@@ -199,6 +202,18 @@ class FeatureCatalogueManager:
         )
         version_num.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
 
+        # Add versionDate with today's date
+        version_date = etree.SubElement(
+            fc_feature_cat,
+            f"{{{NAMESPACES['cat']}}}versionDate"
+        )
+        date_elem = etree.SubElement(version_date, f"{{{NAMESPACES['gco']}}}Date")
+        date_elem.text = datetime.now().strftime("%Y-%m-%d")
+
+        # Add producer
+        producer = etree.SubElement(fc_feature_cat, f"{{{NAMESPACES['gfc']}}}producer")
+        producer.set(f"{{{NAMESPACES['gco']}}}nilReason", "missing")
+
         # Add featureType
         feature_type = etree.SubElement(
             fc_feature_cat,
@@ -329,16 +344,14 @@ class FeatureCatalogueManager:
         try:
             # Find all mdb:contentInfo elements
             content_info_elements = xml_root.findall(
-                './/mdb:contentInfo',
-                namespaces=NAMESPACES
+                f".//{{{NAMESPACES['mdb']}}}contentInfo"
             )
 
             if not content_info_elements:
                 # No contentInfo found, create new one
                 # Find mdb:distributionInfo to insert before it
                 dist_info = xml_root.find(
-                    './/mdb:distributionInfo',
-                    namespaces=NAMESPACES
+                    f".//{{{NAMESPACES['mdb']}}}distributionInfo"
                 )
                 
                 if dist_info is not None:
@@ -362,8 +375,7 @@ class FeatureCatalogueManager:
             # Find MD_FeatureCatalogue in contentInfo
             for content_info in content_info_elements:
                 md_fc = content_info.find(
-                    'mrc:MD_FeatureCatalogue',
-                    namespaces=NAMESPACES
+                    f"{{{NAMESPACES['mrc']}}}MD_FeatureCatalogue"
                 )
                 if md_fc is not None:
                     # Replace the MD_FeatureCatalogue

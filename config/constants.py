@@ -6,6 +6,7 @@ NAMESPACES = {
     'che': 'http://geocat.ch/che',
     'cat': 'http://standards.iso.org/iso/19115/-3/cat/1.0',
     'cit': 'http://standards.iso.org/iso/19115/-3/cit/2.0',
+    'fcc': 'http://standards.iso.org/iso/19110/fcc/1.0',
     'gco': 'http://standards.iso.org/iso/19115/-3/gco/1.0',
     'gex': 'http://standards.iso.org/iso/19115/-3/gex/1.0',
     'gcx': 'http://standards.iso.org/iso/19115/-3/gcx/1.0',

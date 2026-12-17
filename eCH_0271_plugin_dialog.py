@@ -2,6 +2,7 @@
 """Tabbed metadata dialog and eCH-0271 XML exporter."""
 
 import json
+import logging
 import os
 import uuid
 from datetime import datetime, timezone
@@ -90,6 +91,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         super(eCH0271Dialog, self).__init__(parent)
         self.setupUi(self)
         self.resize(980, 720)
+
+        # Initialize logger
+        self.logger = logging.getLogger('eCH0271Dialog')
 
         # Store translation manager reference
         self.translation_manager = translation_manager
@@ -1270,12 +1274,17 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """
         try:
             if not self.layer:
+                self.logger.debug("[FeatureCatalogue Export] No active layer, skipping auto-population")
                 return xml_bytes
 
             from lxml import etree as lxml_etree
 
             # Parse with lxml to work with feature_catalogue_manager
-            root_lxml = lxml_etree.fromstring(xml_bytes)
+            try:
+                root_lxml = lxml_etree.fromstring(xml_bytes)
+            except lxml_etree.XMLSyntaxError as e:
+                self.logger.error(f"[FeatureCatalogue Export] XML parse error: {str(e)}")
+                return xml_bytes
 
             # Auto-populate FeatureCatalogue
             success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
@@ -1285,20 +1294,24 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
             if success:
                 # Convert back to bytes
-                xml_bytes = lxml_etree.tostring(
-                    root_lxml,
-                    encoding='utf-8',
-                    xml_declaration=True,
-                    pretty_print=True
-                )
-                self.logger.info(f"[FeatureCatalogue Export] Auto-populated: {msg}")
+                try:
+                    xml_bytes = lxml_etree.tostring(
+                        root_lxml,
+                        encoding='utf-8',
+                        xml_declaration=True,
+                        pretty_print=True
+                    )
+                    self.logger.info(f"[FeatureCatalogue Export] ✓ Auto-populated: {msg}")
+                except Exception as e:
+                    self.logger.error(f"[FeatureCatalogue Export] Error serializing XML: {str(e)}")
+                    return xml_bytes
                 return xml_bytes
             else:
-                self.logger.debug(f"[FeatureCatalogue Export] Could not auto-populate: {msg}")
+                self.logger.debug(f"[FeatureCatalogue Export] Auto-population skipped: {msg}")
                 return xml_bytes
 
         except Exception as e:
-            self.logger.warning(f"[FeatureCatalogue Export] Error during auto-population: {str(e)}")
+            self.logger.error(f"[FeatureCatalogue Export] ✗ Error during auto-population: {str(e)}", exc_info=True)
             return xml_bytes
 
     def build_xml(self):
@@ -2125,7 +2138,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.ui_helper.show_error("writeErrorTitle", "unableWriteFile", exc=str(exc))
             return False
         except Exception as exc:
-            self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
+            self.ui_helper.show_error("exportErrorTitle", "exportErrorMsg", exc=str(exc))
+            self.logger.error(f"[Export Error] Unexpected error during export: {str(exc)}")
             return False
 
     def validate_xml(self):
