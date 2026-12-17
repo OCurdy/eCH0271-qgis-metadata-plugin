@@ -210,26 +210,33 @@ class ContactManager:
                 org_name_elem = ci_resp_elem.find(f".//{_ns('cit')}name")
             
             if org_name_elem is not None:
-                # Try to get multilingual names
+                # Try to get multilingual names - PT_FreeText might be there instead of CharacterString
+                pt_freetext = org_name_elem.find(f"./{_ns('lan')}PT_FreeText")
+                if pt_freetext is not None:
+                    # Try to extract from PT_FreeText first (multilingual)
+                    for text_group in pt_freetext.findall(f"./{_ns('lan')}textGroup"):
+                        locale_string = text_group.find(f"./{_ns('lan')}LocalisedCharacterString")
+                        if locale_string is not None and locale_string.text:
+                            # For now, use first available as default name
+                            if not contact_data['name']:
+                                contact_data['name'] = locale_string.text
+                                print(f"[ContactMgr] Extracted name from PT_FreeText: {contact_data['name']}")
+                            
+                            # Map locale to language code
+                            locale = locale_string.get("locale", "")
+                            if locale:
+                                lang_map = {"#DE": "de", "#FR": "fr", "#IT": "it", "#EN": "en", "#RM": "rm"}
+                                lang_code = lang_map.get(locale.upper(), locale.lower())
+                                contact_data['multilingual_names'][lang_code] = locale_string.text
+                                print(f"[ContactMgr] Extracted {lang_code} name from PT_FreeText: {locale_string.text}")
+                
+                # Also try direct CharacterString (non-multilingual)
                 char_string = org_name_elem.find(f"./{_ns('gco')}CharacterString")
                 if char_string is not None and char_string.text:
                     contact_data['name'] = char_string.text
-                    print(f"[ContactMgr] Extracted name: {contact_data['name']}")
-                else:
-                    print(f"[ContactMgr] CharacterString not found under org_name_elem")
-                
-                # Extract localized versions
-                pt_freetext = org_name_elem.find(f"./{_ns('lan')}PT_FreeText")
-                if pt_freetext is not None:
-                    for locale_elem in pt_freetext.findall(f"./{_ns('lan')}LocalisedCharacterString"):
-                        locale = locale_elem.get("locale", "")
-                        text = locale_elem.text or ""
-                        if locale and text:
-                            # Map #DE, #FR, etc. to lowercase codes
-                            lang_map = {"#DE": "de", "#FR": "fr", "#IT": "it", "#EN": "en", "#RM": "rm"}
-                            lang_code = lang_map.get(locale.upper(), locale.lower())
-                            contact_data['multilingual_names'][lang_code] = text
-                            print(f"[ContactMgr] Extracted {lang_code} name: {text}")
+                    print(f"[ContactMgr] Extracted name from CharacterString: {contact_data['name']}")
+                elif not contact_data['name']:
+                    print(f"[ContactMgr] No CharacterString or PT_FreeText found under org_name_elem")
             else:
                 print(f"[ContactMgr] Could not find org_name_elem at: party/CHE_CI_Organisation/name")
             

@@ -159,7 +159,7 @@ class FormPopulationManager:
                             try:
                                 subtemplate_root = ET.fromstring(xml_text)
                                 contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(subtemplate_root, "metadata")
-                                print(f"[Populate Form] Extracted from fetched subtemplate: {contact_data.get('name', '') if contact_data else 'No data'}")
+                                print(f"[Populate Form] Extracted from fetched subtemplate: name='{contact_data.get('name', '')}', email='{contact_data.get('email', '')}'")
                             except Exception as parse_err:
                                 print(f"[Populate Form] Warning: Could not parse fetched subtemplate: {parse_err}")
                     except Exception as e:
@@ -170,13 +170,39 @@ class FormPopulationManager:
                     print(f"[Populate Form] No subtemplate UUID or fetch failed, trying embedded XML")
                     contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
                     
-                # Update metadata contact UI fields
-                if contact_data and contact_data.get('name'):
-                    dialog.metadata_contact_name.setText(contact_data.get('name', ''))
-                    dialog.metadata_contact_email.setText(contact_data.get('email', ''))
+                # Update metadata contact UI fields (even if only email exists)
+                if contact_data:
+                    has_data = False
+                    
+                    # Determine the best name to display based on QGIS language
+                    display_name = contact_data.get('name', '')
                     if contact_data.get('multilingual_names'):
                         dialog.metadata_contact_multilingual = contact_data['multilingual_names']
-                    print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
+                        # Try to get the name in the current QGIS language
+                        qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
+                        if qgis_lang in contact_data['multilingual_names']:
+                            display_name = contact_data['multilingual_names'][qgis_lang]
+                            print(f"[Populate] Using {qgis_lang} name: {display_name}")
+                        elif "fr" in contact_data['multilingual_names']:
+                            # Fallback to French if QGIS language not found
+                            display_name = contact_data['multilingual_names']['fr']
+                            print(f"[Populate] Using fallback fr name: {display_name}")
+                    
+                    if display_name:
+                        dialog.metadata_contact_name.setText(display_name)
+                        has_data = True
+                        print(f"[Populate] Loaded metadata contact name: {display_name}")
+                    if contact_data.get('email'):
+                        dialog.metadata_contact_email.setText(contact_data.get('email', ''))
+                        has_data = True
+                        print(f"[Populate] Loaded metadata contact email: {contact_data.get('email', '')}")
+                    # Use display_name as org if available
+                    if display_name:
+                        dialog.metadata_contact_org.setText(display_name)
+                        print(f"[Populate] Loaded metadata contact org: {display_name}")
+                    
+                    if not has_data:
+                        print(f"[Populate Form] No metadata contact data found (name and email both empty)")
                 else:
                     print(f"[Populate Form] No metadata contact data to display")
             else:
@@ -551,24 +577,54 @@ class FormPopulationManager:
                 
                 # Extract based on role - take first of each type
                 if role == "pointOfContact" and not poc_found:
-                    if contact_data and contact_data.get('name'):
-                        # Update resource POC UI fields
-                        dialog.resource_poc_name.setText(contact_data.get('name', ''))
-                        dialog.resource_poc_email.setText(contact_data.get('email', ''))
-                        dialog.resource_poc_org.setText(contact_data.get('name', ''))  # Use name as org
+                    if contact_data:  # Changed from: if contact_data and contact_data.get('name')
+                        # Update resource POC UI fields (even if only email exists)
+                        # Determine the best name to display based on QGIS language
+                        display_name = contact_data.get('name', '')
                         if contact_data.get('multilingual_names'):
                             dialog.resource_poc_multilingual = contact_data['multilingual_names']
-                        print(f"[Populate] Loaded resource POC: {contact_data.get('name', '')}")
+                            # Try to get the name in the current QGIS language
+                            qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
+                            if qgis_lang in contact_data['multilingual_names']:
+                                display_name = contact_data['multilingual_names'][qgis_lang]
+                                print(f"[Populate] Using {qgis_lang} name for POC: {display_name}")
+                            elif "fr" in contact_data['multilingual_names']:
+                                # Fallback to French if QGIS language not found
+                                display_name = contact_data['multilingual_names']['fr']
+                                print(f"[Populate] Using fallback fr name for POC: {display_name}")
+                        
+                        if display_name:
+                            dialog.resource_poc_name.setText(display_name)
+                            dialog.resource_poc_org.setText(display_name)
+                            print(f"[Populate] Loaded resource POC name: {display_name}")
+                        if contact_data.get('email'):
+                            dialog.resource_poc_email.setText(contact_data.get('email', ''))
+                            print(f"[Populate] Loaded resource POC email: {contact_data.get('email', '')}")
                     poc_found = True
                 elif role == "owner" and not owner_found:
-                    if contact_data and contact_data.get('name'):
-                        # Update resource owner UI fields
-                        dialog.resource_owner_name.setText(contact_data.get('name', ''))
-                        dialog.resource_owner_email.setText(contact_data.get('email', ''))
-                        dialog.resource_owner_org.setText(contact_data.get('name', ''))  # Use name as org
+                    if contact_data:  # Changed from: if contact_data and contact_data.get('name')
+                        # Update resource owner UI fields (even if only email exists)
+                        # Determine the best name to display based on QGIS language
+                        display_name = contact_data.get('name', '')
                         if contact_data.get('multilingual_names'):
                             dialog.resource_owner_multilingual = contact_data['multilingual_names']
-                        print(f"[Populate] Loaded resource owner: {contact_data.get('name', '')}")
+                            # Try to get the name in the current QGIS language
+                            qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
+                            if qgis_lang in contact_data['multilingual_names']:
+                                display_name = contact_data['multilingual_names'][qgis_lang]
+                                print(f"[Populate] Using {qgis_lang} name for owner: {display_name}")
+                            elif "fr" in contact_data['multilingual_names']:
+                                # Fallback to French if QGIS language not found
+                                display_name = contact_data['multilingual_names']['fr']
+                                print(f"[Populate] Using fallback fr name for owner: {display_name}")
+                        
+                        if display_name:
+                            dialog.resource_owner_name.setText(display_name)
+                            dialog.resource_owner_org.setText(display_name)
+                            print(f"[Populate] Loaded resource owner name: {display_name}")
+                        if contact_data.get('email'):
+                            dialog.resource_owner_email.setText(contact_data.get('email', ''))
+                            print(f"[Populate] Loaded resource owner email: {contact_data.get('email', '')}")
                     owner_found = True
 
         except Exception as e:
@@ -991,6 +1047,7 @@ class FormPopulationManager:
             # If we have a title, this was likely a subtemplate extent - display it
             if extent_title:
                 dialog.extent_title = extent_title
+                dialog.extent_description.setText(extent_title)
 
                 # Update the compact info display
                 info_text = f"<b>Extent:</b> {dialog.extent_title}"
