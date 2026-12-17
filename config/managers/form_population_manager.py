@@ -143,29 +143,42 @@ class FormPopulationManager:
                 print(f"[Populate Form] metadata contact xlink:href={xlink_href}")
                 
                 contact_elem = contact_wrapper.find(f"./{FormPopulationManager._ns('cit')}CI_Responsibility")
-                if contact_elem is not None:
-                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
-                    # Update metadata contact UI fields
-                    if contact_data:
-                        dialog.metadata_contact_name.setText(contact_data.get('name', ''))
-                        dialog.metadata_contact_email.setText(contact_data.get('email', ''))
-                        if contact_data.get('multilingual_names'):
-                            dialog.metadata_contact_multilingual = contact_data['multilingual_names']
-                        # Store UUID for later export
-                        if xlink_href:
-                            dialog.metadata_contact_subtemplate_uuid = xlink_href
-                            print(f"[Populate Form] Stored metadata contact UUID: {xlink_href}")
-                            # Try to fetch and restore the full subtemplate XML from GeoNetwork
+                contact_data = None
+                
+                # Store UUID for later export
+                if xlink_href:
+                    dialog.metadata_contact_subtemplate_uuid = xlink_href
+                    print(f"[Populate Form] Stored metadata contact UUID: {xlink_href}")
+                    # Try to fetch and restore the full subtemplate XML from GeoNetwork
+                    try:
+                        xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
+                        if xml_text:
+                            dialog.metadata_contact_subtemplate_xml = xml_text
+                            print(f"[Populate Form] Fetched metadata contact subtemplate XML ({len(xml_text)} chars)")
+                            # Parse the fetched subtemplate XML and extract from it
                             try:
-                                xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
-                                if xml_text:
-                                    dialog.metadata_contact_subtemplate_xml = xml_text
-                                    print(f"[Populate Form] Fetched metadata contact subtemplate XML ({len(xml_text)} chars)")
-                            except Exception as e:
-                                print(f"[Populate Form] Warning: Could not fetch metadata contact subtemplate: {e}")
-                        print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
+                                subtemplate_root = ET.fromstring(xml_text)
+                                contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(subtemplate_root, "metadata")
+                                print(f"[Populate Form] Extracted from fetched subtemplate: {contact_data.get('name', '') if contact_data else 'No data'}")
+                            except Exception as parse_err:
+                                print(f"[Populate Form] Warning: Could not parse fetched subtemplate: {parse_err}")
+                    except Exception as e:
+                        print(f"[Populate Form] Warning: Could not fetch metadata contact subtemplate: {e}")
+                
+                # If no subtemplate UUID or fetch failed, try embedded XML
+                if not contact_data and contact_elem is not None:
+                    print(f"[Populate Form] No subtemplate UUID or fetch failed, trying embedded XML")
+                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
+                    
+                # Update metadata contact UI fields
+                if contact_data and contact_data.get('name'):
+                    dialog.metadata_contact_name.setText(contact_data.get('name', ''))
+                    dialog.metadata_contact_email.setText(contact_data.get('email', ''))
+                    if contact_data.get('multilingual_names'):
+                        dialog.metadata_contact_multilingual = contact_data['multilingual_names']
+                    print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
                 else:
-                    print(f"[Populate Form] No CI_Responsibility inside metadata contact wrapper")
+                    print(f"[Populate Form] No metadata contact data to display")
             else:
                 print(f"[Populate Form] No metadata contact element found")
 
@@ -497,15 +510,47 @@ class FormPopulationManager:
                     print(f"[Extract Contacts] No CI_Responsibility found in pointOfContact")
                     continue
                 
-                # Get the role
+                # Get the role from embedded XML
                 role_elem = poc_elem.find(f"./{FormPopulationManager._ns('cit')}role/{FormPopulationManager._ns('cit')}CI_RoleCode")
                 role = role_elem.get("codeListValue") if role_elem is not None else ""
                 print(f"[Extract Contacts] Processing contact with role='{role}'")
 
+                contact_data = None
+                
+                # For UUID-based contacts, try to fetch and extract from subtemplate first
+                if xlink_href:
+                    try:
+                        xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
+                        if xml_text:
+                            dialog_attr = None
+                            if role == "pointOfContact" and not poc_found:
+                                dialog_attr = "resource_poc_subtemplate_xml"
+                                dialog.resource_poc_subtemplate_uuid = xlink_href
+                            elif role == "owner" and not owner_found:
+                                dialog_attr = "resource_owner_subtemplate_xml"
+                                dialog.resource_owner_subtemplate_uuid = xlink_href
+                            
+                            if dialog_attr:
+                                setattr(dialog, dialog_attr, xml_text)
+                                print(f"[Extract Contacts] Fetched {role} subtemplate XML ({len(xml_text)} chars)")
+                                # Parse and extract from subtemplate
+                                try:
+                                    subtemplate_root = ET.fromstring(xml_text)
+                                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(subtemplate_root, role)
+                                    print(f"[Extract Contacts] Extracted {role} data from subtemplate: {contact_data}")
+                                except Exception as parse_err:
+                                    print(f"[Extract Contacts] Warning: Could not parse {role} subtemplate: {parse_err}")
+                    except Exception as fetch_err:
+                        print(f"[Extract Contacts] Warning: Could not fetch {role} subtemplate: {fetch_err}")
+                
+                # If no subtemplate data or fetch failed, fall back to embedded XML
+                if not contact_data:
+                    print(f"[Extract Contacts] No subtemplate UUID/data for {role}, using embedded XML")
+                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, role)
+                    print(f"[Extract Contacts] Extracted {role} data from embedded XML: {contact_data}")
+                
                 # Extract based on role - take first of each type
                 if role == "pointOfContact" and not poc_found:
-                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "poc")
-                    print(f"[Extract Contacts] Extracted POC data: {contact_data}")
                     if contact_data and contact_data.get('name'):
                         # Update resource POC UI fields
                         dialog.resource_poc_name.setText(contact_data.get('name', ''))
@@ -513,23 +558,9 @@ class FormPopulationManager:
                         dialog.resource_poc_org.setText(contact_data.get('name', ''))  # Use name as org
                         if contact_data.get('multilingual_names'):
                             dialog.resource_poc_multilingual = contact_data['multilingual_names']
-                        # Store UUID for later export
-                        if xlink_href:
-                            dialog.resource_poc_subtemplate_uuid = xlink_href
-                            print(f"[Extract Contacts] Stored POC UUID: {xlink_href}")
-                            # Try to fetch and restore the full subtemplate XML from GeoNetwork
-                            try:
-                                xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
-                                if xml_text:
-                                    dialog.resource_poc_subtemplate_xml = xml_text
-                                    print(f"[Extract Contacts] Fetched POC subtemplate XML ({len(xml_text)} chars)")
-                            except Exception as fetch_err:
-                                print(f"[Extract Contacts] Warning: Could not fetch POC subtemplate: {fetch_err}")
                         print(f"[Populate] Loaded resource POC: {contact_data.get('name', '')}")
                     poc_found = True
                 elif role == "owner" and not owner_found:
-                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, "owner")
-                    print(f"[Extract Contacts] Extracted Owner data: {contact_data}")
                     if contact_data and contact_data.get('name'):
                         # Update resource owner UI fields
                         dialog.resource_owner_name.setText(contact_data.get('name', ''))
@@ -537,18 +568,6 @@ class FormPopulationManager:
                         dialog.resource_owner_org.setText(contact_data.get('name', ''))  # Use name as org
                         if contact_data.get('multilingual_names'):
                             dialog.resource_owner_multilingual = contact_data['multilingual_names']
-                        # Store UUID for later export
-                        if xlink_href:
-                            dialog.resource_owner_subtemplate_uuid = xlink_href
-                            print(f"[Extract Contacts] Stored Owner UUID: {xlink_href}")
-                            # Try to fetch and restore the full subtemplate XML from GeoNetwork
-                            try:
-                                xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
-                                if xml_text:
-                                    dialog.resource_owner_subtemplate_xml = xml_text
-                                    print(f"[Extract Contacts] Fetched Owner subtemplate XML ({len(xml_text)} chars)")
-                            except Exception as fetch_err:
-                                print(f"[Extract Contacts] Warning: Could not fetch Owner subtemplate: {fetch_err}")
                         print(f"[Populate] Loaded resource owner: {contact_data.get('name', '')}")
                     owner_found = True
 
@@ -944,6 +963,8 @@ class FormPopulationManager:
             if ex_extent is None:
                 return
 
+            extent_elem_to_parse = ex_extent  # Default to embedded XML
+
             # Try to extract UUID from xlink:href (for subtemplate-sourced extents)
             xlink_href = ex_extent.get(f"{FormPopulationManager._ns('xlink')}href")
             if xlink_href:
@@ -955,11 +976,17 @@ class FormPopulationManager:
                     if xml_text:
                         dialog.extent_subtemplate_xml = xml_text
                         print(f"[Extent Load] Fetched extent subtemplate XML ({len(xml_text)} chars)")
+                        # Parse the fetched subtemplate and use it for extraction
+                        try:
+                            extent_elem_to_parse = ET.fromstring(xml_text)
+                            print(f"[Extent Load] Using fetched subtemplate for data extraction")
+                        except Exception as parse_err:
+                            print(f"[Extent Load] Warning: Could not parse extent subtemplate: {parse_err}")
                 except Exception as fetch_err:
                     print(f"[Extent Load] Warning: Could not fetch extent subtemplate: {fetch_err}")
 
             # Try to extract title from extent description (multilingual, in QGIS language)
-            extent_title = dialog.xml_helper.extract_extent_title(ex_extent, dialog.translation_manager.get_current_language_code(target_format="qgis"))
+            extent_title = dialog.xml_helper.extract_extent_title(extent_elem_to_parse, dialog.translation_manager.get_current_language_code(target_format="qgis"))
 
             # If we have a title, this was likely a subtemplate extent - display it
             if extent_title:
@@ -973,7 +1000,7 @@ class FormPopulationManager:
                 print(f"[Extent Load] Restored extent from XML: {extent_title}")
             else:
                 # For manual extents, extract coordinates
-                bbox_elem = ex_extent.find(f".//{FormPopulationManager._ns('gex')}EX_GeographicBoundingBox")
+                bbox_elem = extent_elem_to_parse.find(f".//{FormPopulationManager._ns('gex')}EX_GeographicBoundingBox")
                 if bbox_elem is not None:
                     # Extract coordinates
                     for coord_name, spin_box in [

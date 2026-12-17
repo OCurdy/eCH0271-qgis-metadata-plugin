@@ -203,13 +203,20 @@ class ContactManager:
                 contact_data['role'] = role_elem.get("codeListValue", contact_type)
             
             # Extract organization name
-            org_name_elem = ci_resp_elem.find(f".//{_ns('cit')}name")
+            # Structure: CI_Responsibility → party → CHE_CI_Organisation → name
+            org_name_elem = ci_resp_elem.find(f"./{_ns('cit')}party/{_ns('che')}CHE_CI_Organisation/{_ns('cit')}name")
+            if org_name_elem is None:
+                # Fallback: search anywhere (in case of different structure)
+                org_name_elem = ci_resp_elem.find(f".//{_ns('cit')}name")
+            
             if org_name_elem is not None:
                 # Try to get multilingual names
                 char_string = org_name_elem.find(f"./{_ns('gco')}CharacterString")
                 if char_string is not None and char_string.text:
                     contact_data['name'] = char_string.text
                     print(f"[ContactMgr] Extracted name: {contact_data['name']}")
+                else:
+                    print(f"[ContactMgr] CharacterString not found under org_name_elem")
                 
                 # Extract localized versions
                 pt_freetext = org_name_elem.find(f"./{_ns('lan')}PT_FreeText")
@@ -224,15 +231,15 @@ class ContactManager:
                             contact_data['multilingual_names'][lang_code] = text
                             print(f"[ContactMgr] Extracted {lang_code} name: {text}")
             else:
-                print(f"[ContactMgr] Could not find org_name_elem")
+                print(f"[ContactMgr] Could not find org_name_elem at: party/CHE_CI_Organisation/name")
             
-            # Extract email
-            email_elem = ci_resp_elem.find(f"./{_ns('cit')}electronicMailAddress/{_ns('gco')}CharacterString")
+            # Extract email - search deep since it's nested: party/CHE_CI_Organisation/contactInfo/CI_Contact/address/CI_Address/electronicMailAddress
+            email_elem = ci_resp_elem.find(f".//{_ns('cit')}electronicMailAddress/{_ns('gco')}CharacterString")
             if email_elem is not None and email_elem.text:
                 contact_data['email'] = email_elem.text
                 print(f"[ContactMgr] Extracted email: {contact_data['email']}")
             else:
-                print(f"[ContactMgr] Could not find email element")
+                print(f"[ContactMgr] Could not find email element at: .//{_ns('cit')}electronicMailAddress")
             
         except Exception as e:
             print(f"[Contact Manager] Error extracting CI_Responsibility data: {e}")
