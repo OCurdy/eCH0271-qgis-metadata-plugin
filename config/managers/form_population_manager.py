@@ -155,6 +155,14 @@ class FormPopulationManager:
                         if xlink_href:
                             dialog.metadata_contact_subtemplate_uuid = xlink_href
                             print(f"[Populate Form] Stored metadata contact UUID: {xlink_href}")
+                            # Try to fetch and restore the full subtemplate XML from GeoNetwork
+                            try:
+                                xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
+                                if xml_text:
+                                    dialog.metadata_contact_subtemplate_xml = xml_text
+                                    print(f"[Populate Form] Fetched metadata contact subtemplate XML ({len(xml_text)} chars)")
+                            except Exception as e:
+                                print(f"[Populate Form] Warning: Could not fetch metadata contact subtemplate: {e}")
                         print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
                 else:
                     print(f"[Populate Form] No CI_Responsibility inside metadata contact wrapper")
@@ -509,6 +517,14 @@ class FormPopulationManager:
                         if xlink_href:
                             dialog.resource_poc_subtemplate_uuid = xlink_href
                             print(f"[Extract Contacts] Stored POC UUID: {xlink_href}")
+                            # Try to fetch and restore the full subtemplate XML from GeoNetwork
+                            try:
+                                xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
+                                if xml_text:
+                                    dialog.resource_poc_subtemplate_xml = xml_text
+                                    print(f"[Extract Contacts] Fetched POC subtemplate XML ({len(xml_text)} chars)")
+                            except Exception as fetch_err:
+                                print(f"[Extract Contacts] Warning: Could not fetch POC subtemplate: {fetch_err}")
                         print(f"[Populate] Loaded resource POC: {contact_data.get('name', '')}")
                     poc_found = True
                 elif role == "owner" and not owner_found:
@@ -525,6 +541,14 @@ class FormPopulationManager:
                         if xlink_href:
                             dialog.resource_owner_subtemplate_uuid = xlink_href
                             print(f"[Extract Contacts] Stored Owner UUID: {xlink_href}")
+                            # Try to fetch and restore the full subtemplate XML from GeoNetwork
+                            try:
+                                xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
+                                if xml_text:
+                                    dialog.resource_owner_subtemplate_xml = xml_text
+                                    print(f"[Extract Contacts] Fetched Owner subtemplate XML ({len(xml_text)} chars)")
+                            except Exception as fetch_err:
+                                print(f"[Extract Contacts] Warning: Could not fetch Owner subtemplate: {fetch_err}")
                         print(f"[Populate] Loaded resource owner: {contact_data.get('name', '')}")
                     owner_found = True
 
@@ -925,6 +949,14 @@ class FormPopulationManager:
             if xlink_href:
                 dialog.extent_subtemplate_uuid = xlink_href
                 print(f"[Extent Load] Stored extent UUID from xlink:href: {xlink_href}")
+                # Try to fetch and restore the full subtemplate XML from GeoNetwork
+                try:
+                    xml_text = dialog.subtemplates_service.get_subtemplate_xml(xlink_href)
+                    if xml_text:
+                        dialog.extent_subtemplate_xml = xml_text
+                        print(f"[Extent Load] Fetched extent subtemplate XML ({len(xml_text)} chars)")
+                except Exception as fetch_err:
+                    print(f"[Extent Load] Warning: Could not fetch extent subtemplate: {fetch_err}")
 
             # Try to extract title from extent description (multilingual, in QGIS language)
             extent_title = dialog.xml_helper.extract_extent_title(ex_extent, dialog.translation_manager.get_current_language_code(target_format="qgis"))
