@@ -899,12 +899,14 @@ class FormPopulationManager:
                         ("southBoundLatitude", dialog.south),
                         ("northBoundLatitude", dialog.north),
                     ]:
+                        # Coordinate structure: bbox -> gex:COORD_NAME -> gco:Decimal
                         coord_elem = bbox_elem.find(
-                            f".//{FormPopulationManager._ns('gex')}{coord_name}/{FormPopulationManager._ns('gco')}Decimal"
+                            f"./{FormPopulationManager._ns('gex')}{coord_name}/{FormPopulationManager._ns('gco')}Decimal"
                         )
                         if coord_elem is not None and coord_elem.text:
                             try:
                                 spin_box.setValue(float(coord_elem.text))
+                                print(f"[Extent Load] Set {coord_name} = {coord_elem.text}")
                             except (ValueError, TypeError):
                                 pass
 
