@@ -198,12 +198,12 @@ class ContactManager:
         
         try:
             # Extract role
-            role_elem = ci_resp_elem.find(".//{" + _ns("cit") + "}CI_RoleCode")
+            role_elem = ci_resp_elem.find(f".//{_ns('cit')}CI_RoleCode")
             if role_elem is not None:
                 contact_data['role'] = role_elem.get("codeListValue", contact_type)
             
             # Extract organization name
-            org_name_elem = ci_resp_elem.find(".//{" + _ns("cit") + "}name")
+            org_name_elem = ci_resp_elem.find(f".//{_ns('cit')}name")
             if org_name_elem is not None:
                 # Try to get multilingual names
                 char_string = org_name_elem.find("{" + _ns("gco") + "}CharacterString")
@@ -223,8 +223,7 @@ class ContactManager:
                             contact_data['multilingual_names'][lang_code] = text
             
             # Extract email
-            email_elem = ci_resp_elem.find(".//{" + NAMESPACES["cit"] + "}electronicMailAddress/"
-                                          "{" + _ns("gco") + "}CharacterString")
+            email_elem = ci_resp_elem.find(f"./{{{NAMESPACES['cit']}}}electronicMailAddress/{_ns('gco')}CharacterString")
             if email_elem is not None:
                 contact_data['email'] = email_elem.text or ''
             
@@ -244,7 +243,7 @@ class ContactManager:
             role: Role to set (e.g., 'pointOfContact', 'owner')
         """
         try:
-            role_elem = ci_resp_elem.find("./{" + _ns("cit") + "}role/{" + _ns("cit") + "}CI_RoleCode")
+            role_elem = ci_resp_elem.find(f"./{_ns('cit')}role/{_ns('cit')}CI_RoleCode")
             if role_elem is not None:
                 role_elem.set("codeListValue", role)
                 role_elem.text = role

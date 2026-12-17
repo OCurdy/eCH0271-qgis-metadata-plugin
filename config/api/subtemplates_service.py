@@ -100,11 +100,17 @@ class SubtemplatesService:
             results = []
             for hit in hits[:limit]:
                 source = hit.get('_source', {})
+                
+                # Handle email - can be string or list
+                email = source.get('email', '')
+                if isinstance(email, list):
+                    email = email[0] if email else ''
+                
                 result = {
                     'uuid': hit.get('_id', ''),
                     'title': source.get('resourceTitleObject', {}).get('default', 'Untitled'),
                     'resourceTitleObject': source.get('resourceTitleObject', {}),
-                    'email': source.get('email', ''),
+                    'email': email,
                     'org': source.get('Org', ''),
                     'changeDate': source.get('changeDate', ''),
                 }
