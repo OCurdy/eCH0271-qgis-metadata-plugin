@@ -147,13 +147,10 @@ class FeatureCatalogueManager:
         Returns:
             Root XML element of FeatureCatalogue
         """
-        # Create namespace map
-        nsmap = {k: v for k, v in NAMESPACES.items()}
-
-        # Create MD_FeatureCatalogue element
+        # Create MD_FeatureCatalogue element without nsmap
+        # (namespaces are already declared at document root)
         md_fc = etree.Element(
-            f"{{{NAMESPACES['mrc']}}}MD_FeatureCatalogue",
-            nsmap=nsmap
+            f"{{{NAMESPACES['mrc']}}}MD_FeatureCatalogue"
         )
 
         # Create featureCatalogue wrapper
@@ -347,51 +344,52 @@ class FeatureCatalogueManager:
                 f".//{{{NAMESPACES['mdb']}}}contentInfo"
             )
 
-            if not content_info_elements:
-                # No contentInfo found, create new one
-                # Find mdb:distributionInfo to insert before it
-                dist_info = xml_root.find(
-                    f".//{{{NAMESPACES['mdb']}}}distributionInfo"
-                )
-                
-                if dist_info is not None:
-                    index = list(xml_root).index(dist_info)
-                    content_info_wrapper = etree.Element(
-                        f"{{{NAMESPACES['mdb']}}}contentInfo"
-                    )
-                    content_info_wrapper.append(fc_element)
-                    xml_root.insert(index, content_info_wrapper)
-                else:
-                    # Insert at the end
-                    content_info_wrapper = etree.Element(
-                        f"{{{NAMESPACES['mdb']}}}contentInfo"
-                    )
-                    content_info_wrapper.append(fc_element)
-                    xml_root.append(content_info_wrapper)
-
-                self.logger.info("[Feature Catalogue] Created new contentInfo section")
-                return True, "FeatureCatalogue created and added"
-
-            # Find MD_FeatureCatalogue in contentInfo
+            # Look for existing MD_FeatureCatalogue in any contentInfo
             for content_info in content_info_elements:
                 md_fc = content_info.find(
                     f"{{{NAMESPACES['mrc']}}}MD_FeatureCatalogue"
                 )
                 if md_fc is not None:
-                    # Replace the MD_FeatureCatalogue
+                    # Replace the existing MD_FeatureCatalogue
                     content_info.remove(md_fc)
                     content_info.append(fc_element)
                     self.logger.info("[Feature Catalogue] Replaced existing FeatureCatalogue")
                     return True, "FeatureCatalogue updated"
 
-            # If we get here, there's a contentInfo but no MD_FeatureCatalogue
-            # Add our new one
-            if content_info_elements:
-                content_info_elements[0].append(fc_element)
-                self.logger.info("[Feature Catalogue] Added FeatureCatalogue to existing contentInfo")
-                return True, "FeatureCatalogue added"
+            # No existing MD_FeatureCatalogue found, create new contentInfo section
+            # Wrap fc_element in a new contentInfo
+            new_content_info = etree.Element(
+                f"{{{NAMESPACES['mdb']}}}contentInfo"
+            )
+            new_content_info.append(fc_element)
 
-            return False, "Could not find suitable location for FeatureCatalogue"
+            # According to ISO 19115-3 schema, contentInfo must come AFTER identificationInfo
+            # but BEFORE distributionInfo. Find the correct insertion point.
+            # First try to find identificationInfo (required element)
+            id_info = xml_root.find(
+                f".//{{{NAMESPACES['mdb']}}}identificationInfo"
+            )
+            
+            if id_info is not None:
+                # Insert after identificationInfo
+                index = list(xml_root).index(id_info) + 1
+                xml_root.insert(index, new_content_info)
+                self.logger.info("[Feature Catalogue] Created new contentInfo section after identificationInfo")
+            else:
+                # Fallback: try to insert before distributionInfo
+                dist_info = xml_root.find(
+                    f".//{{{NAMESPACES['mdb']}}}distributionInfo"
+                )
+                if dist_info is not None:
+                    index = list(xml_root).index(dist_info)
+                    xml_root.insert(index, new_content_info)
+                    self.logger.info("[Feature Catalogue] Created new contentInfo section before distributionInfo")
+                else:
+                    # Last resort: insert at the end
+                    xml_root.append(new_content_info)
+                    self.logger.info("[Feature Catalogue] Created new contentInfo section at end")
+
+            return True, "FeatureCatalogue created and added"
 
         except Exception as e:
             error_msg = f"Error updating XML contentInfo: {str(e)}"

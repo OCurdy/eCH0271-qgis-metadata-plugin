@@ -1295,6 +1295,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if success:
                 # Convert back to bytes
                 try:
+                    # Clean up namespace redeclarations
+                    # This removes redundant xmlns declarations from child elements
+                    # and keeps them only at the root level
+                    lxml_etree.cleanup_namespaces(root_lxml)
+                    
                     xml_bytes = lxml_etree.tostring(
                         root_lxml,
                         encoding='utf-8',
