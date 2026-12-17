@@ -9,20 +9,9 @@ import logging
 from typing import Optional, Dict, List, Tuple
 from lxml import etree
 from qgis.core import QgsVectorLayer, QgsMapLayer
+from ..constants import NAMESPACES
 
 LOGGER = logging.getLogger('FeatureCatalogueManager')
-
-# Namespaces - must match eCH-0271 ISO 19115-3 standard (2.0 version as per constants.py)
-NAMESPACES = {
-    'che': 'http://geocat.ch/che',
-    'mdb': 'http://www.isotc211.org/2005/mdb',
-    'mrc': 'http://www.isotc211.org/2005/mrc',
-    'gfc': 'http://www.isotc211.org/2005/gfc',
-    'cit': 'http://www.isotc211.org/2005/cit',
-    'gco': 'http://www.isotc211.org/2005/gco',
-    'lan': 'http://www.isotc211.org/2005/lan',
-    'xsi': 'http://www.w3.org/2001/XMLSchema-instance',
-}
 
 
 class FeatureCatalogueManager:
