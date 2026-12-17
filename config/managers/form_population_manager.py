@@ -31,8 +31,10 @@ class FormPopulationManager:
             dialog: Dialog instance with form widgets
             xml_string: XML metadata as string
         """
+        print(f"[Populate Form] Starting XML parsing ({len(xml_string)} chars)")
         try:
             root = ET.fromstring(xml_string)
+            print(f"[Populate Form] XML parsed successfully, root tag: {root.tag}")
 
             # Clear existing form data
             dialog._clear_form()
@@ -46,6 +48,7 @@ class FormPopulationManager:
             if not identification:
                 identification = root.find(f".//{FormPopulationManager._ns('mri')}MD_DataIdentification")
 
+            print(f"[Populate Form] Found identification element: {identification is not None}")
             if identification:
                 # === CITATION SECTION ===
                 citation_elem = identification.find(
@@ -132,6 +135,7 @@ class FormPopulationManager:
                         dialog.status.setCurrentIndex(index)
 
             # === METADATA CONTACT ===
+            print(f"[Populate Form] Processing metadata contact...")
             contact_elem = root.find(
                 f".//{FormPopulationManager._ns('mdb')}contact/{FormPopulationManager._ns('cit')}CI_Responsibility"
             )
@@ -144,10 +148,15 @@ class FormPopulationManager:
                     if contact_data.get('multilingual_names'):
                         dialog.metadata_contact_multilingual = contact_data['multilingual_names']
                     print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
+            else:
+                print(f"[Populate Form] No metadata contact element found")
 
             # === RESOURCE POC & OWNER CONTACTS ===
+            print(f"[Populate Form] Processing resource POC & Owner contacts...")
             if identification is not None:
                 FormPopulationManager.extract_contacts_by_role_from_xml(dialog, identification, root)
+            else:
+                print(f"[Populate Form] WARNING: identification is None, cannot extract POC/Owner")
 
             # === REFERENCE SYSTEM ===
             ref_system_elem = root.find(
@@ -181,9 +190,11 @@ class FormPopulationManager:
             # === BASIC GEODATA ===
             FormPopulationManager.extract_basic_geodata_from_xml(dialog, root)
 
+            print(f"[Populate Form] Completed successfully")
             dialog.ui_helper.show_info("successTitle", "loadedFromXml")
 
         except ET.ParseError as e:
+            print(f"[Populate Form] XML Parse Error: {e}")
             dialog.ui_helper.show_error("parseErrorTitle", "parseErrorMsg", exc=str(e))
 
     @staticmethod
