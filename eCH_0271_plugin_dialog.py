@@ -1284,6 +1284,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                             self.metadata_contact_email.text().strip(),
                             "pointOfContact",
                             multilingual_names=self.metadata_contact_multilingual,
+                            organisation=self.metadata_contact_org.text().strip(),
+                            multilingual_organisation=self.metadata_contact_multilingual_org,
                         )
             except Exception as e:
                 print(f"[Metadata Contact Export] Error: {e}")
@@ -1296,6 +1298,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         self.metadata_contact_email.text().strip(),
                         "pointOfContact",
                         multilingual_names=self.metadata_contact_multilingual,
+                        organisation=self.metadata_contact_org.text().strip(),
+                        multilingual_organisation=self.metadata_contact_multilingual_org,
                     )
         elif self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
             # Fallback: construct from form fields if no subtemplate XML
@@ -1307,6 +1311,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 "pointOfContact",
                 uuidref=self.metadata_contact_subtemplate_uuid,
                 multilingual_names=self.metadata_contact_multilingual,
+                organisation=self.metadata_contact_org.text().strip(),
+                multilingual_organisation=self.metadata_contact_multilingual_org,
             )
 
         def append_date_info(date_value, date_type):
@@ -1470,6 +1476,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                             "pointOfContact",
                             uuidref=self.resource_poc_subtemplate_uuid,
                             multilingual_names=self.resource_poc_multilingual,
+                            organisation=self.resource_poc_org.text().strip(),
+                            multilingual_organisation=self.resource_poc_multilingual_org,
                         )
             except Exception as e:
                 print(f"[Resource POC Export] Error: {e}")
@@ -1483,6 +1491,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         "pointOfContact",
                         uuidref=self.resource_poc_subtemplate_uuid,
                         multilingual_names=self.resource_poc_multilingual,
+                        organisation=self.resource_poc_org.text().strip(),
+                        multilingual_organisation=self.resource_poc_multilingual_org,
                     )
         elif self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
             # Fallback: construct from form fields if no subtemplate XML
@@ -1494,6 +1504,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 "pointOfContact",
                 uuidref=self.resource_poc_subtemplate_uuid,
                 multilingual_names=self.resource_poc_multilingual,
+                organisation=self.resource_poc_org.text().strip(),
+                multilingual_organisation=self.resource_poc_multilingual_org,
             )
 
         # Add data owner - use full subtemplate XML if available
@@ -1530,6 +1542,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                             "owner",
                             uuidref=self.resource_owner_subtemplate_uuid,
                             multilingual_names=self.resource_owner_multilingual,
+                            organisation=self.resource_owner_org.text().strip(),
+                            multilingual_organisation=self.resource_owner_multilingual_org,
                         )
             except Exception as e:
                 print(f"[Resource Owner Export] Error: {e}")
@@ -1543,6 +1557,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         "owner",
                         uuidref=self.resource_owner_subtemplate_uuid,
                         multilingual_names=self.resource_owner_multilingual,
+                        organisation=self.resource_owner_org.text().strip(),
+                        multilingual_organisation=self.resource_owner_multilingual_org,
                     )
         elif self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
             # Fallback: construct from form fields if no subtemplate XML
@@ -1554,6 +1570,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 "owner",
                 uuidref=self.resource_owner_subtemplate_uuid,
                 multilingual_names=self.resource_owner_multilingual,
+                organisation=self.resource_owner_org.text().strip(),
+                multilingual_organisation=self.resource_owner_multilingual_org,
             )
 
         topic = ET.SubElement(identification, self.q("mri", "topicCategory"))
@@ -1582,14 +1600,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ex_extent_elem is not None:
                     # Import the subtemplate element directly (deep copy)
                     ex_extent_copy = self.xml_helper.copy_element(ex_extent_elem)
-                    # Store subtemplate UUID reference as standard xlink:href attribute
-                    ex_extent_copy.set(self.q("xlink", "href"), self.extent_subtemplate_uuid)
-                    # Also store metadata for in-memory reference (not persisted to XML)
-                    if self.extent_title:
-                        ex_extent_copy.set("_subtemplate_title", self.extent_title)
-                    if self.extent_change_date:
-                        ex_extent_copy.set("_subtemplate_changeDate", self.extent_change_date)
                     extent.append(ex_extent_copy)
+                    # Store subtemplate UUID reference as xlink:href on the wrapper (mri:extent)
+                    extent.set(self.q("xlink", "show"), "embed")
+                    extent.set(self.q("xlink", "href"), self.extent_subtemplate_uuid)
                     print(f"[Extent Export] Using subtemplate extent XML (UUID: {self.extent_subtemplate_uuid})")
                 else:
                     # Fallback to manual entry

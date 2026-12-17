@@ -191,9 +191,12 @@ class ContactManager:
         """
         contact_data = {
             'name': '',
+            'individual_name': '',
+            'organisation': '',
             'email': '',
             'role': contact_type,
-            'multilingual_names': {}
+            'multilingual_names': {},
+            'multilingual_organisation': {}
         }
         
         try:
@@ -218,27 +221,73 @@ class ContactManager:
                         locale_string = text_group.find(f"./{_ns('lan')}LocalisedCharacterString")
                         if locale_string is not None and locale_string.text:
                             # For now, use first available as default name
-                            if not contact_data['name']:
-                                contact_data['name'] = locale_string.text
-                                print(f"[ContactMgr] Extracted name from PT_FreeText: {contact_data['name']}")
+                            if not contact_data['organisation']:
+                                contact_data['organisation'] = locale_string.text
+                                print(f"[ContactMgr] Extracted organisation from PT_FreeText: {contact_data['organisation']}")
                             
                             # Map locale to language code
                             locale = locale_string.get("locale", "")
                             if locale:
                                 lang_map = {"#DE": "de", "#FR": "fr", "#IT": "it", "#EN": "en", "#RM": "rm"}
                                 lang_code = lang_map.get(locale.upper(), locale.lower())
-                                contact_data['multilingual_names'][lang_code] = locale_string.text
-                                print(f"[ContactMgr] Extracted {lang_code} name from PT_FreeText: {locale_string.text}")
+                                contact_data['multilingual_organisation'][lang_code] = locale_string.text
+                                print(f"[ContactMgr] Extracted {lang_code} organisation from PT_FreeText: {locale_string.text}")
                 
                 # Also try direct CharacterString (non-multilingual)
                 char_string = org_name_elem.find(f"./{_ns('gco')}CharacterString")
                 if char_string is not None and char_string.text:
-                    contact_data['name'] = char_string.text
-                    print(f"[ContactMgr] Extracted name from CharacterString: {contact_data['name']}")
-                elif not contact_data['name']:
+                    contact_data['organisation'] = char_string.text
+                    print(f"[ContactMgr] Extracted organisation from CharacterString: {contact_data['organisation']}")
+                elif not contact_data['organisation']:
                     print(f"[ContactMgr] No CharacterString or PT_FreeText found under org_name_elem")
             else:
                 print(f"[ContactMgr] Could not find org_name_elem at: party/CHE_CI_Organisation/name")
+            
+            # Extract individual name (contact person)
+            # Structure: CI_Responsibility → party → CHE_CI_Organisation → individualName
+            # OR: CI_Responsibility → party → CI_Individual → name
+            individual_name_elem = ci_resp_elem.find(f"./{_ns('cit')}party/{_ns('che')}CHE_CI_Organisation/{_ns('cit')}individualName")
+            if individual_name_elem is None:
+                # Try alternate structure
+                individual_name_elem = ci_resp_elem.find(f"./{_ns('cit')}party/{_ns('cit')}CI_Individual/{_ns('cit')}name")
+            
+            if individual_name_elem is not None:
+                # Extract individual name (usually CharacterString, can be PT_FreeText)
+                pt_freetext = individual_name_elem.find(f"./{_ns('lan')}PT_FreeText")
+                if pt_freetext is not None:
+                    # Multilingual individual name
+                    for text_group in pt_freetext.findall(f"./{_ns('lan')}textGroup"):
+                        locale_string = text_group.find(f"./{_ns('lan')}LocalisedCharacterString")
+                        if locale_string is not None and locale_string.text:
+                            if not contact_data['individual_name']:
+                                contact_data['individual_name'] = locale_string.text
+                                print(f"[ContactMgr] Extracted individual name from PT_FreeText: {contact_data['individual_name']}")
+                            
+                            locale = locale_string.get("locale", "")
+                            if locale:
+                                lang_map = {"#DE": "de", "#FR": "fr", "#IT": "it", "#EN": "en", "#RM": "rm"}
+                                lang_code = lang_map.get(locale.upper(), locale.lower())
+                                contact_data['multilingual_names'][lang_code] = locale_string.text
+                                print(f"[ContactMgr] Extracted {lang_code} individual name from PT_FreeText: {locale_string.text}")
+                
+                # Also try direct CharacterString
+                char_string = individual_name_elem.find(f"./{_ns('gco')}CharacterString")
+                if char_string is not None and char_string.text:
+                    contact_data['individual_name'] = char_string.text
+                    print(f"[ContactMgr] Extracted individual name from CharacterString: {contact_data['individual_name']}")
+                elif not contact_data['individual_name']:
+                    print(f"[ContactMgr] No CharacterString or PT_FreeText found for individual name")
+            else:
+                print(f"[ContactMgr] Could not find individual name element")
+            
+            # For backward compatibility, if no individual_name but organisation exists, use organisation as name
+            if not contact_data['individual_name'] and contact_data['organisation']:
+                contact_data['name'] = contact_data['organisation']
+                contact_data['multilingual_names'] = contact_data['multilingual_organisation'].copy()
+                print(f"[ContactMgr] Using organisation as name (no individual name found): {contact_data['name']}")
+            elif contact_data['individual_name']:
+                contact_data['name'] = contact_data['individual_name']
+                print(f"[ContactMgr] Using individual name: {contact_data['name']}")
             
             # Extract email - search deep since it's nested: party/CHE_CI_Organisation/contactInfo/CI_Contact/address/CI_Address/electronicMailAddress
             email_elem = ci_resp_elem.find(f".//{_ns('cit')}electronicMailAddress/{_ns('gco')}CharacterString")
@@ -279,18 +328,22 @@ class ContactManager:
     def append_ci_responsibility(self, parent: ET.Element, tag_name: str, 
                                  name: str, email: str, role: str,
                                  uuidref: Optional[str] = None,
-                                 multilingual_names: Optional[Dict] = None) -> ET.Element:
+                                 multilingual_names: Optional[Dict] = None,
+                                 organisation: str = None,
+                                 multilingual_organisation: Optional[Dict] = None) -> ET.Element:
         """
-        Append CI_Responsibility element with optional multilingual name support.
+        Append CI_Responsibility element with optional multilingual name and organisation support.
 
         Args:
             parent: Parent XML element
             tag_name: Element tag name (mdb:contact or mri:pointOfContact)
-            name: Primary contact name
+            name: Primary individual name (contact person)
             email: Contact email
             role: Contact role (pointOfContact, owner, etc.)
             uuidref: Optional reference UUID
-            multilingual_names: Optional dict of language->name mappings
+            multilingual_names: Optional dict of language->individual name mappings
+            organisation: Optional organisation name
+            multilingual_organisation: Optional dict of language->organisation name mappings
             
         Returns:
             Created responsibility element
@@ -318,17 +371,46 @@ class ContactManager:
         role_code.text = role
         
         party = ET.SubElement(ci, _q("cit", "party"))
-        organisation = ET.SubElement(
+        org_element = ET.SubElement(
             party, _q("che", "CHE_CI_Organisation"),
             {_q("gco", "isoType"): "cit:CI_Organisation"}
         )
         
+        # Add organisation name
+        if organisation or multilingual_organisation:
+            org_name_element = ET.SubElement(org_element, _q("cit", "name"))
+            
+            if multilingual_organisation and len(multilingual_organisation) > 0:
+                org_name_element.set(_q("xsi", "type"), "lan:PT_FreeText_PropertyType")
+                
+                # Set default value
+                default_org = (
+                    multilingual_organisation.get("de") or 
+                    multilingual_organisation.get("fr") or 
+                    (list(multilingual_organisation.values())[0] if multilingual_organisation else organisation)
+                )
+                ET.SubElement(org_name_element, _q("gco", "CharacterString")).text = default_org
+                
+                # Add multilingual free text
+                free_text = ET.SubElement(org_name_element, _q("lan", "PT_FreeText"))
+                lang_to_uppercase = {"de": "DE", "fr": "FR", "it": "IT", "en": "EN", "rm": "RM"}
+                
+                for lang, uppercase_lang in lang_to_uppercase.items():
+                    if lang in multilingual_organisation and multilingual_organisation[lang]:
+                        locale_string = ET.SubElement(free_text, _q("lan", "LocalisedCharacterString"))
+                        locale_string.set("locale", f"#{uppercase_lang}")
+                        locale_string.text = multilingual_organisation[lang]
+            else:
+                # Simple text without multilingual
+                ET.SubElement(org_name_element, _q("gco", "CharacterString")).text = organisation
+        
+        # Add individual name (contact person)
         if name or multilingual_names:
-            name_element = ET.SubElement(organisation, _q("cit", "name"))
+            individual_name_element = ET.SubElement(org_element, _q("cit", "individualName"))
             
             # Use multilingual data if available, otherwise use simple text
             if multilingual_names and len(multilingual_names) > 0:
-                name_element.set(_q("xsi", "type"), "lan:PT_FreeText_PropertyType")
+                individual_name_element.set(_q("xsi", "type"), "lan:PT_FreeText_PropertyType")
                 
                 # Set default value
                 default_value = (
@@ -336,10 +418,10 @@ class ContactManager:
                     multilingual_names.get("fr") or 
                     (list(multilingual_names.values())[0] if multilingual_names else name)
                 )
-                ET.SubElement(name_element, _q("gco", "CharacterString")).text = default_value
+                ET.SubElement(individual_name_element, _q("gco", "CharacterString")).text = default_value
                 
                 # Add multilingual free text
-                free_text = ET.SubElement(name_element, _q("lan", "PT_FreeText"))
+                free_text = ET.SubElement(individual_name_element, _q("lan", "PT_FreeText"))
                 lang_to_uppercase = {"de": "DE", "fr": "FR", "it": "IT", "en": "EN", "rm": "RM"}
                 
                 for lang, uppercase_lang in lang_to_uppercase.items():
@@ -349,10 +431,10 @@ class ContactManager:
                         locale_string.text = multilingual_names[lang]
             else:
                 # Simple text without multilingual
-                ET.SubElement(name_element, _q("gco", "CharacterString")).text = name
+                ET.SubElement(individual_name_element, _q("gco", "CharacterString")).text = name
         
         if email:
-            contact_info = ET.SubElement(organisation, _q("cit", "contactInfo"))
+            contact_info = ET.SubElement(org_element, _q("cit", "contactInfo"))
             ci_contact = ET.SubElement(contact_info, _q("cit", "CI_Contact"))
             address = ET.SubElement(ci_contact, _q("cit", "address"))
             ci_address = ET.SubElement(address, _q("cit", "CI_Address"))

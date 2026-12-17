@@ -256,10 +256,13 @@ class TranslationManager:
     def get_current_language_code(self, target_format: str = 'geo') -> str:
         """Get current language code in specified format.
         
-        Converts from QGIS internal format to GeoNetwork format or vice versa.
+        Converts from QGIS internal format to various target formats.
         
         Args:
-            target_format: Output format ('geo' or 'qgis', default 'geo')
+            target_format: Output format ('geo', 'qgis', 'iso639-1', default 'geo')
+                - 'geo': GeoNetwork format (fra, ger, ita, eng, roh)
+                - 'qgis': QGIS format in uppercase (DE, FR, IT, EN, RM)
+                - 'iso639-1': ISO 639-1 format in lowercase (de, fr, it, en, rm)
         
         Returns:
             Language code in target format
@@ -276,8 +279,18 @@ class TranslationManager:
                 'RM': 'roh',
             }
             return lang_map.get(current, 'fra')  # Default to French
+        elif target_format == 'iso639-1':
+            # Convert QGIS format to ISO 639-1 lowercase
+            lang_map = {
+                'DE': 'de',
+                'FR': 'fr',
+                'IT': 'it',
+                'EN': 'en',
+                'RM': 'rm',
+            }
+            return lang_map.get(current, 'fr')  # Default to French
         else:
-            # Return QGIS format as-is
+            # Return QGIS format as-is (uppercase)
             return current
     
     def get_legal_terms_list(self) -> list:
