@@ -45,11 +45,11 @@ class FormPopulationManager:
 
             # Extract identification section
             identification = root.find(f".//{FormPopulationManager._ns('che')}CHE_MD_DataIdentification")
-            if not identification:
+            if identification is None:
                 identification = root.find(f".//{FormPopulationManager._ns('mri')}MD_DataIdentification")
 
             print(f"[Populate Form] Found identification element: {identification is not None}")
-            if identification:
+            if identification is not None:
                 # === CITATION SECTION ===
                 citation_elem = identification.find(
                     f".//{FormPopulationManager._ns('mri')}citation/{FormPopulationManager._ns('cit')}CI_Citation"
@@ -136,18 +136,28 @@ class FormPopulationManager:
 
             # === METADATA CONTACT ===
             print(f"[Populate Form] Processing metadata contact...")
-            contact_elem = root.find(
-                f".//{FormPopulationManager._ns('mdb')}contact/{FormPopulationManager._ns('cit')}CI_Responsibility"
-            )
-            if contact_elem is not None:
-                contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
-                # Update metadata contact UI fields
-                if contact_data:
-                    dialog.metadata_contact_name.setText(contact_data.get('name', ''))
-                    dialog.metadata_contact_email.setText(contact_data.get('email', ''))
-                    if contact_data.get('multilingual_names'):
-                        dialog.metadata_contact_multilingual = contact_data['multilingual_names']
-                    print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
+            contact_wrapper = root.find(f".//{FormPopulationManager._ns('mdb')}contact")
+            if contact_wrapper is not None:
+                # Extract UUID from xlink:href if present
+                xlink_href = contact_wrapper.get(f"{FormPopulationManager._ns('xlink')}href")
+                print(f"[Populate Form] metadata contact xlink:href={xlink_href}")
+                
+                contact_elem = contact_wrapper.find(f"./{FormPopulationManager._ns('cit')}CI_Responsibility")
+                if contact_elem is not None:
+                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
+                    # Update metadata contact UI fields
+                    if contact_data:
+                        dialog.metadata_contact_name.setText(contact_data.get('name', ''))
+                        dialog.metadata_contact_email.setText(contact_data.get('email', ''))
+                        if contact_data.get('multilingual_names'):
+                            dialog.metadata_contact_multilingual = contact_data['multilingual_names']
+                        # Store UUID for later export
+                        if xlink_href:
+                            dialog.metadata_contact_subtemplate_uuid = xlink_href
+                            print(f"[Populate Form] Stored metadata contact UUID: {xlink_href}")
+                        print(f"[Populate] Loaded metadata contact: {contact_data.get('name', '')}")
+                else:
+                    print(f"[Populate Form] No CI_Responsibility inside metadata contact wrapper")
             else:
                 print(f"[Populate Form] No metadata contact element found")
 
@@ -464,13 +474,21 @@ class FormPopulationManager:
             poc_found = False
             owner_found = False
 
-            # Find all pointOfContact elements
-            xpath = f".//{FormPopulationManager._ns('mri')}pointOfContact/{FormPopulationManager._ns('cit')}CI_Responsibility"
-            poc_elems = identification_elem.findall(xpath)
-            print(f"[Extract Contacts] XPath search found {len(poc_elems)} CI_Responsibility elements")
-            print(f"[Extract Contacts] XPath used: {xpath}")
+            # Find all pointOfContact elements (the wrapper, not CI_Responsibility inside)
+            poc_wrappers = identification_elem.findall(f"./{FormPopulationManager._ns('mri')}pointOfContact")
+            print(f"[Extract Contacts] Found {len(poc_wrappers)} pointOfContact wrapper elements")
 
-            for poc_elem in poc_elems:
+            for poc_wrapper in poc_wrappers:
+                # Extract UUID from xlink:href if present
+                xlink_href = poc_wrapper.get(f"{FormPopulationManager._ns('xlink')}href")
+                print(f"[Extract Contacts] pointOfContact xlink:href={xlink_href}")
+                
+                # Find CI_Responsibility inside this wrapper
+                poc_elem = poc_wrapper.find(f"./{FormPopulationManager._ns('cit')}CI_Responsibility")
+                if poc_elem is None:
+                    print(f"[Extract Contacts] No CI_Responsibility found in pointOfContact")
+                    continue
+                
                 # Get the role
                 role_elem = poc_elem.find(f"./{FormPopulationManager._ns('cit')}role/{FormPopulationManager._ns('cit')}CI_RoleCode")
                 role = role_elem.get("codeListValue") if role_elem is not None else ""
@@ -487,6 +505,10 @@ class FormPopulationManager:
                         dialog.resource_poc_org.setText(contact_data.get('name', ''))  # Use name as org
                         if contact_data.get('multilingual_names'):
                             dialog.resource_poc_multilingual = contact_data['multilingual_names']
+                        # Store UUID for later export
+                        if xlink_href:
+                            dialog.resource_poc_subtemplate_uuid = xlink_href
+                            print(f"[Extract Contacts] Stored POC UUID: {xlink_href}")
                         print(f"[Populate] Loaded resource POC: {contact_data.get('name', '')}")
                     poc_found = True
                 elif role == "owner" and not owner_found:
@@ -499,6 +521,10 @@ class FormPopulationManager:
                         dialog.resource_owner_org.setText(contact_data.get('name', ''))  # Use name as org
                         if contact_data.get('multilingual_names'):
                             dialog.resource_owner_multilingual = contact_data['multilingual_names']
+                        # Store UUID for later export
+                        if xlink_href:
+                            dialog.resource_owner_subtemplate_uuid = xlink_href
+                            print(f"[Extract Contacts] Stored Owner UUID: {xlink_href}")
                         print(f"[Populate] Loaded resource owner: {contact_data.get('name', '')}")
                     owner_found = True
 
@@ -894,13 +920,18 @@ class FormPopulationManager:
             if ex_extent is None:
                 return
 
+            # Try to extract UUID from xlink:href (for subtemplate-sourced extents)
+            xlink_href = ex_extent.get(f"{FormPopulationManager._ns('xlink')}href")
+            if xlink_href:
+                dialog.extent_subtemplate_uuid = xlink_href
+                print(f"[Extent Load] Stored extent UUID from xlink:href: {xlink_href}")
+
             # Try to extract title from extent description (multilingual, in QGIS language)
             extent_title = dialog.xml_helper.extract_extent_title(ex_extent, dialog.translation_manager.get_current_language_code(target_format="qgis"))
 
             # If we have a title, this was likely a subtemplate extent - display it
             if extent_title:
                 dialog.extent_title = extent_title
-                dialog.extent_subtemplate_uuid = ex_extent.get("uuid", "")  # Store UUID if available
 
                 # Update the compact info display
                 info_text = f"<b>Extent:</b> {dialog.extent_title}"

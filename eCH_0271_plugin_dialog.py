@@ -1263,6 +1263,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in contact element and add to root
                     contact_elem = ET.SubElement(root, self.q("mdb", "contact"))
+                    # Add UUID reference
+                    if self.metadata_contact_subtemplate_uuid:
+                        contact_elem.set(self.q("xlink", "show"), "embed")
+                        contact_elem.set(self.q("xlink", "href"), self.metadata_contact_subtemplate_uuid)
                     contact_elem.append(self.xml_helper.copy_element(ci_resp_elem))
                     print(
                         f"[Metadata Contact Export] Using subtemplate XML (UUID: {self.metadata_contact_subtemplate_uuid})"
@@ -1301,6 +1305,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.metadata_contact_name.text().strip(),
                 self.metadata_contact_email.text().strip(),
                 "pointOfContact",
+                uuidref=self.metadata_contact_subtemplate_uuid,
                 multilingual_names=self.metadata_contact_multilingual,
             )
 
@@ -1442,6 +1447,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     poc_elem = ET.SubElement(identification, self.q("mri", "pointOfContact"))
+                    # Add UUID reference
+                    if self.resource_poc_subtemplate_uuid:
+                        poc_elem.set(self.q("xlink", "show"), "embed")
+                        poc_elem.set(self.q("xlink", "href"), self.resource_poc_subtemplate_uuid)
                     ci_resp_copy = self.xml_helper.copy_element(ci_resp_elem)
                     # Force the correct role for POC
                     self.contact_manager.set_responsibility_role(ci_resp_copy, "pointOfContact")
@@ -1459,6 +1468,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                             self.resource_poc_name.text().strip(),
                             self.resource_poc_email.text().strip(),
                             "pointOfContact",
+                            uuidref=self.resource_poc_subtemplate_uuid,
                             multilingual_names=self.resource_poc_multilingual,
                         )
             except Exception as e:
@@ -1471,6 +1481,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         self.resource_poc_name.text().strip(),
                         self.resource_poc_email.text().strip(),
                         "pointOfContact",
+                        uuidref=self.resource_poc_subtemplate_uuid,
                         multilingual_names=self.resource_poc_multilingual,
                     )
         elif self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
@@ -1481,6 +1492,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.resource_poc_name.text().strip(),
                 self.resource_poc_email.text().strip(),
                 "pointOfContact",
+                uuidref=self.resource_poc_subtemplate_uuid,
                 multilingual_names=self.resource_poc_multilingual,
             )
 
@@ -1493,6 +1505,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     owner_elem = ET.SubElement(identification, self.q("mri", "pointOfContact"))
+                    # Add UUID reference
+                    if self.resource_owner_subtemplate_uuid:
+                        owner_elem.set(self.q("xlink", "show"), "embed")
+                        owner_elem.set(self.q("xlink", "href"), self.resource_owner_subtemplate_uuid)
                     ci_resp_copy = self.xml_helper.copy_element(ci_resp_elem)
                     # Force the correct role for Owner
                     self.contact_manager.set_responsibility_role(ci_resp_copy, "owner")
@@ -1512,6 +1528,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                             self.resource_owner_name.text().strip(),
                             self.resource_owner_email.text().strip(),
                             "owner",
+                            uuidref=self.resource_owner_subtemplate_uuid,
                             multilingual_names=self.resource_owner_multilingual,
                         )
             except Exception as e:
@@ -1524,6 +1541,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                         self.resource_owner_name.text().strip(),
                         self.resource_owner_email.text().strip(),
                         "owner",
+                        uuidref=self.resource_owner_subtemplate_uuid,
                         multilingual_names=self.resource_owner_multilingual,
                     )
         elif self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
@@ -1534,6 +1552,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 self.resource_owner_name.text().strip(),
                 self.resource_owner_email.text().strip(),
                 "owner",
+                uuidref=self.resource_owner_subtemplate_uuid,
                 multilingual_names=self.resource_owner_multilingual,
             )
 
@@ -1563,8 +1582,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ex_extent_elem is not None:
                     # Import the subtemplate element directly (deep copy)
                     ex_extent_copy = self.xml_helper.copy_element(ex_extent_elem)
-                    # Store subtemplate metadata for later retrieval
-                    ex_extent_copy.set("_subtemplate_uuid", self.extent_subtemplate_uuid)
+                    # Store subtemplate UUID reference as standard xlink:href attribute
+                    ex_extent_copy.set(self.q("xlink", "href"), self.extent_subtemplate_uuid)
+                    # Also store metadata for in-memory reference (not persisted to XML)
                     if self.extent_title:
                         ex_extent_copy.set("_subtemplate_title", self.extent_title)
                     if self.extent_change_date:
