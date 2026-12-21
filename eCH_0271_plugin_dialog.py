@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Tabbed metadata dialog and eCH-0271 XML exporter."""
 
 import json
@@ -14,8 +13,8 @@ except ImportError:
     lxml_etree = None
 
 from qgis.PyQt import uic
-from qgis.PyQt.QtCore import Qt, QDateTime, QDate, QSize
-from qgis.PyQt.QtGui import QPixmap, QIcon
+from qgis.PyQt.QtCore import Qt, QDateTime
+from qgis.PyQt.QtGui import QPixmap
 from qgis.PyQt.QtWidgets import (
     QCheckBox,
     QComboBox,
@@ -41,6 +40,11 @@ from qgis.PyQt.QtWidgets import (
     QVBoxLayout,
     QWidget,
 )
+from qgis.core import (
+    QgsCoordinateReferenceSystem,
+    QgsCoordinateTransform,
+    QgsProject,
+)
 
 from .config.constants import (
     LANGUAGES,
@@ -55,7 +59,6 @@ from .config.constants import (
 )
 from .config.managers import (
     ThesaurusManager, 
-    ContactsManager,
     ContactManager,
     TranslationManager, 
     LayerMetadataManager, 
@@ -217,12 +220,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         # Translate tab titles
         self.tabs.setTabText(
-            0, self.translation_manager.translate_ui("formLabels", "tabIdentification", "Identification")
+            0, self.translation_manager.translate_ui("formLabels", "tabDescription", "Description")
         )
-        self.tabs.setTabText(1, self.translation_manager.translate_ui("formLabels", "tabStatus", "Status and extents"))
-        self.tabs.setTabText(2, self.translation_manager.translate_ui("formLabels", "tabAccess", "Access and contact"))
+        self.tabs.setTabText(1, self.translation_manager.translate_ui("formLabels", "tabExtent", "Extent"))
+        self.tabs.setTabText(2, self.translation_manager.translate_ui("formLabels", "tabAccess", "Access and resources"))
         self.tabs.setTabText(
-            3, self.translation_manager.translate_ui("formLabels", "tabAssociated", "Associated and other")
+            3, self.translation_manager.translate_ui("formLabels", "tabUse", "Information for use")
         )
 
         layout = QVBoxLayout(self)
@@ -480,6 +483,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.resource_revision_date.setDisplayFormat("yyyy-MM-dd")
         self.resource_revision_date.setDateTime(QDateTime.currentDateTime())
 
+        self.status = QComboBox()
+        self.ui_helper.populate_combobox_with_translations(self.status, "progressCodes", PROGRESS_CODES)
+
         self.default_resource_locale = QComboBox()
         self.default_resource_locale.addItems(("DE", "FR", "IT", "EN"))
         # Pre-select current QGIS language, fallback to 'DE' if not found
@@ -510,6 +516,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         form.addRow(self._t("resourceCreationDate", "Date of creation"), self.resource_creation_date)
         form.addRow(self._t("resourceRevisionDate", "Date of update"), self.resource_revision_date)
+        form.addRow(self._t("status", "Status"), self.status)
         form.addRow(self._t("resourceLocale", "Resource locale"), self.default_resource_locale)
         form.addRow(self._t("topicCategory", "Topic category"), self.topic_category)
         form.addRow(self._t("subtopicCategory", "Sub topic category"), self.subtopic_category)
@@ -540,7 +547,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         layout.addWidget(keywords_group)
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t("tabIdentification", "Identification"))
+        self.tabs.addTab(scroll, self._t("tabDescription", "Description"))
 
         # Store keyword data for later export
         self.selected_keywords = []
@@ -774,7 +781,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         results_widget.clear()
         info_label.setText("Searching...")
         
-        success, formatted_results, error_msg = self.subtemplates_service.search_contacts_formatted(
+        _, formatted_results, error_msg = self.subtemplates_service.search_contacts_formatted(
             search_term=search_term,
             extract_resource_title_func=MetadataExtractionManager.extract_resource_title_object
         )
@@ -878,16 +885,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Regular form for editable fields
         form = QFormLayout()
 
-        self.status = QComboBox()
-        self.ui_helper.populate_combobox_with_translations(self.status, "progressCodes", PROGRESS_CODES)
-        self.maintenance_frequency = QComboBox()
-        self.ui_helper.populate_combobox_with_translations(
-            self.maintenance_frequency, "maintenanceFrequencies", MAINTENANCE_FREQUENCIES_CODES
-        )
-        self.reference_system = QLineEdit("EPSG:2056")
+        layer_crs = "EPSG:2056"
+        if self.layer and self.layer.crs() and self.layer.crs().isValid():
+            layer_crs = self.layer.crs().authid() or layer_crs
+        self.reference_system = QLineEdit(layer_crs)
 
-        form.addRow(self._t("status", "Status"), self.status)
-        form.addRow(self._t("maintenanceFrequency", "Maintenance and update frequency"), self.maintenance_frequency)
         form.addRow(self._t("referenceSystem", "Reference system"), self.reference_system)
         layout.addLayout(form)
 
@@ -929,10 +931,27 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.east.setRange(-180.0, 180.0)
         self.south.setRange(-90.0, 90.0)
         self.north.setRange(-90.0, 90.0)
-        self.west.setValue(5.956088)
-        self.east.setValue(10.492036)
-        self.south.setValue(45.817970)
-        self.north.setValue(47.808488)
+        if self.layer:
+            extent = self.layer.extent()
+            if not extent.isNull():
+                source_crs = self.layer.crs()
+                target_crs = QgsCoordinateReferenceSystem("EPSG:4326")
+                if source_crs and source_crs.isValid():
+                    transformed = QgsCoordinateTransform(
+                        source_crs,
+                        target_crs,
+                        QgsProject.instance(),
+                    )
+                    extent = transformed.transformBoundingBox(extent)
+                self.west.setValue(extent.xMinimum())
+                self.east.setValue(extent.xMaximum())
+                self.south.setValue(extent.yMinimum())
+                self.north.setValue(extent.yMaximum())
+        else:
+            self.west.setValue(5.956088)
+            self.east.setValue(10.492036)
+            self.south.setValue(45.817970)
+            self.north.setValue(47.808488)
         coord_layout.addRow(self._t("west", "West"), self.west)
         coord_layout.addRow(self._t("east", "East"), self.east)
         coord_layout.addRow(self._t("south", "South"), self.south)
@@ -954,145 +973,20 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         layout.addWidget(extent_group)
 
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t("tabStatus", "Status and extents"))
+        self.tabs.addTab(scroll, self._t("tabExtent", "Extent"))
 
     def _build_access_tab(self):
-        """Build Access and Contact tab with simplified structure."""
+        """Build the access and resources tab."""
         scroll, page = self._scroll_tab()
         layout = QVBoxLayout(page)
 
-        # Initialize multilingual contact storage
-        self.metadata_contact_multilingual = {}
-        self.metadata_contact_multilingual_org = {}
-        self.metadata_contact_contact_person = ""
+        # Initialize multilingual data-contact storage
         self.resource_poc_multilingual = {}
         self.resource_poc_multilingual_org = {}
         self.resource_poc_contact_person = ""
         self.resource_owner_multilingual = {}
         self.resource_owner_multilingual_org = {}
         self.resource_owner_contact_person = ""
-
-        # ===== METADATA CONTACT (With search) =====
-        metadata_group = QGroupBox(self._t("metadataContactLabel", "Metadata Contact"))
-        metadata_layout = QVBoxLayout(metadata_group)
-
-        # Metadata contact search bar (auto-search on text change)
-        self.metadata_contact_search = QLineEdit()
-        self.metadata_contact_search.setPlaceholderText(
-            self._t("searchForContacts", "Search for contact (min 2 chars)...")
-        )
-        self.metadata_contact_search.textChanged.connect(self._on_metadata_contact_search_changed)
-        metadata_layout.addWidget(self.metadata_contact_search)
-
-        # Metadata contact results list
-        self.metadata_contact_results = QListWidget()
-        self.metadata_contact_results.itemClicked.connect(self._on_metadata_contact_selected)
-        self.metadata_contact_results.setMaximumHeight(120)
-        self.metadata_contact_info = QLabel(self._t("contactNoSearch", "No search"))
-        metadata_layout.addWidget(QLabel(self._t("contactResults", "Results:")))
-        metadata_layout.addWidget(self.metadata_contact_results)
-        metadata_layout.addWidget(self.metadata_contact_info)
-
-        # Metadata contact form (populated from search)
-        metadata_form = QFormLayout()
-        self.metadata_contact_name = QLineEdit()
-        self.metadata_contact_email = QLineEdit()
-        self.metadata_contact_org = QLineEdit()
-
-        metadata_form.addRow(self._t("metadataContactName", "Name"), self.metadata_contact_name)
-        metadata_form.addRow(self._t("metadataContactEmail", "Email"), self.metadata_contact_email)
-        metadata_form.addRow(self._t("organizationLabel", "Organization"), self.metadata_contact_org)
-
-        metadata_layout.addLayout(metadata_form)
-
-        layout.addWidget(metadata_group)
-
-        # ===== DATA CONTACT (Tabbed: POC + Owner) =====
-        data_contact_group = QGroupBox(self._t("dataContact", "Data Contact"))
-        data_contact_layout = QVBoxLayout(data_contact_group)
-
-        # Create tabs for POC and Owner
-        contact_tabs = QTabWidget()
-
-        # POC TAB
-        poc_widget = QWidget()
-        poc_layout = QVBoxLayout(poc_widget)
-
-        # POC search bar (auto-search on text change)
-        self.resource_poc_search = QLineEdit()
-        self.resource_poc_search.setPlaceholderText(self._t("searchForContacts", "Search for contact (min 2 chars)..."))
-        self.resource_poc_search.textChanged.connect(self._on_resource_poc_search_changed)
-        poc_layout.addWidget(self.resource_poc_search)
-
-        # POC results list
-        self.resource_poc_results = QListWidget()
-        self.resource_poc_results.itemClicked.connect(self._on_resource_poc_selected)
-        self.resource_poc_results.setMaximumHeight(120)
-        poc_layout.addWidget(QLabel(self._t("contactResults", "Results:")))
-        poc_layout.addWidget(self.resource_poc_results)
-
-        # POC info label
-        self.resource_poc_info = QLabel("")
-        self.resource_poc_info.setStyleSheet("color: gray; font-size: 10px;")
-        poc_layout.addWidget(self.resource_poc_info)
-
-        # POC manual entry fields
-        poc_form = QFormLayout()
-        self.resource_poc_name = QLineEdit()
-        self.resource_poc_email = QLineEdit()
-        self.resource_poc_org = QLineEdit()
-        poc_form.addRow(self._t("name", "Name"), self.resource_poc_name)
-        poc_form.addRow(self._t("email", "Email"), self.resource_poc_email)
-        poc_form.addRow(self._t("organizationLabel", "Organization"), self.resource_poc_org)
-        poc_layout.addLayout(poc_form)
-
-        contact_tabs.addTab(poc_widget, self._t("pointOfContact", "Point of Contact"))
-
-        # OWNER TAB
-        owner_widget = QWidget()
-        owner_layout = QVBoxLayout(owner_widget)
-
-        # Owner search bar (auto-search on text change)
-        self.resource_owner_search = QLineEdit()
-        self.resource_owner_search.setPlaceholderText(
-            self._t("searchForContacts", "Search for contact (min 2 chars)...")
-        )
-        self.resource_owner_search.textChanged.connect(self._on_resource_owner_search_changed)
-        owner_layout.addWidget(self.resource_owner_search)
-
-        # Owner results list
-        self.resource_owner_results = QListWidget()
-        self.resource_owner_results.itemClicked.connect(self._on_resource_owner_selected)
-        self.resource_owner_results.setMaximumHeight(120)
-        owner_layout.addWidget(QLabel(self._t("contactResults", "Results:")))
-        owner_layout.addWidget(self.resource_owner_results)
-
-        # Owner info label
-        self.resource_owner_info = QLabel("")
-        self.resource_owner_info.setStyleSheet("color: gray; font-size: 10px;")
-        owner_layout.addWidget(self.resource_owner_info)
-
-        # Owner manual entry fields
-        owner_form = QFormLayout()
-        self.resource_owner_name = QLineEdit()
-        self.resource_owner_email = QLineEdit()
-        self.resource_owner_org = QLineEdit()
-        owner_form.addRow(self._t("name", "Name"), self.resource_owner_name)
-        owner_form.addRow(self._t("email", "Email"), self.resource_owner_email)
-        owner_form.addRow(self._t("organizationLabel", "Organization"), self.resource_owner_org)
-        owner_layout.addLayout(owner_form)
-
-        contact_tabs.addTab(owner_widget, self._t("ownerOfResource", "Owner of the Resource"))
-
-        data_contact_layout.addWidget(contact_tabs)
-        layout.addWidget(data_contact_group)
-
-        # ===== LEGAL CONSTRAINTS =====
-        layout.addWidget(QLabel(self._t("legalConstraints", "Legal constraints / other constraints")))
-        self.legal_constraint = QComboBox()
-        for key, label in self.translation_manager.get_legal_terms_list():
-            self.legal_constraint.addItem(label, key)
-        layout.addWidget(self.legal_constraint)
 
         # ===== ONLINE RESOURCES =====
         online_group = QGroupBox(self._t("onlineResources", "Online resources"))
@@ -1130,8 +1024,96 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         online_buttons.addStretch()
         online_layout.addLayout(online_buttons)
         layout.addWidget(online_group)
+
+        # ===== UPDATE FREQUENCY =====
+        self.maintenance_frequency = QComboBox()
+        self.ui_helper.populate_combobox_with_translations(
+            self.maintenance_frequency, "maintenanceFrequencies", MAINTENANCE_FREQUENCIES_CODES
+        )
+        update_form = QFormLayout()
+        update_form.addRow(
+            self._t("maintenanceFrequency", "Maintenance and update frequency"),
+            self.maintenance_frequency,
+        )
+        layout.addLayout(update_form)
+
+        # ===== BASIC GEODATA =====
+        basic_group = QGroupBox(self._t("basicGeodata", "Basic geodata"))
+        basic_layout = QFormLayout(basic_group)
+        self.basic_geodata = QCheckBox(self.translation_manager.get_ui_string("basic_geodata_label"))
+        self.basic_geodata_id = QLineEdit()
+        self.basic_geodata_level = QComboBox()
+        self.ui_helper.populate_combobox_with_translations(
+            self.basic_geodata_level,
+            "basicGeodataLevels",
+            BASIC_GEODATA_LEVELS,
+        )
+        basic_layout.addRow("", self.basic_geodata)
+        basic_layout.addRow(self._t("basicGeodataId", "Basic geodata identifier"), self.basic_geodata_id)
+        basic_layout.addRow(self._t("basicGeodataLevel", "Legal level"), self.basic_geodata_level)
+        layout.addWidget(basic_group)
+
+        # ===== DATA CONTACT (POC + OWNER) =====
+        data_contact_group = QGroupBox(self._t("dataContact", "Data Contact"))
+        data_contact_layout = QVBoxLayout(data_contact_group)
+        contact_tabs = QTabWidget()
+
+        poc_widget = QWidget()
+        poc_layout = QVBoxLayout(poc_widget)
+        self.resource_poc_search = QLineEdit()
+        self.resource_poc_search.setPlaceholderText(
+            self._t("searchForContacts", "Search for contact (min 2 chars)...")
+        )
+        self.resource_poc_search.textChanged.connect(self._on_resource_poc_search_changed)
+        poc_layout.addWidget(self.resource_poc_search)
+        self.resource_poc_results = QListWidget()
+        self.resource_poc_results.itemClicked.connect(self._on_resource_poc_selected)
+        self.resource_poc_results.setMaximumHeight(120)
+        poc_layout.addWidget(QLabel(self._t("contactResults", "Results:")))
+        poc_layout.addWidget(self.resource_poc_results)
+        self.resource_poc_info = QLabel("")
+        self.resource_poc_info.setStyleSheet("color: gray; font-size: 10px;")
+        poc_layout.addWidget(self.resource_poc_info)
+        poc_form = QFormLayout()
+        self.resource_poc_name = QLineEdit()
+        self.resource_poc_email = QLineEdit()
+        self.resource_poc_org = QLineEdit()
+        poc_form.addRow(self._t("name", "Name"), self.resource_poc_name)
+        poc_form.addRow(self._t("email", "Email"), self.resource_poc_email)
+        poc_form.addRow(self._t("organizationLabel", "Organization"), self.resource_poc_org)
+        poc_layout.addLayout(poc_form)
+        contact_tabs.addTab(poc_widget, self._t("pointOfContact", "Point of Contact"))
+
+        owner_widget = QWidget()
+        owner_layout = QVBoxLayout(owner_widget)
+        self.resource_owner_search = QLineEdit()
+        self.resource_owner_search.setPlaceholderText(
+            self._t("searchForContacts", "Search for contact (min 2 chars)...")
+        )
+        self.resource_owner_search.textChanged.connect(self._on_resource_owner_search_changed)
+        owner_layout.addWidget(self.resource_owner_search)
+        self.resource_owner_results = QListWidget()
+        self.resource_owner_results.itemClicked.connect(self._on_resource_owner_selected)
+        self.resource_owner_results.setMaximumHeight(120)
+        owner_layout.addWidget(QLabel(self._t("contactResults", "Results:")))
+        owner_layout.addWidget(self.resource_owner_results)
+        self.resource_owner_info = QLabel("")
+        self.resource_owner_info.setStyleSheet("color: gray; font-size: 10px;")
+        owner_layout.addWidget(self.resource_owner_info)
+        owner_form = QFormLayout()
+        self.resource_owner_name = QLineEdit()
+        self.resource_owner_email = QLineEdit()
+        self.resource_owner_org = QLineEdit()
+        owner_form.addRow(self._t("name", "Name"), self.resource_owner_name)
+        owner_form.addRow(self._t("email", "Email"), self.resource_owner_email)
+        owner_form.addRow(self._t("organizationLabel", "Organization"), self.resource_owner_org)
+        owner_layout.addLayout(owner_form)
+        contact_tabs.addTab(owner_widget, self._t("ownerOfResource", "Owner of the Resource"))
+
+        data_contact_layout.addWidget(contact_tabs)
+        layout.addWidget(data_contact_group)
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t("tabAccess", "Access and contact"))
+        self.tabs.addTab(scroll, self._t("tabAccess", "Access and resources"))
 
         # Initialize with one empty row
         self._add_online_row()
@@ -1174,6 +1156,19 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         scroll, page = self._scroll_tab()
         layout = QVBoxLayout(page)
 
+        self.metadata_contact_multilingual = {}
+        self.metadata_contact_multilingual_org = {}
+        self.metadata_contact_contact_person = ""
+
+        # ===== LEGAL CONSTRAINTS =====
+        legal_group = QGroupBox(self._t("legalConstraints", "Legal constraints"))
+        legal_layout = QVBoxLayout(legal_group)
+        self.legal_constraint = QComboBox()
+        for key, label in self.translation_manager.get_legal_terms_list():
+            self.legal_constraint.addItem(label, key)
+        legal_layout.addWidget(self.legal_constraint)
+        layout.addWidget(legal_group)
+
         associated_group = QGroupBox(self._t("associatedResources", "Associated resources"))
         associated_layout = QVBoxLayout(associated_group)
         self.associated_table = QTableWidget(0, 6)
@@ -1208,19 +1203,34 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Initialize with one empty row
         self._add_associated_row()
 
-        basic_group = QGroupBox(self._t("basicGeodata", "Basic geodata"))
-        basic_layout = QFormLayout(basic_group)
-        self.basic_geodata = QCheckBox(self.translation_manager.get_ui_string("basic_geodata_label"))
-        self.basic_geodata_id = QLineEdit()
-        self.basic_geodata_level = QComboBox()
-        # Populate with translated level names, keeping codes as userData
-        self.ui_helper.populate_combobox_with_translations(self.basic_geodata_level, "basicGeodataLevels", BASIC_GEODATA_LEVELS)
-        basic_layout.addRow("", self.basic_geodata)
-        basic_layout.addRow(self._t("basicGeodataId", "Basic geodata identifier"), self.basic_geodata_id)
-        basic_layout.addRow(self._t("basicGeodataLevel", "Legal level"), self.basic_geodata_level)
-        layout.addWidget(basic_group)
+        # ===== METADATA CONTACT =====
+        metadata_group = QGroupBox(self._t("metadataContactLabel", "Metadata contact"))
+        metadata_layout = QVBoxLayout(metadata_group)
+        self.metadata_contact_search = QLineEdit()
+        self.metadata_contact_search.setPlaceholderText(
+            self._t("searchForContacts", "Search for contact (min 2 chars)...")
+        )
+        self.metadata_contact_search.textChanged.connect(self._on_metadata_contact_search_changed)
+        metadata_layout.addWidget(self.metadata_contact_search)
+        self.metadata_contact_results = QListWidget()
+        self.metadata_contact_results.itemClicked.connect(self._on_metadata_contact_selected)
+        self.metadata_contact_results.setMaximumHeight(120)
+        self.metadata_contact_info = QLabel(self._t("contactNoSearch", "No search"))
+        metadata_layout.addWidget(QLabel(self._t("contactResults", "Results:")))
+        metadata_layout.addWidget(self.metadata_contact_results)
+        metadata_layout.addWidget(self.metadata_contact_info)
+        metadata_form = QFormLayout()
+        self.metadata_contact_name = QLineEdit()
+        self.metadata_contact_email = QLineEdit()
+        self.metadata_contact_org = QLineEdit()
+        metadata_form.addRow(self._t("metadataContactName", "Name"), self.metadata_contact_name)
+        metadata_form.addRow(self._t("metadataContactEmail", "Email"), self.metadata_contact_email)
+        metadata_form.addRow(self._t("organizationLabel", "Organization"), self.metadata_contact_org)
+        metadata_layout.addLayout(metadata_form)
+        layout.addWidget(metadata_group)
+
         layout.addStretch()
-        self.tabs.addTab(scroll, self._t("basicGeodata", "Basic geodata"))
+        self.tabs.addTab(scroll, self._t("tabUse", "Information for use"))
 
     def _append_manual_extent(self, extent_parent, ex_extent=False):
         """Append manual extent entry with coordinates.
@@ -1254,15 +1264,49 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             ET.SubElement(wrapper, self.q("gco", "Decimal")).text = format(value, ".6f")
 
     def validate(self):
+        missing_fields = []
+
         if not any(field.text().strip() for field in self.title_fields.values()):
-            self.ui_helper.show_warning("requiredFieldTitle", "pleaseEnterTitle")
-            return False
+            missing_fields.append(self._t("title", "Title"))
         if not any(field.toPlainText().strip() for field in self.abstract_fields.values()):
-            self.ui_helper.show_warning("requiredFieldTitle", "pleaseEnterAbstract")
-            return False
+            missing_fields.append(self._t("abstract", "Abstract"))
+
+        has_keyword = any(
+            self.xml_helper.table_text(self.keywords_table, row, 0)
+            for row in range(self.keywords_table.rowCount())
+        )
+        if not has_keyword:
+            missing_fields.append(self._t("keyword", "Keyword"))
+
+        if not self.resource_creation_date.dateTime().isValid():
+            missing_fields.append(self._t("resourceCreationDate", "Date of creation"))
+        if not self.maintenance_frequency.currentData():
+            missing_fields.append(self._t("maintenanceFrequency", "Maintenance and update frequency"))
+
+        has_extent = (
+            bool(self.extent_subtemplate_uuid)
+            or bool(self.extent_description.text().strip())
+            or all(spin.value() is not None for spin in (self.west, self.east, self.south, self.north))
+        )
+        if not has_extent:
+            missing_fields.append(self._t("extent", "Extent"))
+
+        if not self.legal_constraint.currentData():
+            missing_fields.append(self._t("legalConstraints", "Legal constraints"))
+        if not self.default_resource_locale.currentText().strip():
+            missing_fields.append(self._t("resourceLocale", "Default resource locale"))
         if not self.resource_poc_name.text().strip():
-            self.ui_helper.show_warning("requiredFieldTitle", "pleaseEnterContact")
+            missing_fields.append(self._t("pointOfContact", "Resource point of contact"))
+
+        if missing_fields:
+            fields_text = "\n".join(f"- {field}" for field in missing_fields)
+            self.ui_helper.show_warning(
+                "requiredFieldTitle",
+                "pleaseCompleteMandatoryFields",
+                fields=fields_text,
+            )
             return False
+
         return True
 
     def _post_process_xml_for_export_lxml(self, root_lxml):
@@ -1309,66 +1353,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         except Exception as e:
             self.logger.error(f"[FeatureCatalogue Export] ✗ Error during post-processing: {str(e)}", exc_info=True)
             return None
-
-    def _post_process_xml_for_export(self, xml_bytes: bytes) -> bytes:
-        """
-        Post-process XML before export: auto-populate FeatureCatalogue from layer attributes.
-        Also applies pretty-printing to the entire document for readability.
-
-        Args:
-            xml_bytes: XML as bytes
-
-        Returns:
-            Processed XML as bytes
-        """
-        try:
-            from lxml import etree as lxml_etree
-
-            # Parse with lxml
-            try:
-                root_lxml = lxml_etree.fromstring(xml_bytes)
-            except lxml_etree.XMLSyntaxError as e:
-                self.logger.error(f"[FeatureCatalogue Export] XML parse error: {str(e)}")
-                return xml_bytes
-
-            # Auto-populate FeatureCatalogue if layer is available
-            if self.layer:
-                # Get current UI language for feature descriptions
-                current_language = "DE"  # Default
-                if self.translation_manager:
-                    current_language = self.translation_manager.get_language()
-                
-                success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
-                    root_lxml,
-                    layer=self.layer,
-                    language=current_language
-                )
-                if success:
-                    self.logger.info(f"[FeatureCatalogue Export] ✓ Auto-populated: {msg}")
-                else:
-                    self.logger.debug(f"[FeatureCatalogue Export] Auto-population skipped: {msg}")
-            else:
-                self.logger.debug("[FeatureCatalogue Export] No active layer, skipping auto-population")
-
-            # Apply pretty-printing to entire document
-            try:
-                xml_bytes = lxml_etree.tostring(
-                    root_lxml,
-                    encoding='utf-8',
-                    xml_declaration=True,
-                    pretty_print=True
-                )
-                
-                self.logger.info("[FeatureCatalogue Export] ✓ Applied pretty-printing")
-            except Exception as e:
-                self.logger.error(f"[FeatureCatalogue Export] Error serializing XML: {str(e)}")
-                return xml_bytes
-
-            return xml_bytes
-
-        except Exception as e:
-            self.logger.error(f"[FeatureCatalogue Export] ✗ Error during post-processing: {str(e)}", exc_info=True)
-            return xml_bytes
 
     def build_xml(self):
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
@@ -1429,7 +1413,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
                 else:
                     print(
-                        f"[Metadata Contact Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data"
+                        "[Metadata Contact Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data"
                     )
                     # Fallback to form-based construction
                     if self.metadata_contact_name.text().strip() or self.metadata_contact_email.text().strip():
@@ -1620,7 +1604,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     print(f"[Resource POC Export] Using subtemplate XML (UUID: {self.resource_poc_subtemplate_uuid})")
                 else:
                     print(
-                        f"[Resource POC Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data"
+                        "[Resource POC Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data"
                     )
                     # Fallback to form-based construction
                     if self.resource_poc_name.text().strip() or self.resource_poc_email.text().strip():
@@ -1686,7 +1670,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                     )
                 else:
                     print(
-                        f"[Resource Owner Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data"
+                        "[Resource Owner Export] Warning: CI_Responsibility not found in subtemplate XML, falling back to form data"
                     )
                     # Fallback to form-based construction
                     if self.resource_owner_name.text().strip() or self.resource_owner_email.text().strip():
@@ -1782,7 +1766,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
             except Exception as e:
                 print(f"[Extent Export] Error using subtemplate: {e}")
-                print(f"[Extent Export] Falling back to manual coordinates")
+                print("[Extent Export] Falling back to manual coordinates")
                 # Fallback to manual coordinates
                 self._append_manual_extent(extent, ex_extent=True)
         else:
@@ -1969,7 +1953,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if self.basic_geodata_id.text().strip():
                 geodata_id_value = self.basic_geodata_id.text().strip()
                 # Create basicGeodataID with PT_FreeText_PropertyType (like in template)
-                temp_fields = {lang: QLineEdit(geodata_id_value) for lang in LANGUAGES}
                 geodata_id = ET.SubElement(che_basic_info, self.q("che", "basicGeodataID"))
                 # Manually create PT_FreeText structure to avoid _free_text helper
                 geodata_id.set(self.q("xsi", "type"), "lan:PT_FreeText_PropertyType")
@@ -2203,7 +2186,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Validate XSD before export (optional warning)
             valid, validation_msg = self.validate_against_xsd(xml_bytes)
             if not valid:
-                msg_text = self.translation_manager.get_message("continueExportAnyway", msg=validation_msg)
                 if not self.ui_helper.show_question("xsdValidationFailed", "continueExportAnyway", msg=validation_msg):
                     return False
 
@@ -2240,13 +2222,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             xml = self.build_xml()
             # Convert Element to bytes for XSD validation
             xml_bytes = ET.tostring(xml, encoding="utf-8", xml_declaration=True)
-            valid, validation_message = self.validate_against_xsd(xml_bytes)
+            valid, _ = self.validate_against_xsd(xml_bytes)
             if valid:
                 self.ui_helper.show_info("successTitle", "successTitle")
             else:
                 self.ui_helper.show_error("validationErrorTitle", "validationErrorTitle")
             return valid
-        except Exception as exc:
+        except Exception:
             self.ui_helper.show_error("validationErrorTitle", "validationErrorTitle")
             return False
 
@@ -2408,6 +2390,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         # Reset dropdowns
         self.topic_category.setCurrentIndex(0)
         self.maintenance_frequency.setCurrentIndex(0)
+        self.status.setCurrentIndex(0)
 
         # Reset extent display
         self.extent_info_label.setText("-")
@@ -2472,8 +2455,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if self.geonetwork_service.is_authenticated():
                 self._update_geocat_status(True)
 
-    def _on_geocat_login_successful(self, message: str):
+    def _on_geocat_login_successful(self, message: str, authenticated_service=None):
         """Handle successful geocat login."""
+        if authenticated_service is not None:
+            self.geonetwork_service = authenticated_service
+
         user_info = self.geonetwork_service.get_user_info()
         api_username = user_info.get("username") if user_info else None
         self.geocat_username = (
@@ -2538,7 +2524,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
             return xml_bytes, temp_path
 
-        except Exception as e:
+        except Exception:
             self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
             return None, None
 
@@ -2552,7 +2538,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             return
 
         # Generate XML in memory
-        xml_bytes, temp_path = self._generate_xml_in_memory()
+        _, temp_path = self._generate_xml_in_memory()
         if not temp_path:
             return
 
@@ -2566,7 +2552,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
             upload_dialog.exec_()
 
-        except Exception as e:
+        except Exception:
             self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
             # Clean up temp file
             if os.path.exists(temp_path):

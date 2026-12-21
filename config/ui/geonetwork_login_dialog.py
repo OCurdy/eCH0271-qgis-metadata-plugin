@@ -6,7 +6,7 @@ from qgis.PyQt.QtWidgets import (
     QDialog, QVBoxLayout, QHBoxLayout, QLabel, QLineEdit, 
     QPushButton, QComboBox, QMessageBox, QCheckBox
 )
-from qgis.PyQt.QtCore import Qt, pyqtSignal, QTimer
+from qgis.PyQt.QtCore import pyqtSignal, QTimer
 
 from ..api.geonetwork_service import GeoNetworkService
 from ..managers.credentials_manager import CredentialsManager
@@ -25,7 +25,7 @@ class GeoNetworkLoginDialog(QDialog):
     """
     
     # Signals
-    login_successful = pyqtSignal(str)  # Emits success message
+    login_successful = pyqtSignal(str, object)  # Emits success message and authenticated service
     login_failed = pyqtSignal(str)      # Emits error message
     
     def __init__(self, parent=None):
@@ -162,7 +162,7 @@ class GeoNetworkLoginDialog(QDialog):
                 
                 self.status_label.setText(message)
                 self.status_label.setStyleSheet("color: green;")
-                self.login_successful.emit(message)
+                self.login_successful.emit(message, self.geonetwork_service)
                 
                 # Close dialog after short delay
                 QTimer.singleShot(500, self.accept)
