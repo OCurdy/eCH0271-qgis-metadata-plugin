@@ -2475,7 +2475,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
     def _on_geocat_login_successful(self, message: str):
         """Handle successful geocat login."""
         user_info = self.geonetwork_service.get_user_info()
-        self.geocat_username = user_info.get("username", "Unknown") if user_info else "Unknown"
+        api_username = user_info.get("username") if user_info else None
+        self.geocat_username = (
+            api_username
+            or getattr(self.geonetwork_service, "username", None)
+            or "Unknown"
+        )
         self.geocat_logged_in = True
         self._update_geocat_status(True)
 

@@ -42,6 +42,7 @@ class GeoNetworkService:
         self.xsrf_token: Optional[str] = None
         self.group_id: Optional[str] = None
         self.user_info: Optional[Dict] = None
+        self.username: Optional[str] = None
         self.authenticated = False
     
     def set_environment(self, env: str) -> None:
@@ -70,6 +71,7 @@ class GeoNetworkService:
         
         try:
             self.set_environment(environment)
+            self.username = username
             self.session = requests.Session()
             self.session.auth = (username, password)
             self.session.verify = True  # Enable SSL verification
@@ -102,7 +104,11 @@ class GeoNetworkService:
             self.group_id = self._resolve_workspace_group_id()
             
             self.authenticated = True
-            user_name = self.user_info.get('username', 'Unknown')
+            user_name = (
+                self.user_info.get('username')
+                if isinstance(self.user_info, dict) and self.user_info.get('username')
+                else self.username
+            ) or 'Unknown'
             
             return True, f"Successfully authenticated as {user_name}"
             
@@ -210,6 +216,7 @@ class GeoNetworkService:
         self.xsrf_token = None
         self.group_id = None
         self.user_info = None
+        self.username = None
         self.authenticated = False
     
     def is_authenticated(self) -> bool:
