@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Contact management for eCH-0271 metadata."""
 
 import json

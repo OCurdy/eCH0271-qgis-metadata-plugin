@@ -1,10 +1,12 @@
-# -*- coding: utf-8 -*-
 """Translation manager for loading localized UI translations from JSON files."""
 
 import json
 import os
+import logging
 from pathlib import Path
 from typing import Dict, Any, Optional
+
+LOGGER = logging.getLogger("TranslationManager")
 
 
 class TranslationManager:
@@ -45,6 +47,47 @@ class TranslationManager:
         else:
             # Fallback to English if language not available
             self.current_language = 'EN'
+    
+    def detect_qgis_language(self) -> str:
+        """Detect QGIS application language and set it.
+        
+        Returns:
+            Detected language code (DE, EN, FR, IT, RM)
+        """
+        lang_map = {'DE': 'DE', 'FR': 'FR', 'IT': 'IT', 'EN': 'EN', 'RM': 'RM'}
+        locale_candidates = []
+
+        try:
+            from qgis.core import QgsApplication, QgsSettings
+            from qgis.PyQt.QtCore import QLocale
+
+            settings_locale = QgsSettings().value('locale/userLocale', '', type=str)
+            if settings_locale:
+                locale_candidates.append(settings_locale)
+
+            app = QgsApplication.instance()
+            if app is not None and hasattr(app, 'locale'):
+                app_locale = app.locale()
+                if hasattr(app_locale, 'name'):
+                    locale_candidates.append(app_locale.name())
+                elif isinstance(app_locale, str):
+                    locale_candidates.append(app_locale)
+
+            locale_candidates.append(QLocale().name())
+        except Exception as exc:
+            LOGGER.warning("Could not read QGIS locale candidates: %s", exc)
+
+        for locale_value in locale_candidates:
+            if not locale_value:
+                continue
+            lang_code = str(locale_value)[:2].upper()
+            detected_lang = lang_map.get(lang_code)
+            if detected_lang:
+                self.set_language(detected_lang)
+                return detected_lang
+
+        self.current_language = 'EN'
+        return 'EN'
     
     def get_language(self) -> str:
         """Get the current language.
@@ -257,10 +300,13 @@ class TranslationManager:
     def get_current_language_code(self, target_format: str = 'geo') -> str:
         """Get current language code in specified format.
         
-        Converts from QGIS internal format to GeoNetwork format or vice versa.
+        Converts from QGIS internal format to various target formats.
         
         Args:
-            target_format: Output format ('geo' or 'qgis', default 'geo')
+            target_format: Output format ('geo', 'qgis', 'iso639-1', default 'geo')
+                - 'geo': GeoNetwork format (fra, ger, ita, eng, roh)
+                - 'qgis': QGIS format in uppercase (DE, FR, IT, EN, RM)
+                - 'iso639-1': ISO 639-1 format in lowercase (de, fr, it, en, rm)
         
         Returns:
             Language code in target format
@@ -277,8 +323,18 @@ class TranslationManager:
                 'RM': 'roh',
             }
             return lang_map.get(current, 'fra')  # Default to French
+        elif target_format == 'iso639-1':
+            # Convert QGIS format to ISO 639-1 lowercase
+            lang_map = {
+                'DE': 'de',
+                'FR': 'fr',
+                'IT': 'it',
+                'EN': 'en',
+                'RM': 'rm',
+            }
+            return lang_map.get(current, 'fr')  # Default to French
         else:
-            # Return QGIS format as-is
+            # Return QGIS format as-is (uppercase)
             return current
     
     def get_legal_terms_list(self) -> list:

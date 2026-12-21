@@ -7,7 +7,7 @@ sys.path.insert(0, '.')
 
 from datetime import datetime
 from xml.etree import ElementTree as ET
-from config.thesaurus_manager import ThesaurusManager
+from config.managers import ThesaurusManager
 from config.constants import LANGUAGES, NAMESPACES
 
 def q(prefix, name):

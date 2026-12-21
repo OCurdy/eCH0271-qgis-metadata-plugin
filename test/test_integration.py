@@ -18,7 +18,7 @@ try:
     from config.constants import LANGUAGES, NAMESPACES, TOPIC_CATEGORIES_CODES
     print(f"✓ Constants loaded: {len(LANGUAGES)} languages")
     
-    from config.thesaurus_manager import ThesaurusManager
+    from config.managers import ThesaurusManager
     print(f"✓ ThesaurusManager imported")
     
     # Test 2: Thesaurus loading

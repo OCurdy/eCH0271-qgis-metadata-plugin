@@ -205,6 +205,7 @@
     "xsdValidationFailed": "Validaziun XSD betg reussida",
     "continueExportAnyway": "{msg}\n\nContinuar l'export?",
     "exportErrorTitle": "Errur d'export",
+    "exportErrorMsg": "Errur d'export: {exc}",
     "fileNotCreated": "La datoteca n'ha betg vegnì creada:\n{path}",
     "fileIsEmpty": "La datoteca è vegnida creada, ma è vida:\n{path}",
     "writeErrorTitle": "Errur d'escritura",

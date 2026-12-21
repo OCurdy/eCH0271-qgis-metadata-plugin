@@ -13,7 +13,7 @@ try:
     print("=" * 60)
     print("TEST 1: TranslationManager Import")
     print("=" * 60)
-    from config.translation_manager import TranslationManager
+    from config.managers import TranslationManager
     print("✓ TranslationManager imported successfully")
     
     # Test 2: Initialize TranslationManager

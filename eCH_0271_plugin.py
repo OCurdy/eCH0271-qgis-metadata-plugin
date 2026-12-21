@@ -28,8 +28,7 @@ from qgis.PyQt.QtWidgets import QAction
 
 # Import the code for the dialog
 from .eCH_0271_plugin_dialog import eCH0271Dialog
-from .config.translation_manager import TranslationManager
-from .config.layer_metadata_manager import LayerMetadataManager
+from .config.managers import TranslationManager, LayerMetadataManager
 import os.path
 
 
@@ -53,10 +52,10 @@ class eCH0271:
         self.translation_manager = TranslationManager(self.plugin_dir)
         
         # Detect QGIS interface language and set it in translation manager
-        qgis_locale = QgsSettings().value('locale/userLocale', QLocale().name())
-        self._set_plugin_language(qgis_locale)
+        self.translation_manager.detect_qgis_language()
         
         # initialize Qt translation (for UI strings)
+        qgis_locale = QgsSettings().value('locale/userLocale', QLocale().name())
         locale = qgis_locale[0:2]
         locale_path = os.path.join(
             self.plugin_dir,
@@ -74,28 +73,7 @@ class eCH0271:
 
         # Check if plugin was started the first time in current QGIS session
         # Must be set in initGui() to survive plugin reloads
-        self.first_start = None
-    
-    def _set_plugin_language(self, qgis_locale: str) -> None:
-        """Map QGIS locale to supported plugin languages.
-        
-        Args:
-            qgis_locale: QGIS locale string (e.g., 'de_CH', 'fr_FR', 'it_IT', 'en_US', 'rm_CH')
-        """
-        # Map locale to our supported languages
-        locale_prefix = qgis_locale[0:2].upper()
-        
-        # Mapping of QGIS locales to our language codes
-        language_mapping = {
-            'DE': 'DE',  # German
-            'FR': 'FR',  # French
-            'IT': 'IT',  # Italian
-            'EN': 'EN',  # English
-            'RM': 'RM',  # Romansh
-        }
-        
-        plugin_language = language_mapping.get(locale_prefix, 'EN')
-        self.translation_manager.set_language(plugin_language)
+        self.first_start = None    
 
     # noinspection PyMethodMayBeStatic
     def tr(self, message):

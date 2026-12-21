@@ -1,19 +1,22 @@
-# -*- coding: utf-8 -*-
 """XML Namespaces and core constants for eCH-0271 plugin."""
 
 LANGUAGES = ('DE', 'FR', 'IT', 'EN', 'RM')
 
 NAMESPACES = {
     'che': 'http://geocat.ch/che',
+    'cat': 'http://standards.iso.org/iso/19115/-3/cat/1.0',
     'cit': 'http://standards.iso.org/iso/19115/-3/cit/2.0',
+    'fcc': 'http://standards.iso.org/iso/19110/fcc/1.0',
     'gco': 'http://standards.iso.org/iso/19115/-3/gco/1.0',
     'gex': 'http://standards.iso.org/iso/19115/-3/gex/1.0',
     'gcx': 'http://standards.iso.org/iso/19115/-3/gcx/1.0',
+    'gfc': 'http://standards.iso.org/iso/19110/gfc/1.1',
     'lan': 'http://standards.iso.org/iso/19115/-3/lan/1.0',
     'mcc': 'http://standards.iso.org/iso/19115/-3/mcc/1.0',
     'mco': 'http://standards.iso.org/iso/19115/-3/mco/1.0',
     'mdb': 'http://standards.iso.org/iso/19115/-3/mdb/2.0',
     'mmi': 'http://standards.iso.org/iso/19115/-3/mmi/1.0',
+    'mrc': 'http://standards.iso.org/iso/19115/-3/mrc/2.0',
     'mri': 'http://standards.iso.org/iso/19115/-3/mri/1.0',
     'mrd': 'http://standards.iso.org/iso/19115/-3/mrd/1.0',
     'msr': 'http://standards.iso.org/iso/19115/-3/msr/2.0',

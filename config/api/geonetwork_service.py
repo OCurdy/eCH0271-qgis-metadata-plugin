@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """GeoNetwork Service - Authentication and metadata upload to geocat.
 
 Provides access to GeoNetwork API for uploading XML metadata records.
@@ -13,6 +12,8 @@ except ImportError:
 
 import json
 from typing import Dict, Optional, Tuple, Any
+
+from .geocat_client import GEOCATClient
 
 
 class GeoNetworkService:
@@ -35,11 +36,13 @@ class GeoNetworkService:
     
     def __init__(self):
         """Initialize the GeoNetwork service."""
+        self.client = GEOCATClient()
         self.base_url: Optional[str] = None
         self.session: Optional[Any] = None
         self.xsrf_token: Optional[str] = None
         self.group_id: Optional[str] = None
         self.user_info: Optional[Dict] = None
+        self.username: Optional[str] = None
         self.authenticated = False
     
     def set_environment(self, env: str) -> None:
@@ -68,6 +71,7 @@ class GeoNetworkService:
         
         try:
             self.set_environment(environment)
+            self.username = username
             self.session = requests.Session()
             self.session.auth = (username, password)
             self.session.verify = True  # Enable SSL verification
@@ -95,15 +99,16 @@ class GeoNetworkService:
                 "accept": "application/json"
             })
             
-            # Extract group ID (default group for user or first group)
-            groups = self.user_info.get('groups', [])
-            if groups:
-                self.group_id = str(groups[0].get('id', 1))
-            else:
-                self.group_id = '1'  # Default group
+            # Resolve an actual workspace. Never default to group ID 1: in
+            # GeoNetwork, group 1 may exist but may not be a workspace.
+            self.group_id = self._resolve_workspace_group_id()
             
             self.authenticated = True
-            user_name = self.user_info.get('username', 'Unknown')
+            user_name = (
+                self.user_info.get('username')
+                if isinstance(self.user_info, dict) and self.user_info.get('username')
+                else self.username
+            ) or 'Unknown'
             
             return True, f"Successfully authenticated as {user_name}"
             
@@ -113,6 +118,30 @@ class GeoNetworkService:
             return False, f"Timeout error: {str(e)}"
         except Exception as e:
             return False, f"Authentication error: {str(e)}"
+
+    def _resolve_workspace_group_id(self) -> Optional[str]:
+        """Resolve an upload workspace ID without guessing group 1."""
+        try:
+            response = self.session.get(
+                f"{self.base_url}/groups",
+                headers={'accept': 'application/json'}
+            )
+            if response.status_code != 200:
+                return None
+
+            groups = response.json()
+            if not isinstance(groups, list):
+                return None
+
+            for group in groups:
+                if isinstance(group, dict) and group.get('type') == 'Workspace':
+                    group_id = group.get('id')
+                    if group_id is not None:
+                        return str(group_id)
+        except Exception:
+            return None
+
+        return None
     
     def upload_xml(self, xml_file_path: str, 
                    uuid_processing: str = 'OVERWRITE',
@@ -136,17 +165,20 @@ class GeoNetworkService:
             return False, "requests library not available", None
         
         try:
+            params = {
+                'metadataType': 'METADATA',
+                'uuidProcessing': uuid_processing,
+                'rejectIfInvalid': 'true' if reject_if_invalid else 'false',
+                'publishToAll': 'true' if publish_to_all else 'false'
+            }
+            if self.group_id:
+                params['group'] = self.group_id
+
             with open(xml_file_path, 'rb') as f:
                 response = self.session.post(
                     f"{self.base_url}/records",
                     files={'file': (xml_file_path.split('/')[-1], f, 'text/xml')},
-                    params={
-                        'metadataType': 'METADATA',
-                        'uuidProcessing': uuid_processing,
-                        'group': self.group_id,
-                        'rejectIfInvalid': 'true' if reject_if_invalid else 'false',
-                        'publishToAll': 'true' if publish_to_all else 'false'
-                    }
+                    params=params
                 )
             
             if response.status_code not in (200, 201):
@@ -184,6 +216,7 @@ class GeoNetworkService:
         self.xsrf_token = None
         self.group_id = None
         self.user_info = None
+        self.username = None
         self.authenticated = False
     
     def is_authenticated(self) -> bool:

@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Credentials Manager - Secure storage of geocat credentials.
 
 Stores and retrieves geocat login credentials using QSettings.

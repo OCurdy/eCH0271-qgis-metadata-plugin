@@ -1,4 +1,3 @@
-# -*- coding: utf-8 -*-
 """Layer metadata manager for eCH-0271 plugin."""
 
 import os
