@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<schema xmlns="http://www.w3.org/2001/XMLSchema" elementFormDefault="qualified">
+  <import namespace="http://geocat.ch/che" schemaLocation="eCH-0271-1-0-0.xsd"/>
+  <import namespace="http://standards.iso.org/iso/19110/gfc/1.1" schemaLocation="../../19110/gfc/1.1/gfc.xsd"/>
+</schema>

@@ -1147,6 +1147,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.online_table.setItem(row, col, item)
         # Column 1: Protocol (QComboBox)
         combo = QComboBox()
+        combo.addItem("", "")
         for code in PROTOCOL_CODES:
             label = self.translation_manager.translate("protocolTypes", code, code)
             combo.addItem(label, code)
@@ -1163,6 +1164,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             self.associated_table.setItem(row, col, item)
         # Column 5: Association type (QComboBox)
         combo = QComboBox()
+        combo.addItem("", "")
         for code in ASSOCIATION_TYPES_CODES:
             label = self.translation_manager.translate("associationTypes", code, code)
             combo.addItem(label, code)
@@ -1916,6 +1918,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             association_type = self.xml_helper.table_combo_code(self.associated_table, row, 5)
             if not any(title_values) and not association_type:
                 continue
+            if not association_type:
+                self.logger.debug("[Associated Resource] Skipping row %s: missing association type", row)
+                continue
             associated = ET.SubElement(identification, self.q("mri", "associatedResource"))
             md_associated = ET.SubElement(associated, self.q("mri", "MD_AssociatedResource"))
             if any(title_values):
@@ -2092,6 +2097,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         plugin_dir = os.path.dirname(__file__)
         xsd_candidates = (
+            os.path.join(plugin_dir, "eCH-0271-1-0-0", "standards.iso.org", "19115", "-3", "eCH-0271-1-0-0-validation.xsd"),
             os.path.join(plugin_dir, "eCH-0271-1-0-0", "standards.iso.org", "19115", "-3", "eCH-0271-1-0-0.xsd"),
             os.path.join(plugin_dir, "eCH-0271.xsd"),
         )
@@ -2162,9 +2168,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Build XML with ElementTree
             xml_root = self.build_xml()
             xml_bytes = ET.tostring(xml_root, encoding="utf-8", xml_declaration=True)
+            parser = lxml_etree.XMLParser(remove_blank_text=True)
 
             # Convert to lxml and ensure all namespaces are declared at root
-            root_lxml = lxml_etree.fromstring(xml_bytes)
+            root_lxml = lxml_etree.fromstring(xml_bytes, parser=parser)
             
             # Rebuild root element with all namespaces declared at root level
             # This ensures proper xmlns declarations without redundancy
@@ -2183,8 +2190,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             # Pass the lxml root directly to avoid re-parsing
             xml_bytes_processed = self._post_process_xml_for_export_lxml(root_lxml)
             if xml_bytes_processed:
-                root_lxml = lxml_etree.fromstring(xml_bytes_processed)
-            
+                root_lxml = lxml_etree.fromstring(xml_bytes_processed, parser=parser)
+
+            lxml_etree.indent(root_lxml, space="   ")
             xml_bytes = lxml_etree.tostring(
                 root_lxml,
                 encoding='utf-8',

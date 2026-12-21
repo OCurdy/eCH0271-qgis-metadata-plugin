@@ -2,8 +2,11 @@
 
 import json
 import os
+import logging
 from pathlib import Path
 from typing import Dict, Any, Optional
+
+LOGGER = logging.getLogger("TranslationManager")
 
 
 class TranslationManager:
@@ -44,6 +47,47 @@ class TranslationManager:
         else:
             # Fallback to English if language not available
             self.current_language = 'EN'
+    
+    def detect_qgis_language(self) -> str:
+        """Detect QGIS application language and set it.
+        
+        Returns:
+            Detected language code (DE, EN, FR, IT, RM)
+        """
+        lang_map = {'DE': 'DE', 'FR': 'FR', 'IT': 'IT', 'EN': 'EN', 'RM': 'RM'}
+        locale_candidates = []
+
+        try:
+            from qgis.core import QgsApplication, QgsSettings
+            from qgis.PyQt.QtCore import QLocale
+
+            settings_locale = QgsSettings().value('locale/userLocale', '', type=str)
+            if settings_locale:
+                locale_candidates.append(settings_locale)
+
+            app = QgsApplication.instance()
+            if app is not None and hasattr(app, 'locale'):
+                app_locale = app.locale()
+                if hasattr(app_locale, 'name'):
+                    locale_candidates.append(app_locale.name())
+                elif isinstance(app_locale, str):
+                    locale_candidates.append(app_locale)
+
+            locale_candidates.append(QLocale().name())
+        except Exception as exc:
+            LOGGER.warning("Could not read QGIS locale candidates: %s", exc)
+
+        for locale_value in locale_candidates:
+            if not locale_value:
+                continue
+            lang_code = str(locale_value)[:2].upper()
+            detected_lang = lang_map.get(lang_code)
+            if detected_lang:
+                self.set_language(detected_lang)
+                return detected_lang
+
+        self.current_language = 'EN'
+        return 'EN'
     
     def get_language(self) -> str:
         """Get the current language.

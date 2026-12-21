@@ -147,10 +147,12 @@ class FeatureCatalogueManager:
         Returns:
             Root XML element of FeatureCatalogue
         """
-        # Create MD_FeatureCatalogue element without nsmap
-        # (namespaces are already declared at document root)
+        # Create MD_FeatureCatalogue element with EMPTY nsmap
+        # Empty nsmap tells lxml to inherit namespaces from parent
+        # This prevents redundant xmlns declarations
         md_fc = etree.Element(
-            f"{{{NAMESPACES['mrc']}}}MD_FeatureCatalogue"
+            f"{{{NAMESPACES['mrc']}}}MD_FeatureCatalogue",
+            nsmap={}  # Empty nsmap = inherit from parent
         )
 
         # Create featureCatalogue wrapper
