@@ -97,12 +97,9 @@ class GeoNetworkService:
                 "accept": "application/json"
             })
             
-            # Extract group ID (default group for user or first group)
-            groups = self.user_info.get('groups', [])
-            if groups:
-                self.group_id = str(groups[0].get('id', 1))
-            else:
-                self.group_id = '1'  # Default group
+            # Resolve an actual workspace. Never default to group ID 1: in
+            # GeoNetwork, group 1 may exist but may not be a workspace.
+            self.group_id = self._resolve_workspace_group_id()
             
             self.authenticated = True
             user_name = self.user_info.get('username', 'Unknown')
@@ -115,6 +112,30 @@ class GeoNetworkService:
             return False, f"Timeout error: {str(e)}"
         except Exception as e:
             return False, f"Authentication error: {str(e)}"
+
+    def _resolve_workspace_group_id(self) -> Optional[str]:
+        """Resolve an upload workspace ID without guessing group 1."""
+        try:
+            response = self.session.get(
+                f"{self.base_url}/groups",
+                headers={'accept': 'application/json'}
+            )
+            if response.status_code != 200:
+                return None
+
+            groups = response.json()
+            if not isinstance(groups, list):
+                return None
+
+            for group in groups:
+                if isinstance(group, dict) and group.get('type') == 'Workspace':
+                    group_id = group.get('id')
+                    if group_id is not None:
+                        return str(group_id)
+        except Exception:
+            return None
+
+        return None
     
     def upload_xml(self, xml_file_path: str, 
                    uuid_processing: str = 'OVERWRITE',
@@ -138,17 +159,20 @@ class GeoNetworkService:
             return False, "requests library not available", None
         
         try:
+            params = {
+                'metadataType': 'METADATA',
+                'uuidProcessing': uuid_processing,
+                'rejectIfInvalid': 'true' if reject_if_invalid else 'false',
+                'publishToAll': 'true' if publish_to_all else 'false'
+            }
+            if self.group_id:
+                params['group'] = self.group_id
+
             with open(xml_file_path, 'rb') as f:
                 response = self.session.post(
                     f"{self.base_url}/records",
                     files={'file': (xml_file_path.split('/')[-1], f, 'text/xml')},
-                    params={
-                        'metadataType': 'METADATA',
-                        'uuidProcessing': uuid_processing,
-                        'group': self.group_id,
-                        'rejectIfInvalid': 'true' if reject_if_invalid else 'false',
-                        'publishToAll': 'true' if publish_to_all else 'false'
-                    }
+                    params=params
                 )
             
             if response.status_code not in (200, 201):
