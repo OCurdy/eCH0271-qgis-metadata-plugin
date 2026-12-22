@@ -525,10 +525,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             if topic_code:
                 self.ui_helper.populate_subtopic_for_topic(self.subtopic_category, topic_code)
 
-        form.addRow(self._t("resourceCreationDate", "Date of creation"), self.resource_creation_date)
+        form.addRow(self._req_label("resourceCreationDate", "Date of creation"), self.resource_creation_date)
         form.addRow(self._t("resourceRevisionDate", "Date of update"), self.resource_revision_date)
         form.addRow(self._t("status", "Status"), self.status)
-        form.addRow(self._t("resourceLocale", "Resource locale"), self.default_resource_locale)
+        form.addRow(self._req_label("resourceLocale", "Resource locale"), self.default_resource_locale)
         form.addRow(self._req_label("topicCategory", "Topic category"), self.topic_category)
         form.addRow(self._t("subtopicCategory", "Sub topic category"), self.subtopic_category)
         layout.addLayout(form)
@@ -1045,7 +1045,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         )
         update_form = QFormLayout()
         update_form.addRow(
-            self._t("maintenanceFrequency", "Maintenance and update frequency"),
+            self._req_label("maintenanceFrequency", "Maintenance and update frequency"),
             self.maintenance_frequency,
         )
         layout.addLayout(update_form)
