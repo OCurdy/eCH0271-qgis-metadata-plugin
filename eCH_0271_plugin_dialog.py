@@ -74,6 +74,7 @@ from .config.ui.dialog_helpers import DialogUIHelper
 from .config.xml import XMLHelper
 from .config.ui.keywords_search_widget import KeywordsSearchWidget
 from .config.api.subtemplates_service import SubtemplatesService
+from .config.managers.xlink_href_builder import XLinkHrefBuilder
 from .config.ui.extents_search_widget import ExtentsSearchWidget
 from .config.api.geonetwork_service import GeoNetworkService
 from .config.ui.geonetwork_login_dialog import GeoNetworkLoginDialog
@@ -374,6 +375,14 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         """
         return self.translation_manager.translate_ui("formLabels", key, default or key)
 
+    def _req_label(self, key, default=None):
+        """Return a bold QLabel for a required form field."""
+        lbl = QLabel(self._t(key, default))
+        font = lbl.font()
+        font.setBold(True)
+        lbl.setFont(font)
+        return lbl
+
     def _on_topic_category_changed(self):
         """Handle topic category selection change and filter subtopics.
 
@@ -393,9 +402,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         scroll.setWidget(page)
         return scroll, page
 
-    def _add_multilingual_fields(self, layout, label, multiline=False):
+    def _add_multilingual_fields(self, layout, label, multiline=False, required=False):
         fields = {}
         group = QGroupBox(label)
+        if required:
+            group.setStyleSheet("QGroupBox { font-weight: bold; } QGroupBox * { font-weight: normal; }")
         group_layout = QVBoxLayout(group)
 
         # Get current language from translation manager
@@ -468,9 +479,9 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         alternate_title_label = self.translation_manager.translate_ui("formLabels", "alternateTitle", "Alternate title")
         abstract_label = self.translation_manager.translate_ui("formLabels", "abstract", "Abstract")
 
-        self.title_fields = self._add_multilingual_fields(layout, title_label)
+        self.title_fields = self._add_multilingual_fields(layout, title_label, required=True)
         self.alternate_title_fields = self._add_multilingual_fields(layout, alternate_title_label)
-        self.abstract_fields = self._add_multilingual_fields(layout, abstract_label, multiline=True)
+        self.abstract_fields = self._add_multilingual_fields(layout, abstract_label, multiline=True, required=True)
 
         form = QFormLayout()
         self.resource_creation_date = QDateTimeEdit()
@@ -518,12 +529,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         form.addRow(self._t("resourceRevisionDate", "Date of update"), self.resource_revision_date)
         form.addRow(self._t("status", "Status"), self.status)
         form.addRow(self._t("resourceLocale", "Resource locale"), self.default_resource_locale)
-        form.addRow(self._t("topicCategory", "Topic category"), self.topic_category)
+        form.addRow(self._req_label("topicCategory", "Topic category"), self.topic_category)
         form.addRow(self._t("subtopicCategory", "Sub topic category"), self.subtopic_category)
         layout.addLayout(form)
 
         # Keywords management section
         keywords_group = QGroupBox(self._t("keywordsFromThesaurus", "Keywords from Thesaurus"))
+        keywords_group.setStyleSheet("QGroupBox { font-weight: bold; } QGroupBox * { font-weight: normal; }")
         keywords_layout = QVBoxLayout(keywords_group)
 
         # GeoNetwork search widget with live API suggestions
@@ -890,10 +902,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             layer_crs = self.layer.crs().authid() or layer_crs
         self.reference_system = QLineEdit(layer_crs)
 
-        form.addRow(self._t("referenceSystem", "Reference system"), self.reference_system)
+        form.addRow(self._req_label("referenceSystem", "Reference system"), self.reference_system)
         layout.addLayout(form)
 
         extent_group = QGroupBox(self._t("extent", "Extent"))
+        extent_group.setStyleSheet("QGroupBox { font-weight: bold; } QGroupBox * { font-weight: normal; }")
         extent_layout = QVBoxLayout(extent_group)
 
         # Description label
@@ -1055,6 +1068,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         # ===== DATA CONTACT (POC + OWNER) =====
         data_contact_group = QGroupBox(self._t("dataContact", "Data Contact"))
+        data_contact_group.setStyleSheet("QGroupBox { font-weight: bold; } QGroupBox * { font-weight: normal; }")
         data_contact_layout = QVBoxLayout(data_contact_group)
         contact_tabs = QTabWidget()
 
@@ -1162,6 +1176,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         # ===== LEGAL CONSTRAINTS =====
         legal_group = QGroupBox(self._t("legalConstraints", "Legal constraints"))
+        legal_group.setStyleSheet("QGroupBox { font-weight: bold; } QGroupBox * { font-weight: normal; }")
         legal_layout = QVBoxLayout(legal_group)
         self.legal_constraint = QComboBox()
         for key, label in self.translation_manager.get_legal_terms_list():
@@ -1205,6 +1220,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         # ===== METADATA CONTACT =====
         metadata_group = QGroupBox(self._t("metadataContactLabel", "Metadata contact"))
+        metadata_group.setStyleSheet("QGroupBox { font-weight: bold; } QGroupBox * { font-weight: normal; }")
         metadata_layout = QVBoxLayout(metadata_group)
         self.metadata_contact_search = QLineEdit()
         self.metadata_contact_search.setPlaceholderText(
@@ -1403,10 +1419,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in contact element and add to root
                     contact_elem = ET.SubElement(root, self.q("mdb", "contact"))
-                    # Add UUID reference
+                    # Add UUID reference with proper xlink:href URL
                     if self.metadata_contact_subtemplate_uuid:
                         contact_elem.set(self.q("xlink", "show"), "embed")
-                        contact_elem.set(self.q("xlink", "href"), self.metadata_contact_subtemplate_uuid)
+                        href_url = XLinkHrefBuilder.build_contact_href(self.metadata_contact_subtemplate_uuid, process="cit:role/cit:CI_RoleCode/@codeListValue~pointOfContact")
+                        contact_elem.set(self.q("xlink", "href"), href_url)
                     contact_elem.append(self.xml_helper.copy_element(ci_resp_elem))
                     print(
                         f"[Metadata Contact Export] Using subtemplate XML (UUID: {self.metadata_contact_subtemplate_uuid})"
@@ -1593,10 +1610,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     poc_elem = ET.SubElement(identification, self.q("mri", "pointOfContact"))
-                    # Add UUID reference
+                    # Add UUID reference with proper xlink:href URL
                     if self.resource_poc_subtemplate_uuid:
                         poc_elem.set(self.q("xlink", "show"), "embed")
-                        poc_elem.set(self.q("xlink", "href"), self.resource_poc_subtemplate_uuid)
+                        href_url = XLinkHrefBuilder.build_contact_href(self.resource_poc_subtemplate_uuid, process="cit:role/cit:CI_RoleCode/@codeListValue~pointOfContact")
+                        poc_elem.set(self.q("xlink", "href"), href_url)
                     ci_resp_copy = self.xml_helper.copy_element(ci_resp_elem)
                     # Force the correct role for POC
                     self.contact_manager.set_responsibility_role(ci_resp_copy, "pointOfContact")
@@ -1657,10 +1675,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if ci_resp_elem is not None:
                     # Wrap in pointOfContact element and add to identification
                     owner_elem = ET.SubElement(identification, self.q("mri", "pointOfContact"))
-                    # Add UUID reference
+                    # Add UUID reference with proper xlink:href URL
                     if self.resource_owner_subtemplate_uuid:
                         owner_elem.set(self.q("xlink", "show"), "embed")
-                        owner_elem.set(self.q("xlink", "href"), self.resource_owner_subtemplate_uuid)
+                        href_url = XLinkHrefBuilder.build_contact_href(self.resource_owner_subtemplate_uuid, process="cit:role/cit:CI_RoleCode/@codeListValue~owner")
+                        owner_elem.set(self.q("xlink", "href"), href_url)
                     ci_resp_copy = self.xml_helper.copy_element(ci_resp_elem)
                     # Force the correct role for Owner
                     self.contact_manager.set_responsibility_role(ci_resp_copy, "owner")
