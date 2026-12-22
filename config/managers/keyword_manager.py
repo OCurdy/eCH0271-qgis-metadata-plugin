@@ -5,6 +5,8 @@ import xml.etree.ElementTree as ET
 
 from PyQt5.QtWidgets import QTableWidget, QTableWidgetItem
 
+from .xlink_href_builder import XLinkHrefBuilder
+
 
 class KeywordManager:
     """Manages keyword selection, extraction, and XML building."""
@@ -209,7 +211,10 @@ class KeywordManager:
                 citation = ET.SubElement(thesaurus_elem, self.q("cit", "CI_Citation"))
                 title = ET.SubElement(citation, self.q("cit", "title"))
                 anchor = ET.SubElement(title, self.q("gcx", "Anchor"))
-                anchor.set("uuidref", kw_dict.get("thesaurus", ""))
+                # Build proper xlink:href URL for thesaurus reference
+                thesaurus_key = kw_dict.get("thesaurus", "")
+                href_url = XLinkHrefBuilder.build_keyword_href(thesaurus=thesaurus_key)
+                anchor.set(self.q("xlink", "href"), href_url)
                 anchor.text = kw_dict.get("thesaurus", "")
 
             # Add keyword type if present

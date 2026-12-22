@@ -16,6 +16,7 @@ from qgis.PyQt.QtWidgets import QListWidgetItem
 
 from ..api.subtemplates_service import SubtemplatesService
 from ..constants import NAMESPACES
+from .xlink_href_builder import XLinkHrefBuilder
 
 
 def _ns(prefix: str) -> str:
@@ -361,7 +362,9 @@ class ContactManager:
         )
         if uuidref:
             responsibility.set(_q("xlink", "show"), "embed")
-            responsibility.set(_q("xlink", "href"), uuidref)
+            # Build proper xlink:href URL for contact subtemplate
+            href_url = XLinkHrefBuilder.build_contact_href(uuidref, process=f"cit:role/cit:CI_RoleCode/@codeListValue~{role}")
+            responsibility.set(_q("xlink", "href"), href_url)
         
         ci = ET.SubElement(responsibility, _q("cit", "CI_Responsibility"))
         role_element = ET.SubElement(ci, _q("cit", "role"))
