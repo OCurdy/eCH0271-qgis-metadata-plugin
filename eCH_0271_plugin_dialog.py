@@ -3,14 +3,8 @@
 import json
 import logging
 import os
-import uuid
 from datetime import datetime, timezone
 from xml.etree import ElementTree as ET
-
-try:
-    from lxml import etree as lxml_etree
-except ImportError:
-    lxml_etree = None
 
 from qgis.PyQt import uic
 from qgis.PyQt.QtCore import Qt, QDateTime
@@ -69,9 +63,10 @@ from .config.managers import (
     MetadataExtractionManager,
     FormPopulationManager,
     FeatureCatalogueManager,
+    MetadataExportManager,
 )
 from .config.ui.dialog_helpers import DialogUIHelper
-from .config.xml import XMLHelper
+from .config.xml import XMLHelper, validate_xml_against_ech0271_xsd
 from .config.ui.keywords_search_widget import KeywordsSearchWidget
 from .config.api.subtemplates_service import SubtemplatesService
 from .config.managers.xlink_href_builder import XLinkHrefBuilder
@@ -203,10 +198,15 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.keyword_manager = KeywordManager(self.q)
         self.topic_category_manager = TopicCategoryManager(self.translation_manager)
         self.feature_catalogue_manager = FeatureCatalogueManager()
+        self.metadata_export_manager = MetadataExportManager(
+            feature_catalogue_manager=self.feature_catalogue_manager,
+            translation_manager=self.translation_manager,
+            logger=self.logger,
+        )
 
         # Initialize internal metadata tracking (not user-editable)
         # Use intelligent UUID recovery: check QGIS native metadata first, then XML, then generate new
-        self.metadata_uuid = self._recover_or_create_uuid()
+        self.metadata_uuid = self.metadata_manager.recover_or_create_uuid()
         self.metadata_creation_date = QDateTime.currentDateTime()  # Set creation date to now
         self.metadata_revision_date = QDateTime.currentDateTime()  # Set revision date to now
 
@@ -1325,51 +1325,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         return True
 
-    def _post_process_xml_for_export_lxml(self, root_lxml):
-        """
-        Post-process lxml root element: auto-populate FeatureCatalogue from layer attributes.
-
-        Args:
-            root_lxml: lxml Element (root)
-
-        Returns:
-            Serialized XML as bytes, or None if no processing needed
-        """
-        try:
-            from lxml import etree as lxml_etree
-
-            # Auto-populate FeatureCatalogue if layer is available
-            if self.layer:
-                # Get current UI language for feature descriptions
-                current_language = "DE"  # Default
-                if self.translation_manager:
-                    current_language = self.translation_manager.get_language()
-                
-                success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
-                    root_lxml,
-                    layer=self.layer,
-                    language=current_language
-                )
-                if success:
-                    self.logger.info(f"[FeatureCatalogue Export] ✓ Auto-populated: {msg}")
-                else:
-                    self.logger.debug(f"[FeatureCatalogue Export] Auto-population skipped: {msg}")
-            else:
-                self.logger.debug("[FeatureCatalogue Export] No active layer, skipping auto-population")
-
-            # Serialize and return
-            xml_bytes = lxml_etree.tostring(
-                root_lxml,
-                encoding='utf-8',
-                xml_declaration=True,
-                pretty_print=False  # Don't pretty-print here, we'll do it at the end
-            )
-            return xml_bytes
-
-        except Exception as e:
-            self.logger.error(f"[FeatureCatalogue Export] ✗ Error during post-processing: {str(e)}", exc_info=True)
-            return None
-
     def build_xml(self):
         now = datetime.now(timezone.utc).isoformat(timespec="seconds").replace("+00:00", "Z")
 
@@ -2094,63 +2049,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
     def validate_against_xsd(self, xml_bytes):
         """Validate XML against the local eCH-0271 XSD set when lxml is available."""
-        if lxml_etree is None:
-            return True, "Validation XSD ignorée: le module lxml n’est pas disponible."
-
         plugin_dir = os.path.dirname(__file__)
-        xsd_candidates = (
-            os.path.join(plugin_dir, "eCH-0271-1-0-0", "standards.iso.org", "19115", "-3", "eCH-0271-1-0-0-validation.xsd"),
-            os.path.join(plugin_dir, "eCH-0271-1-0-0", "standards.iso.org", "19115", "-3", "eCH-0271-1-0-0.xsd"),
-            os.path.join(plugin_dir, "eCH-0271.xsd"),
-        )
-        xsd_path = next((path for path in xsd_candidates if os.path.isfile(path)), None)
-        if xsd_path is None:
-            return True, "Validation XSD ignorée: eCH-0271-1-0-0.xsd est introuvable."
-
-        try:
-            xlink_path = os.path.join(plugin_dir, "eCH-0271-1-0-0", "others", "xlink", "xlink.xsd")
-            xml_path = os.path.join(plugin_dir, "eCH-0271-1-0-0", "others", "xlink", "xml.xsd")
-            iso19136_dir = os.path.join(plugin_dir, "eCH-0271-1-0-0", "others", "ISO19136")
-
-            class LocalResolver(lxml_etree.Resolver):
-                def resolve(self, url, public_id, context):
-                    # Résoudre les imports W3C xlink localement
-                    if url and ("www.w3.org/1999/xlink" in url or url.endswith("/xlink.xsd")):
-                        if os.path.isfile(xlink_path):
-                            return self.resolve_filename(xlink_path, context)
-                    # Résoudre les imports W3C XML localement
-                    if url and ("www.w3.org/2001/xml.xsd" in url or url.endswith("/xml.xsd")):
-                        if os.path.isfile(xml_path):
-                            return self.resolve_filename(xml_path, context)
-                    # Résoudre les fichiers GML localement (imports relatifs)
-                    if url:
-                        # Extraire le nom du fichier de l'URL (ex: "gml.xsd", "dictionary.xsd")
-                        filename = os.path.basename(url)
-                        gml_path = os.path.join(iso19136_dir, filename)
-                        if os.path.isfile(gml_path):
-                            return self.resolve_filename(gml_path, context)
-                    # Pour les autres ressources, retourner None
-                    return None
-
-            parser = lxml_etree.XMLParser(load_dtd=False, no_network=True, resolve_entities=False)
-            parser.resolvers.add(LocalResolver())
-            schema_doc = lxml_etree.parse(xsd_path, parser)
-            schema = lxml_etree.XMLSchema(schema_doc)
-        except lxml_etree.XMLSchemaParseError as exc:
-            return False, "Impossible de charger eCH-0271-1-0-0.xsd:\n{}".format(exc)
-        except lxml_etree.Error as exc:
-            return False, "Erreur de chargement du schéma XSD:\n{}".format(exc)
-
-        try:
-            document = lxml_etree.fromstring(xml_bytes)
-        except lxml_etree.XMLSyntaxError as exc:
-            return False, "XML mal formé:\n{}".format(exc)
-
-        if schema.validate(document):
-            return True, "XML valide selon eCH-0271-1-0-0.xsd."
-
-        errors = "\n".join(error.message for error in schema.error_log[-10:])
-        return False, "Le XML n’est pas valide selon eCH-0271-1-0-0.xsd:\n{}".format(errors)
+        return validate_xml_against_ech0271_xsd(xml_bytes, plugin_dir)
 
     def export_metadata(self):
         """Export metadata as eCH-0271 XML to file."""
@@ -2165,41 +2065,11 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             path += ".xml"
 
         try:
-            from lxml import etree as lxml_etree
-
-            # Build XML with ElementTree
             xml_root = self.build_xml()
-            xml_bytes = ET.tostring(xml_root, encoding="utf-8", xml_declaration=True)
-            parser = lxml_etree.XMLParser(remove_blank_text=True)
-
-            # Convert to lxml and ensure all namespaces are declared at root
-            root_lxml = lxml_etree.fromstring(xml_bytes, parser=parser)
-            
-            # Rebuild root element with all namespaces declared at root level
-            # This ensures proper xmlns declarations without redundancy
-            nsmap = {prefix: uri for prefix, uri in NAMESPACES.items()}
-            root_rebuilt = lxml_etree.Element(
-                root_lxml.tag,
-                attrib={k: v for k, v in root_lxml.attrib.items() if not k.startswith('{http://www.w3.org/2000/xmlns}')},
-                nsmap=nsmap
-            )
-            # Copy all children from original root
-            for child in root_lxml:
-                root_rebuilt.append(child)
-            root_lxml = root_rebuilt
-
-            # Auto-populate FeatureCatalogue from QGIS layer attributes before export
-            # Pass the lxml root directly to avoid re-parsing
-            xml_bytes_processed = self._post_process_xml_for_export_lxml(root_lxml)
-            if xml_bytes_processed:
-                root_lxml = lxml_etree.fromstring(xml_bytes_processed, parser=parser)
-
-            lxml_etree.indent(root_lxml, space="   ")
-            xml_bytes = lxml_etree.tostring(
-                root_lxml,
-                encoding='utf-8',
-                xml_declaration=True,
-                pretty_print=True  # This makes it readable!
+            xml_bytes = self.metadata_export_manager.render_export_xml_bytes(
+                xml_root=xml_root,
+                namespaces=NAMESPACES,
+                layer=self.layer,
             )
 
             # Validate XSD before export (optional warning)
@@ -2208,17 +2078,12 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if not self.ui_helper.show_question("xsdValidationFailed", "continueExportAnyway", msg=validation_msg):
                     return False
 
-            # Write to file
-            with open(path, "wb") as xml_file:
-                xml_file.write(xml_bytes)
-
-            # Verify file was written
-            if not os.path.isfile(path):
+            try:
+                file_size = self.metadata_export_manager.write_xml_file(path, xml_bytes)
+            except FileNotFoundError:
                 self.ui_helper.show_error("exportErrorTitle", "fileNotCreated", path=path)
                 return False
-
-            file_size = os.path.getsize(path)
-            if file_size == 0:
+            except ValueError:
                 self.ui_helper.show_error("exportErrorTitle", "fileIsEmpty", path=path)
                 return False
 
@@ -2260,51 +2125,6 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         self.layer = layer
         self.metadata_manager.set_layer(layer)
 
-    def _recover_or_create_uuid(self) -> str:
-        """Recover existing UUID or create a new one using intelligent fallback strategy.
-
-        Priority:
-        1. Check QGIS native layer metadata for identifier
-        2. Check already-saved eCH-0271 XML for UUID
-        3. Create new UUID
-
-        Returns:
-            UUID string
-        """
-        # Priority 1: Try to get from QGIS native metadata
-        if self.layer:
-            try:
-                qgis_meta = self.layer.metadata()
-                if qgis_meta and hasattr(qgis_meta, "identifier"):
-                    # identifier() returns string identifier if available
-                    identifier = qgis_meta.identifier()
-                    if identifier and identifier.strip():
-                        print(f"[UUID Recovery] Found identifier in QGIS native metadata: {identifier}")
-                        return identifier
-            except Exception as e:
-                print(f"[UUID Recovery] Could not read QGIS native metadata: {e}")
-
-        # Priority 2: Try to get from already-saved eCH-0271 XML
-        if self.layer:
-            try:
-                xml_string = self.metadata_manager.load_metadata_xml()
-                if xml_string:
-                    root = ET.fromstring(xml_string)
-                    # Look for UUID in metadataIdentifier/MD_Identifier/code/CharacterString
-                    uuid_elem = root.find(
-                        ".//{" + NAMESPACES["mcc"] + "}code/{" + NAMESPACES["gco"] + "}CharacterString"
-                    )
-                    if uuid_elem is not None and uuid_elem.text and uuid_elem.text.strip():
-                        print(f"[UUID Recovery] Found UUID in saved eCH-0271 XML: {uuid_elem.text}")
-                        return uuid_elem.text.strip()
-            except Exception as e:
-                print(f"[UUID Recovery] Could not read from saved XML: {e}")
-
-        # Priority 3: Create new UUID
-        new_uuid = str(uuid.uuid4())
-        print(f"[UUID Recovery] Creating new UUID: {new_uuid}")
-        return new_uuid
-
     def load_metadata_from_layer(self) -> bool:
         """Load metadata from the QGIS layer into the form.
 
@@ -2320,28 +2140,10 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             xml_string = self.metadata_manager.load_metadata_xml()
 
             if xml_string:
-                # Auto-populate FeatureCatalogue from layer attributes
-                try:
-                    from lxml import etree as lxml_etree
-                    
-                    # Parse with lxml for feature catalogue manager
-                    root_lxml = lxml_etree.fromstring(xml_string.encode('utf-8'))
-                    
-                    success, msg = self.feature_catalogue_manager.auto_populate_feature_catalogue(
-                        root_lxml,
-                        layer=self.layer
-                    )
-                    
-                    if success:
-                        # Convert back to string
-                        xml_string = lxml_etree.tostring(root_lxml, encoding='unicode')
-                        self.logger.info(f"[FeatureCatalogue] Auto-populated: {msg}")
-                    else:
-                        self.logger.debug(f"[FeatureCatalogue] Could not auto-populate: {msg}")
-                except Exception as e:
-                    self.logger.warning(f"[FeatureCatalogue] Error during auto-population: {str(e)}")
-                
-                # Parse XML and populate form with ET (ElementTree)
+                xml_string = self.metadata_export_manager.preprocess_loaded_xml_for_form(
+                    xml_string=xml_string,
+                    layer=self.layer,
+                )
                 FormPopulationManager.populate_form_from_xml(self, xml_string)
                 self.ui_helper.show_info("successTitle", "metadataLoadedFromLayer")
                 return True
@@ -2534,12 +2336,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
                 if reply != QMessageBox.Yes:
                     return None, None
 
-            # Save to temporary file
-            import tempfile
-
-            temp_fd, temp_path = tempfile.mkstemp(suffix=".xml", prefix="ech0271_")
-            os.write(temp_fd, xml_bytes)
-            os.close(temp_fd)
+            temp_path = self.metadata_export_manager.create_temp_xml_file(xml_bytes)
 
             return xml_bytes, temp_path
 
@@ -2573,25 +2370,19 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
         except Exception:
             self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
-            # Clean up temp file
-            if os.path.exists(temp_path):
-                os.remove(temp_path)
+            self.metadata_export_manager.cleanup_temp_file(temp_path)
 
     def _on_geocat_upload_successful(self, message: str, response_data: dict, temp_path: str):
         """Handle successful geocat upload."""
-        # Clean up temporary file
         try:
-            if os.path.exists(temp_path):
-                os.remove(temp_path)
+            self.metadata_export_manager.cleanup_temp_file(temp_path)
         except Exception:
             pass
 
     def _on_geocat_upload_failed(self, message: str, temp_path: str):
         """Handle failed geocat upload."""
-        # Clean up temporary file
         try:
-            if os.path.exists(temp_path):
-                os.remove(temp_path)
+            self.metadata_export_manager.cleanup_temp_file(temp_path)
         except Exception:
             pass
 

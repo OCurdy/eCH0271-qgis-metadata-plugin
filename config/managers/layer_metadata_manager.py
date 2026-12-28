@@ -1,6 +1,7 @@
 """Layer metadata manager for eCH-0271 plugin."""
 
 import os
+import uuid
 from pathlib import Path
 from xml.etree import ElementTree as ET
 from typing import Optional, Dict, Any
@@ -16,6 +17,7 @@ class LayerMetadataManager:
     NAMESPACES = {
         'mdb': 'http://standards.iso.org/iso/19115/-3/mdb/2.0',
         'mri': 'http://standards.iso.org/iso/19115/-3/mri/1.0',
+        'mcc': 'http://standards.iso.org/iso/19115/-3/mcc/1.0',
         'gco': 'http://standards.iso.org/iso/19115/-3/gco/1.0',
         'lan': 'http://standards.iso.org/iso/19115/-3/lan/1.0',
     }
@@ -293,6 +295,37 @@ class LayerMetadataManager:
         except Exception as e:
             print(f"Error updating QGIS metadata: {e}")
             return False
+
+    def recover_or_create_uuid(self) -> str:
+        """Recover existing UUID or create a new one using fallback strategy."""
+        if self.layer:
+            try:
+                qgis_meta = self.layer.metadata()
+                if qgis_meta and hasattr(qgis_meta, "identifier"):
+                    identifier = qgis_meta.identifier()
+                    if identifier and identifier.strip():
+                        print(f"[UUID Recovery] Found identifier in QGIS native metadata: {identifier}")
+                        return identifier
+            except Exception as e:
+                print(f"[UUID Recovery] Could not read QGIS native metadata: {e}")
+
+        if self.layer:
+            try:
+                xml_string = self.load_metadata_xml()
+                if xml_string:
+                    root = ET.fromstring(xml_string)
+                    uuid_elem = root.find(
+                        ".//{" + self.NAMESPACES["mcc"] + "}code/{" + self.NAMESPACES["gco"] + "}CharacterString"
+                    )
+                    if uuid_elem is not None and uuid_elem.text and uuid_elem.text.strip():
+                        print(f"[UUID Recovery] Found UUID in saved eCH-0271 XML: {uuid_elem.text}")
+                        return uuid_elem.text.strip()
+            except Exception as e:
+                print(f"[UUID Recovery] Could not read from saved XML: {e}")
+
+        new_uuid = str(uuid.uuid4())
+        print(f"[UUID Recovery] Creating new UUID: {new_uuid}")
+        return new_uuid
 
 
 class LayerMetadataIO:
