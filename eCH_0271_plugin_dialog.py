@@ -24,7 +24,6 @@ from qgis.PyQt.QtWidgets import (
     QLineEdit,
     QListWidget,
     QListWidgetItem,
-    QMessageBox,
     QPlainTextEdit,
     QPushButton,
     QScrollArea,
@@ -64,6 +63,8 @@ from .config.managers import (
     FormPopulationManager,
     FeatureCatalogueManager,
     MetadataExportManager,
+    GeocatWorkflowManager,
+    FormStateManager,
 )
 from .config.ui.dialog_helpers import DialogUIHelper
 from .config.xml import XMLHelper, validate_xml_against_ech0271_xsd
@@ -72,8 +73,6 @@ from .config.api.subtemplates_service import SubtemplatesService
 from .config.managers.xlink_href_builder import XLinkHrefBuilder
 from .config.ui.extents_search_widget import ExtentsSearchWidget
 from .config.api.geonetwork_service import GeoNetworkService
-from .config.ui.geonetwork_login_dialog import GeoNetworkLoginDialog
-from .config.ui.geonetwork_upload_dialog import GeoNetworkUploadDialog
 
 from qgis.core import QgsMapLayer
 
@@ -203,6 +202,8 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             translation_manager=self.translation_manager,
             logger=self.logger,
         )
+        self.geocat_workflow_manager = GeocatWorkflowManager()
+        self.form_state_manager = FormStateManager()
 
         # Initialize internal metadata tracking (not user-editable)
         # Use intelligent UUID recovery: check QGIS native metadata first, then XML, then generate new
@@ -2159,18 +2160,7 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
     def _update_metadata_info_display(self) -> None:
         """Update the metadata info display labels with current internal state."""
-        self.metadata_uuid_label.setText(self.metadata_uuid if self.metadata_uuid else "-")
-
-        # Format dates for display
-        creation_date_str = "-"
-        if self.metadata_creation_date and self.metadata_creation_date.isValid():
-            creation_date_str = self.metadata_creation_date.toString(Qt.ISODate)
-        self.metadata_creation_date_label.setText(creation_date_str)
-
-        revision_date_str = "-"
-        if self.metadata_revision_date and self.metadata_revision_date.isValid():
-            revision_date_str = self.metadata_revision_date.toString(Qt.ISODate)
-        self.metadata_revision_date_label.setText(revision_date_str)
+        self.form_state_manager.update_metadata_info_display(self)
 
     def _add_keyword_row(self, keyword: str, vocabulary: str = "default") -> None:
         """Add a keyword row to the keywords table.
@@ -2180,45 +2170,13 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
             vocabulary: Vocabulary name
         """
         try:
-            row = self.keywords_table.rowCount()
-            self.keywords_table.insertRow(row)
-
-            # Set cells (keyword, vocabulary, language, etc.)
-            keyword_item = QTableWidgetItem(keyword)
-            vocab_item = QTableWidgetItem(vocabulary)
-            lang_item = QTableWidgetItem("DE")
-
-            self.keywords_table.setItem(row, 0, keyword_item)  # keyword
-            self.keywords_table.setItem(row, 1, vocab_item)  # vocabulary
-            self.keywords_table.setItem(row, 2, lang_item)  # language
-
+            self.form_state_manager.add_keyword_row(self, keyword, vocabulary)
         except Exception as e:
             print(f"Error adding keyword row: {e}")
 
     def _clear_form(self) -> None:
         """Clear all form fields."""
-        # Clear multilingual fields
-        for field in self.title_fields.values():
-            if hasattr(field, "setText"):
-                field.setText("")
-            elif hasattr(field, "setPlainText"):
-                field.setPlainText("")
-
-        for field in self.abstract_fields.values():
-            if hasattr(field, "setPlainText"):
-                field.setPlainText("")
-
-        # Reset dropdowns
-        self.topic_category.setCurrentIndex(0)
-        self.maintenance_frequency.setCurrentIndex(0)
-        self.status.setCurrentIndex(0)
-
-        # Reset extent display
-        self.extent_info_label.setText("-")
-        self.extent_title = "-"
-        self.extent_change_date = "-"
-        self.extent_subtemplate_uuid = None
-        self.extent_subtemplate_xml = None
+        self.form_state_manager.clear_form(self)
 
     def save_metadata_to_layer(self) -> bool:
         """Save metadata from form to the QGIS layer.
@@ -2266,49 +2224,19 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
 
     def _on_geocat_login_clicked(self):
         """Handle geocat login button click."""
-        dialog = GeoNetworkLoginDialog(self)
-        dialog.login_successful.connect(self._on_geocat_login_successful)
-        dialog.login_failed.connect(self._on_geocat_login_failed)
-
-        if dialog.exec_() == QDialog.Accepted:
-            # Get the authenticated service from dialog
-            self.geonetwork_service = dialog.get_geonetwork_service()
-            if self.geonetwork_service.is_authenticated():
-                self._update_geocat_status(True)
+        self.geocat_workflow_manager.handle_login_clicked(self)
 
     def _on_geocat_login_successful(self, message: str, authenticated_service=None):
         """Handle successful geocat login."""
-        if authenticated_service is not None:
-            self.geonetwork_service = authenticated_service
-
-        user_info = self.geonetwork_service.get_user_info()
-        api_username = user_info.get("username") if user_info else None
-        self.geocat_username = (
-            api_username
-            or getattr(self.geonetwork_service, "username", None)
-            or "Unknown"
-        )
-        self.geocat_logged_in = True
-        self._update_geocat_status(True)
-
-        self.ui_helper.show_info_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
+        self.geocat_workflow_manager.handle_login_successful(self, message, authenticated_service)
 
     def _on_geocat_login_failed(self, message: str):
         """Handle failed geocat login."""
-        self.geocat_logged_in = False
-        self._update_geocat_status(False)
-        self.ui_helper.show_error_with_message(self.translation_manager.get_ui_string("geocatConnectionStatus"), message)
+        self.geocat_workflow_manager.handle_login_failed(self, message)
 
     def _update_geocat_status(self, logged_in: bool):
         """Update geocat button states based on login status."""
-        if logged_in:
-            self.geocat_login_button.setText(
-                f"{self.translation_manager.get_ui_string('geocatLogout')} ({self.geocat_username})"
-            )
-            self.geocat_push_button.setEnabled(True)
-        else:
-            self.geocat_login_button.setText(self.translation_manager.get_ui_string("loginGeocat"))
-            self.geocat_push_button.setEnabled(False)
+        self.geocat_workflow_manager.update_geocat_status(self, logged_in)
 
     def _generate_xml_in_memory(self) -> tuple:
         """Generate XML in memory without file dialog.
@@ -2316,112 +2244,20 @@ class eCH0271Dialog(QDialog, FORM_CLASS):
         Returns:
             Tuple of (xml_bytes: bytes or None, temp_path: str or None)
         """
-        if not self.validate():
-            return None, None
-
-        try:
-            # Build XML
-            xml_root = self.build_xml()
-            xml_bytes = ET.tostring(xml_root, encoding="utf-8", xml_declaration=True)
-
-            # Validate XSD
-            valid, validation_msg = self.validate_against_xsd(xml_bytes)
-            if not valid:
-                reply = QMessageBox.warning(
-                    self,
-                    self.translation_manager.get_message("xsdValidationFailed"),
-                    validation_msg,
-                    QMessageBox.Yes | QMessageBox.No,
-                )
-                if reply != QMessageBox.Yes:
-                    return None, None
-
-            temp_path = self.metadata_export_manager.create_temp_xml_file(xml_bytes)
-
-            return xml_bytes, temp_path
-
-        except Exception:
-            self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
-            return None, None
+        return self.geocat_workflow_manager.generate_xml_in_memory(self)
 
     def _on_geocat_push_clicked(self):
         """Handle push to geocat button click."""
-        if not self.geocat_logged_in:
-            self.ui_helper.show_warning_with_message(
-                self.translation_manager.get_ui_string("geocatConnectionStatus"),
-                self.translation_manager.get_ui_string("geocatLoginRequired"),
-            )
-            return
-
-        # Generate XML in memory
-        _, temp_path = self._generate_xml_in_memory()
-        if not temp_path:
-            return
-
-        try:
-            # Show upload dialog
-            upload_dialog = GeoNetworkUploadDialog(self.geonetwork_service, temp_path, self)
-            upload_dialog.upload_successful.connect(
-                lambda msg, data: self._on_geocat_upload_successful(msg, data, temp_path)
-            )
-            upload_dialog.upload_failed.connect(lambda msg: self._on_geocat_upload_failed(msg, temp_path))
-
-            upload_dialog.exec_()
-
-        except Exception:
-            self.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
-            self.metadata_export_manager.cleanup_temp_file(temp_path)
+        self.geocat_workflow_manager.handle_push_clicked(self)
 
     def _on_geocat_upload_successful(self, message: str, response_data: dict, temp_path: str):
         """Handle successful geocat upload."""
-        try:
-            self.metadata_export_manager.cleanup_temp_file(temp_path)
-        except Exception:
-            pass
+        self.geocat_workflow_manager.handle_upload_successful(self, message, response_data, temp_path)
 
     def _on_geocat_upload_failed(self, message: str, temp_path: str):
         """Handle failed geocat upload."""
-        try:
-            self.metadata_export_manager.cleanup_temp_file(temp_path)
-        except Exception:
-            pass
+        self.geocat_workflow_manager.handle_upload_failed(self, message, temp_path)
 
     def open_help(self) -> None:
         """Open help in browser - geocat standards and models page."""
-        help_url = "https://info.geocat.ch/fr/normes-et-modeles"
-        try:
-            # Try different methods to open URL
-            # Method 1: Try QgsGui.openBrowser (QGIS 3.26+)
-            try:
-                from qgis.gui import QgsGui
-
-                if hasattr(QgsGui, "openBrowser"):
-                    QgsGui.openBrowser(help_url)
-                    return
-            except (ImportError, AttributeError):
-                pass
-
-            # Method 2: Try QDesktopServices
-            try:
-                from qgis.PyQt.QtCore import QUrl
-                from qgis.PyQt.QtGui import QDesktopServices
-
-                QDesktopServices.openUrl(QUrl(help_url))
-                return
-            except (ImportError, AttributeError):
-                pass
-
-            # Method 3: Try webbrowser module
-            try:
-                import webbrowser
-
-                webbrowser.open(help_url, new=2)
-                return
-            except Exception:
-                pass
-
-            # If all methods fail, show error
-            raise RuntimeError("No browser available")
-
-        except Exception as e:
-            self.ui_helper.show_warning("helpOpenErrorTitle", "helpOpenErrorMsg", exc=str(e))
+        self.geocat_workflow_manager.open_help(self)

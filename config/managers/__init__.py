@@ -13,6 +13,8 @@ Provides modular managers and services:
 - TopicCategoryManager: Topic/subtopic category filtering and XML building
 - FeatureCatalogueManager: Auto-populate FeatureCatalogue from QGIS layer
 - MetadataExportManager: XML export serialization and post-processing pipeline
+- GeocatWorkflowManager: geocat login/upload/help workflow orchestration
+- FormStateManager: dialog state reset and metadata info display helpers
 """
 
 # Data managers
@@ -31,6 +33,8 @@ from .metadata_extraction_manager import MetadataExtractionManager
 from .form_population_manager import FormPopulationManager
 from .feature_catalogue_manager import FeatureCatalogueManager
 from .metadata_export_manager import MetadataExportManager
+from .geocat_workflow_manager import GeocatWorkflowManager
+from .form_state_manager import FormStateManager
 
 __all__ = [
     # Data managers
@@ -48,6 +52,8 @@ __all__ = [
     'FormPopulationManager',
     'FeatureCatalogueManager',
     'MetadataExportManager',
+    'GeocatWorkflowManager',
+    'FormStateManager',
 ]
 
 
