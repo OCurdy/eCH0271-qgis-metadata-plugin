@@ -1,2 +1,1 @@
-# import qgis libs so that ve set the correct sip api version
-import qgis   # pylint: disable=W0611  # NOQA
+"""Test package for the eCH-0271 QGIS plugin."""

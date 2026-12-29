@@ -65,16 +65,16 @@ Fill in the mandatory eCH-0271 fields:
 - **Distributions**: Link to data download/documentation
 - **Associated Resources**: Related datasets or services
 
-#### 4. Validate
+#### 3. Validate
 - Click **Validate** to check against eCH-0271 XSD schema
 - Fix any errors (missing required fields, invalid values)
 
-#### 5. Export XML
+#### 4. Export XML
 1. Click **Export XML**
 2. Save the `.xml` file
 3. Use for GeoCAT publication or archival
 
-#### 6. Push to GeoCAT (Optional)
+#### 5. Push to GeoCAT (Optional)
 - If you have GeoCAT credentials:
   1. Click **GeoCAT Login**
   2. Enter credentials
@@ -178,7 +178,21 @@ See [documentation/INDEX.md](documentation/INDEX.md) for:
 - Setting up development environment
 - Running with Docker
 - Running tests and linting
-- Project structure
+- Project structure and module responsibilities
+
+The dialog is intentionally a UI orchestration layer. Specialized behavior is split across:
+
+- `config/api/`: centralized GeoCAT HTTP client, GeoNetwork authentication/upload, keywords and subtemplates
+- `config/managers/`: domain managers, form state, metadata load/save and GeoCAT workflows
+- `config/xml/`: XML helpers, eCH-0271 builder and XSD validation
+- `config/ui/`: reusable PyQt dialogs and search widgets
+
+Code formatting follows Black with a 100-character line length:
+
+```bash
+black --check --line-length 100 eCH_0271_plugin_dialog.py config
+pylint --rcfile=pylintrc --disable=import-error eCH_0271_plugin_dialog.py config
+```
 
 ## 👥 Contributing
 
@@ -190,6 +204,6 @@ Contributions are welcome! See [documentation/INDEX.md](documentation/INDEX.md#c
 
 ---
 
-**Version**: 1.0.0  
-**Last Updated**: December 2026  
+**Version**: 1.0.0
+**Last Updated**: December 2026
 **Status**: 🟢 Stable

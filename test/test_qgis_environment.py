@@ -15,15 +15,26 @@ __copyright__ = "Copyright 2012, Australia Indonesia Facility for " "Disaster Re
 
 import os
 import unittest
-from qgis.core import QgsProviderRegistry, QgsCoordinateReferenceSystem, QgsRasterLayer
 
-from .utilities import get_qgis_app
+try:
+    from qgis.core import (
+        QgsCoordinateReferenceSystem,
+        QgsProviderRegistry,
+        QgsRasterLayer,
+    )
+    from .utilities import get_qgis_app
 
-QGIS_APP = get_qgis_app()
+    QGIS_APP = get_qgis_app()
+except ImportError:
+    QGIS_APP = None
 
 
 class QGISTest(unittest.TestCase):
     """Test the QGIS Environment"""
+
+    def setUp(self):
+        if QGIS_APP is None:
+            self.skipTest("QGIS is required")
 
     def test_qgis_environment(self):
         """QGIS environment has the expected providers"""

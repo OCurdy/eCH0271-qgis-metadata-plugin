@@ -31,7 +31,9 @@ class ContactsManager:
         """Initialize contact manager."""
         self.contacts: List[Dict] = []
 
-    def add_contact_from_search(self, name: str, email: str, org: str, multilingual_names: str = None) -> None:
+    def add_contact_from_search(
+        self, name: str, email: str, org: str, multilingual_names: str = None
+    ) -> None:
         """
         Add a contact from Elasticsearch search result.
 
@@ -41,7 +43,13 @@ class ContactsManager:
             org: Organization name
             multilingual_names: JSON string with multilingual names {lang: value}
         """
-        contact = {"name": name, "email": email, "org": org, "multilingual_names": {}, "source": "elasticsearch"}
+        contact = {
+            "name": name,
+            "email": email,
+            "org": org,
+            "multilingual_names": {},
+            "source": "elasticsearch",
+        }
 
         # Parse multilingual names if provided
         if multilingual_names:
@@ -61,7 +69,13 @@ class ContactsManager:
             email: Contact email
             org: Organization name (optional)
         """
-        contact = {"name": name, "email": email, "org": org, "multilingual_names": {}, "source": "manual"}
+        contact = {
+            "name": name,
+            "email": email,
+            "org": org,
+            "multilingual_names": {},
+            "source": "manual",
+        }
         self.contacts.append(contact)
 
     def get_contact(self, index: int) -> Optional[Dict]:

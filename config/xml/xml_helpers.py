@@ -11,14 +11,21 @@ class XMLHelper:
     def __init__(self, q_func):
         """
         Initialize XMLHelper.
-        
+
         Args:
             q_func: Qualified name function (e.g., self.q from dialog)
                    Maps (prefix, tag) -> "{namespace}tag"
         """
         self.q = q_func
 
-    def text(self, parent, tag_prefix: str, tag_name: str, text: Optional[str], lang: Optional[str] = None) -> ET.Element:
+    def text(
+        self,
+        parent,
+        tag_prefix: str,
+        tag_name: str,
+        text: Optional[str],
+        _lang: Optional[str] = None,
+    ) -> ET.Element:
         """
         Create a simple text element.
 
@@ -37,7 +44,9 @@ class XMLHelper:
             element.text = text
         return element
 
-    def free_text(self, parent, tag_prefix: str, tag_name: str, fields: Dict, set_nil_when_empty: bool = False) -> ET.Element:
+    def free_text(
+        self, parent, tag_prefix: str, tag_name: str, fields: Dict, set_nil_when_empty: bool = False
+    ) -> ET.Element:
         """
         Create a multilingual PT_FreeText element.
 
@@ -85,13 +94,17 @@ class XMLHelper:
             if value:
                 text_group = ET.SubElement(free_text, self.q("lan", "textGroup"))
                 localised = ET.SubElement(
-                    text_group, self.q("lan", "LocalisedCharacterString"), {"locale": "#" + language}
+                    text_group,
+                    self.q("lan", "LocalisedCharacterString"),
+                    {"locale": "#" + language},
                 )
                 localised.text = value
 
         return element
 
-    def append_locale(self, parent, language: str, is_resource: bool = False) -> Optional[ET.Element]:
+    def append_locale(
+        self, _parent, _language: str, is_resource: bool = False
+    ) -> Optional[ET.Element]:
         """
         Append locale element to parent.
 
@@ -164,7 +177,14 @@ class XMLHelper:
             tag_local = el.tag.split("}")[-1] if "}" in el.tag else el.tag
 
             # Add gml:id to GML geometric elements
-            if tag_local in ("MultiSurface", "Polygon", "LineString", "Point", "MultiPoint", "MultiLineString"):
+            if tag_local in (
+                "MultiSurface",
+                "Polygon",
+                "LineString",
+                "Point",
+                "MultiPoint",
+                "MultiLineString",
+            ):
                 gml_id_key = f"{gml_ns}id"
                 if gml_id_key not in el.attrib:
                     prefix = {
@@ -188,7 +208,9 @@ class XMLHelper:
 
         return copy
 
-    def extract_multilingual_text(self, element: Optional[ET.Element], default_lang: str = "DE") -> str:
+    def extract_multilingual_text(
+        self, element: Optional[ET.Element], default_lang: str = "DE"
+    ) -> str:
         """
         Extract text from a multilingual PT_FreeText element.
 
@@ -217,7 +239,6 @@ class XMLHelper:
                 locale = localised.get("locale", "").lstrip("#")
                 if locale == default_lang:
                     return localised.text
-        
 
         # Fall back to any localized version
         for text_group in element.findall(f"{lan_ns}textGroup"):
@@ -246,7 +267,9 @@ class XMLHelper:
                 if attr in el.attrib:
                     del el.attrib[attr]
 
-    def find_or_create_element(self, parent: ET.Element, tag_prefix: str, tag_name: str) -> ET.Element:
+    def find_or_create_element(
+        self, parent: ET.Element, tag_prefix: str, tag_name: str
+    ) -> ET.Element:
         """
         Find an element or create it if not found.
 
@@ -264,7 +287,9 @@ class XMLHelper:
             elem = ET.SubElement(parent, qualified_tag)
         return elem
 
-    def extract_extent_title(self, ex_extent: Optional[ET.Element], qgis_locale: str = "DE") -> Optional[str]:
+    def extract_extent_title(
+        self, ex_extent: Optional[ET.Element], qgis_locale: str = "DE"
+    ) -> Optional[str]:
         """
         Extract multilingual title from EX_Extent description.
 
@@ -306,7 +331,9 @@ class XMLHelper:
 
         return None
 
-    def extract_extent_coordinates(self, ex_extent: Optional[ET.Element]) -> Optional[Dict[str, float]]:
+    def extract_extent_coordinates(
+        self, ex_extent: Optional[ET.Element]
+    ) -> Optional[Dict[str, float]]:
         """
         Extract geographic bounding box coordinates from EX_Extent.
 

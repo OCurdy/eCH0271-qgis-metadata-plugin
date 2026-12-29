@@ -5,7 +5,7 @@ Welcome to the **eCH-0271 QGIS Metadata Plugin** documentation.
 ## 🎯 Choose Your Path
 
 ### 👤 I want to **use the plugin in QGIS**
-→ Read: **[README.md](../README.md)** 
+→ Read: **[README.md](../README.md)**
 - Installation instructions
 - How to open and use the plugin
 - Field reference and usage guide
@@ -31,7 +31,9 @@ Welcome to the **eCH-0271 QGIS Metadata Plugin** documentation.
 2. Read [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md) to set up dev environment
 3. Make your changes in a feature branch
 4. Run tests: `make test`
-5. Run linter: `make pylint`
+5. Run linting and formatting checks:
+   - `make pylint`
+   - `black --check --line-length 100 eCH_0271_plugin_dialog.py config`
 6. Commit with clear message: `git commit -m "Description"`
 7. Push and create a Pull Request
 
@@ -54,8 +56,9 @@ Welcome to the **eCH-0271 QGIS Metadata Plugin** documentation.
 1. Read [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md) → Installation prerequisites
 2. Run: `make docker-dev` to start development environment
 3. Make changes in your code editor
-4. Run: `make test` to verify
-5. Commit and push
+4. Run `make test`
+5. Run `black --check --line-length 100 eCH_0271_plugin_dialog.py config`
+6. Commit and push
 
 ### "I'm stuck - where do I find help?"
 - **For plugin usage**: See [../README.md](../README.md) → Troubleshooting
@@ -80,12 +83,12 @@ make docker-info
 ```
 
 ### Key Files for Development
-- `eCH_0271_plugin_dialog.py` - Main plugin dialog (3,900 lines)
+- `eCH_0271_plugin_dialog.py` - Main UI dialog and workflow facade
 - `config/` - Configuration modules
-  - `api/` - GeoNetwork API services
-  - `ui/` - PyQt search widgets
-  - `contacts_manager.py` - Contact data handling
-  - `translation_manager.py` - Multilingual translations
+  - `api/` - Centralized GeoCAT/GeoNetwork client and services
+  - `managers/` - Domain, persistence, form-state and workflow managers
+  - `ui/` - Reusable PyQt dialogs and search widgets
+  - `xml/` - XML builder, helpers and XSD validation
 - `i18n/` - Translation files (FR/DE/IT/EN/RM)
 - `test/` - Unit tests
 
@@ -98,19 +101,20 @@ make docker-info
 
 ## ❓ FAQ
 
-**Q: How do I install the plugin?**  
+**Q: How do I install the plugin?**
 A: See [../README.md](../README.md) → Installation
 
-**Q: How do I start developing?**  
+**Q: How do I start developing?**
 A: See [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md)
 
-**Q: Where is the main plugin code?**  
+**Q: Where is the main plugin code?**
 A: `eCH_0271_plugin_dialog.py` and `config/`
 
-**Q: How do I add translations?**  
-A: See [PROJECT_STRUCTURE.md](PROJECT_STRUCTURE.md) → i18n/ section
+**Q: How do I add translations?**
+A: Edit the files in `i18n/` and use the translation commands in
+[QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md).
 
-**Q: Which version of QGIS is supported?**  
+**Q: Which version of QGIS is supported?**
 A: QGIS 3.44+ (see [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md))
 
 ## 📊 Project Status
@@ -119,7 +123,7 @@ A: QGIS 3.44+ (see [QUICKSTART_DOCKER.md](QUICKSTART_DOCKER.md))
 |-----------|--------|
 | Core Plugin | ✅ Stable |
 | Auto-load Feature | ✅ Working |
-| Unit Tests | ✅ Passing (10+) |
+| Unit Tests | ✅ Available under `test/` |
 | Docker Setup | ✅ Configured |
 | Documentation | ✅ Complete |
 

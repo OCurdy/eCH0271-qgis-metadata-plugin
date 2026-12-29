@@ -82,7 +82,9 @@ class KeywordManager:
             if row < len(self.selected_keywords):
                 del self.selected_keywords[row]
 
-    def extract_keywords_from_xml(self, identification_elem: Optional[ET.Element], namespaces: Dict) -> None:
+    def extract_keywords_from_xml(
+        self, identification_elem: Optional[ET.Element], namespaces: Dict
+    ) -> None:
         """
         Extract keywords from descriptiveKeywords/MD_Keywords in XML.
 
@@ -96,11 +98,11 @@ class KeywordManager:
         self.selected_keywords = []
 
         try:
-            mri_ns = namespaces['mri']
-            cit_ns = namespaces['cit']
-            gcx_ns = namespaces['gcx']
-            lan_ns = namespaces['lan']
-            gco_ns = namespaces['gco']
+            mri_ns = namespaces["mri"]
+            cit_ns = namespaces["cit"]
+            gcx_ns = namespaces["gcx"]
+            lan_ns = namespaces["lan"]
+            gco_ns = namespaces["gco"]
 
             # Find all descriptiveKeywords groups
             for kw_group in identification_elem.findall(
@@ -113,9 +115,7 @@ class KeywordManager:
                 thesaurus_name = thesaurus_elem.text if thesaurus_elem is not None else ""
 
                 # Extract keyword type
-                type_elem = kw_group.find(
-                    f".//{{{mri_ns}}}type/{{{mri_ns}}}MD_KeywordTypeCode"
-                )
+                type_elem = kw_group.find(f".//{{{mri_ns}}}type/{{{mri_ns}}}MD_KeywordTypeCode")
                 kw_type = type_elem.get("codeListValue") if type_elem is not None else ""
 
                 # Extract all keywords
@@ -220,7 +220,7 @@ class KeywordManager:
             # Add keyword type if present
             if kw_dict.get("type"):
                 type_elem = ET.SubElement(md_keywords, self.q("mri", "type"))
-                code_elem = ET.SubElement(
+                ET.SubElement(
                     type_elem,
                     self.q("mri", "MD_KeywordTypeCode"),
                     {

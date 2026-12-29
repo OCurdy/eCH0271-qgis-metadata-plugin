@@ -48,7 +48,9 @@ class TopicCategoryManager:
         if subtopics:
             # Add all valid subtopics
             for subtopic_code in subtopics:
-                translation = self.translation_manager.translate("subtopicCategories", subtopic_code, subtopic_code)
+                translation = self.translation_manager.translate(
+                    "subtopicCategories", subtopic_code, subtopic_code
+                )
                 subtopic_combobox.addItem(translation, subtopic_code)
 
             # Handle default selection or orphaned subtopic
@@ -109,9 +111,9 @@ class TopicCategoryManager:
             return
 
         try:
-            mri_ns = namespaces['mri']
-            che_ns = namespaces['che']
-            mcc_ns = namespaces['mcc']
+            mri_ns = namespaces["mri"]
+            che_ns = namespaces["che"]
+            mcc_ns = namespaces["mcc"]
 
             # Find topic element
             topic_path = f".//{{{mri_ns}}}topicCategory/{{{mcc_ns}}}MD_TopicCategoryCode"
@@ -123,9 +125,13 @@ class TopicCategoryManager:
                     topic_combobox.setCurrentIndex(index)
 
             # Find and extract subtopic
-            subtopic_path = f".//{{{che_ns}}}subTopicCategory/{{{che_ns}}}CHE_MD_SubTopicCategoryCode"
+            subtopic_path = (
+                f".//{{{che_ns}}}subTopicCategory/{{{che_ns}}}CHE_MD_SubTopicCategoryCode"
+            )
             subtopic_elem = identification_elem.find(subtopic_path)
-            subtopic_code = subtopic_elem.get("codeListValue") if subtopic_elem is not None else None
+            subtopic_code = (
+                subtopic_elem.get("codeListValue") if subtopic_elem is not None else None
+            )
 
             # Populate subtopic combobox with filtering
             if topic_elem is not None and topic_elem.text:
@@ -158,9 +164,9 @@ class TopicCategoryManager:
         try:
             topic_elem = identification_parent.find(f".//{{{namespaces['mri']}}}topicCategory")
             if topic_elem is None:
-                topic_elem = __import__("xml.etree.ElementTree", fromlist=["SubElement"]).SubElement(
-                    identification_parent, q_func("mri", "topicCategory")
-                )
+                topic_elem = __import__(
+                    "xml.etree.ElementTree", fromlist=["SubElement"]
+                ).SubElement(identification_parent, q_func("mri", "topicCategory"))
 
             # Clear and set new value
             topic_elem.clear()
@@ -196,9 +202,9 @@ class TopicCategoryManager:
                 f".//{{{namespaces['che']}}}subTopicCategory"
             )
             if subtopic_elem is None:
-                subtopic_elem = __import__("xml.etree.ElementTree", fromlist=["SubElement"]).SubElement(
-                    identification_parent, q_func("che", "subTopicCategory")
-                )
+                subtopic_elem = __import__(
+                    "xml.etree.ElementTree", fromlist=["SubElement"]
+                ).SubElement(identification_parent, q_func("che", "subTopicCategory"))
 
             # Clear and set new value
             subtopic_elem.clear()
