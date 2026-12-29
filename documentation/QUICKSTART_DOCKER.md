@@ -212,7 +212,7 @@ connectivity work in `config/api/geocat_client.py` plus the related service.
 
 - 📖 `../README.md` - Project overview
 - 📚 `Makefile` - Available targets
-- 🧪 `test/test_metadata_autoload.py` - Unit tests
+- 🧪 `test/test_*.py` - One focused suite per production module
 - 🧱 `PROJECT_STRUCTURE.md` - Current architecture and module map
 - 📋 `INDEX.md` - Documentation index
 

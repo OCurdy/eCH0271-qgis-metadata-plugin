@@ -1,28 +1,21 @@
-#!/usr/bin/env python
-# -*- coding: utf-8 -*-
-"""Simple syntax validation script."""
+"""Syntax tests for plugin source files."""
 
 import ast
-import sys
+import unittest
 
-files_to_check = [
-    'config/thesaurus_search_widget.py',
-    'eCH_0271_plugin_dialog.py',
-]
+from .support import ROOT
 
-all_ok = True
-for filepath in files_to_check:
-    try:
-        with open(filepath, 'r', encoding='utf-8') as f:
-            ast.parse(f.read())
-        print(f'✓ {filepath}: OK')
-    except SyntaxError as e:
-        print(f'✗ {filepath}: {e}')
-        all_ok = False
 
-if all_ok:
-    print('\n✓ All files have valid Python syntax')
-    sys.exit(0)
-else:
-    print('\n✗ Some files have syntax errors')
-    sys.exit(1)
+class TestPythonSyntax(unittest.TestCase):
+    def test_all_plugin_python_files_parse(self):
+        paths = [ROOT / "__init__.py", *sorted((ROOT / "config").rglob("*.py"))]
+        paths.append(ROOT / "eCH_0271_plugin.py")
+        paths.append(ROOT / "eCH_0271_plugin_dialog.py")
+
+        for path in paths:
+            with self.subTest(path=path.relative_to(ROOT)):
+                ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
+
+
+if __name__ == "__main__":
+    unittest.main()

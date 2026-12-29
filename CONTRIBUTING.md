@@ -57,8 +57,11 @@ pip install pytest pytest-cov -q
 # Run all tests
 make test
 
-# Run specific test
-pytest test/test_metadata_autoload.py -v
+# Run one module-specific suite
+python -m unittest -v test.test_geocat_client
+
+# Run only the tests that do not require QGIS
+python -m unittest discover -s test -t .
 
 # Run with coverage
 pytest --cov=. test/
@@ -73,7 +76,7 @@ We follow conventional commits:
 git commit -m "feat(metadata): add auto-load feature"
 git commit -m "fix(dialog): resolve X11 display error"
 git commit -m "docs(readme): update quick start guide"
-git commit -m "test(autoload): add test for contacts"
+git commit -m "test(api): add client error-path coverage"
 ```
 
 **Conventional commit types**:

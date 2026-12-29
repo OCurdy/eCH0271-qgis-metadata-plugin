@@ -8,37 +8,31 @@
 
 """
 
-__author__ = 'geocat@swisstopo.ch'
-__date__ = '2026-11-30'
-__copyright__ = 'Copyright 2026, swisstopo'
+__author__ = "geocat@swisstopo.ch"
+__date__ = "2026-11-30"
+__copyright__ = "Copyright 2026, swisstopo"
 
 import unittest
 
-from qgis.PyQt.QtGui import QIcon
-
+try:
+    from qgis.PyQt.QtGui import QIcon
+except ImportError:
+    QIcon = None
 
 
 class eCH0271DialogTest(unittest.TestCase):
     """Test rerources work."""
 
-    def setUp(self):
-        """Runs before each test."""
-        pass
-
-    def tearDown(self):
-        """Runs after each test."""
-        pass
-
     def test_icon_png(self):
-        """Test we can click OK."""
-        path = ':/plugins/eCH0271/icon.png'
+        """The plugin icon resource is available."""
+        if QIcon is None:
+            self.skipTest("QGIS is required")
+        path = ":/plugins/eCH0271/icon.png"
         icon = QIcon(path)
         self.assertFalse(icon.isNull())
+
 
 if __name__ == "__main__":
     suite = unittest.makeSuite(eCH0271DialogTest)
     runner = unittest.TextTestRunner(verbosity=2)
     runner.run(suite)
-
-
-
