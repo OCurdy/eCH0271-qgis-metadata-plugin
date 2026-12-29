@@ -104,7 +104,13 @@ make docker-clean
 make test
 
 # Python syntax validation
-python3 -m py_compile eCH_0271_plugin_dialog.py
+python3 -m compileall -q eCH_0271_plugin_dialog.py config
+
+# Formatting
+black --check --line-length 100 eCH_0271_plugin_dialog.py config
+
+# Linting
+make pylint
 
 # Check imports
 python3 -c "from eCH_0271_plugin_dialog import eCH0271Dialog; print('✓ OK')"
@@ -168,14 +174,14 @@ make docker-dev-logs
 ./scripts/docker-dev-logs.sh
 
 # Option 3: After container started
-docker logs -f qgis_dev
+docker logs -f qgis_eCH_0271
 ```
 
 ### Restart plugin after code changes
 
 ```bash
 # Stop QGIS
-docker stop qgis_dev
+docker stop qgis_eCH_0271
 
 # Restart with logs
 make docker-dev-logs
@@ -184,19 +190,21 @@ make docker-dev-logs
 ### Access container shell
 
 ```bash
-docker exec -it qgis_dev bash
+docker exec -it qgis_eCH_0271 bash
 ```
 
 ---
 
-## 📝 Modified Files
+## 🧱 Current Code Organization
 
-✅ `eCH_0271_plugin_dialog.py` - Auto-load QGIS metadata  
-✅ `Makefile` - Added Docker targets  
-✅ `scripts/docker-dev-logs.sh` - Script with real-time logs  
-✅ `scripts/run-qgis-dev.sh` - Launch script  
-✅ `scripts/setup-qgis-manual.sh` - Manual setup (alternative)  
-✅ `test/test_metadata_autoload.py` - Unit tests (10/10 ✓)
+- `eCH_0271_plugin_dialog.py`: UI construction and event orchestration
+- `config/api/`: shared GeoCAT client and domain-specific API services
+- `config/managers/`: form state, contacts, extents, persistence and workflows
+- `config/ui/`: reusable PyQt dialogs and search widgets
+- `config/xml/`: XML builder, helpers and XSD validation
+
+Start XML-generation work in `config/xml/metadata_xml_builder.py`, and API
+connectivity work in `config/api/geocat_client.py` plus the related service.
 
 ---
 
@@ -205,6 +213,7 @@ docker exec -it qgis_dev bash
 - 📖 `../README.md` - Project overview
 - 📚 `Makefile` - Available targets
 - 🧪 `test/test_metadata_autoload.py` - Unit tests
+- 🧱 `PROJECT_STRUCTURE.md` - Current architecture and module map
 - 📋 `INDEX.md` - Documentation index
 
 ---
