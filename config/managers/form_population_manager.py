@@ -1122,12 +1122,16 @@ class FormPopulationManager:
                     or desc_en
                     or function
                 ):
-                    row = dialog.online_table.rowCount()
-                    dialog.online_table.insertRow(row)
+                    dialog._add_online_row()
+                    row = dialog.online_table.rowCount() - 1
 
-                    # Add columns: URL, Protocol, Name DE, Name FR, Name IT, Name EN, Desc DE, Desc FR, Desc IT, Desc EN, Function
+                    # The protocol column contains a QComboBox, created by _add_online_row.
                     dialog.online_table.setItem(row, 0, QTableWidgetItem(url))
-                    dialog.online_table.setItem(row, 1, QTableWidgetItem(protocol))
+                    protocol_combo = dialog.online_table.cellWidget(row, 1)
+                    if protocol_combo is not None:
+                        protocol_index = protocol_combo.findData(protocol)
+                        if protocol_index >= 0:
+                            protocol_combo.setCurrentIndex(protocol_index)
                     dialog.online_table.setItem(row, 2, QTableWidgetItem(name_de))
                     dialog.online_table.setItem(row, 3, QTableWidgetItem(name_fr))
                     dialog.online_table.setItem(row, 4, QTableWidgetItem(name_it))
