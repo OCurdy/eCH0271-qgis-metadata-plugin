@@ -21,9 +21,13 @@ class XLinkHrefBuilder:
     REGISTRIES_ENTRIES_URL_LOCAL = "local://srv/api/registries/entries"
     REGISTRIES_ENTRIES_URL_INT = "https://www.geocat-int.ch/geonetwork/srv/api/registries/entries"
     REGISTRIES_ENTRIES_URL_PROD = "https://www.geocat.ch/geonetwork/srv/api/registries/entries"
-    
-    REGISTRIES_KEYWORDS_URL = "https://www.geocat.ch/geonetwork/srv/api/registries/vocabularies/keyword"
-    REGISTRIES_KEYWORDS_URL_INT = "https://www.geocat-int.ch/geonetwork/srv/api/registries/vocabularies/keyword"
+
+    REGISTRIES_KEYWORDS_URL = (
+        "https://www.geocat.ch/geonetwork/srv/api/registries/vocabularies/keyword"
+    )
+    REGISTRIES_KEYWORDS_URL_INT = (
+        "https://www.geocat-int.ch/geonetwork/srv/api/registries/vocabularies/keyword"
+    )
 
     @staticmethod
     def build_contact_href(
@@ -51,17 +55,12 @@ class XLinkHrefBuilder:
             languages = XLinkHrefBuilder.DEFAULT_LANGUAGES
 
         lang_param = ",".join(languages)
-        
+
         # Use local:// reference by default (resolved by geocat.ch server)
         # or use provided base_url override
         base = base_url if base_url else XLinkHrefBuilder.REGISTRIES_ENTRIES_URL_LOCAL
 
-        return (
-            f"{base}/{uuid}"
-            f"?lang={lang_param}"
-            f"&process={process}"
-            f"&schema={schema}"
-        )
+        return f"{base}/{uuid}" f"?lang={lang_param}" f"&process={process}" f"&schema={schema}"
 
     @staticmethod
     def build_keyword_href(
@@ -87,7 +86,7 @@ class XLinkHrefBuilder:
 
         lang_param = ",".join(languages)
         skip_param = "true" if skip_descriptive_keywords else "false"
-        
+
         # Use PROD by default for keywords
         base = base_url if base_url else XLinkHrefBuilder.REGISTRIES_KEYWORDS_URL
 

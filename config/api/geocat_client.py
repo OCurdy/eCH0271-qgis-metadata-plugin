@@ -1,26 +1,20 @@
-"""GeoCAT HTTP Client - Centralized API request handling.
-
-Provides a unified HTTP client for all GeoCAT/GeoNetwork API requests.
-Handles:
-- HTTP methods (GET, POST, etc.)
-- SSL verification
-- Timeout management
-- Error handling and logging
-- Request/response formatting
-"""
+"""Centralized HTTP client for GeoCAT and GeoNetwork requests."""
 
 try:
     import requests
 except ImportError:
     requests = None
 
-from typing import Dict, Optional, Any, Union, Tuple
+import logging
+from typing import Any, Dict, Optional, Tuple
+
+LOGGER = logging.getLogger("GeoCATClient")
 
 
 class GEOCATClient:
     """
     Centralized HTTP client for all GeoCAT/GeoNetwork API requests.
-    
+
     Features:
     - Unified request handling (GET, POST)
     - SSL certificate verification (enforced by default)
@@ -29,102 +23,86 @@ class GEOCATClient:
     - Request/response logging
     - Session management for authenticated requests
     """
-    
+
     # Base URLs for different API endpoints
     GEOCAT_URLS = {
-        'production': 'https://www.geocat.ch/geonetwork',
-        'development': 'https://geocat-int.dev.bgdi.ch/geonetwork',
+        "production": "https://www.geocat.ch/geonetwork",
+        "development": "https://geocat-int.dev.bgdi.ch/geonetwork",
     }
-    
-    def __init__(self, environment: str = 'production', timeout: int = 10):
+
+    def __init__(self, environment: str = "production", timeout: int = 10):
         """
         Initialize GeoCAT HTTP client.
-        
+
         Args:
             environment: 'production' or 'development'
             timeout: Default request timeout in seconds
         """
         self.environment = environment
-        self.base_url = self.GEOCAT_URLS.get(environment, self.GEOCAT_URLS['production'])
+        self.base_url = self.GEOCAT_URLS.get(environment, self.GEOCAT_URLS["production"])
         self.timeout = timeout
         self.session: Optional[Any] = None
-        
-    def set_session(self, session: Any) -> None:
+
+    def set_environment(self, environment: str) -> None:
+        """Select a supported GeoCAT environment."""
+        if environment not in self.GEOCAT_URLS:
+            raise ValueError(f"Unknown environment: {environment}")
+        self.environment = environment
+        self.base_url = self.GEOCAT_URLS[environment]
+
+    def set_session(self, session: Optional[Any]) -> None:
         """
         Set an authenticated session (from GeoNetworkService).
-        
+
         Args:
             session: requests.Session object with authentication configured
         """
         self.session = session
-    
-    def get(self, endpoint: str, params: Optional[Dict] = None, 
-            headers: Optional[Dict] = None, timeout: Optional[int] = None,
-            verify: bool = True) -> Tuple[bool, Any, str]:
+
+    def get(
+        self,
+        endpoint: str,
+        params: Optional[Dict] = None,
+        headers: Optional[Dict] = None,
+        timeout: Optional[int] = None,
+        verify: bool = True,
+    ) -> Tuple[bool, Any, str]:
         """
         Make a GET request to GeoCAT API.
-        
+
         Args:
             endpoint: API endpoint (e.g., '/srv/api/me')
             params: Query parameters
             headers: Custom headers
             timeout: Override default timeout
             verify: Enable SSL verification (default True)
-            
+
         Returns:
             Tuple of (success: bool, data: any, error_message: str)
         """
-        if requests is None:
-            return False, None, "requests library not available"
-        
-        url = self._build_url(endpoint)
-        timeout = timeout or self.timeout
-        headers = headers or {}
-        
-        try:
-            print(f"[GEOCATClient] GET {url}")
-            if params:
-                print(f"[GEOCATClient] Params: {params}")
-            
-            response = self._make_request(
-                'get',
-                url,
-                params=params,
-                headers=headers,
-                timeout=timeout,
-                verify=verify
-            )
-            
-            if response is None:
-                return False, None, "Request failed"
-            
-            print(f"[GEOCATClient] Status: {response.status_code}")
-            
-            if response.status_code not in (200, 201):
-                return False, None, f"HTTP {response.status_code}: {response.text}"
-            
-            return True, response, ""
-            
-        except requests.exceptions.ConnectionError as e:
-            msg = f"Connection error: {str(e)}"
-            print(f"[GEOCATClient] {msg}")
-            return False, None, msg
-        except requests.exceptions.Timeout as e:
-            msg = f"Timeout error: {str(e)}"
-            print(f"[GEOCATClient] {msg}")
-            return False, None, msg
-        except Exception as e:
-            msg = f"Request error: {str(e)}"
-            print(f"[GEOCATClient] {msg}")
-            return False, None, msg
-    
-    def post(self, endpoint: str, json: Optional[Dict] = None, data: Optional[Any] = None,
-             files: Optional[Dict] = None, params: Optional[Dict] = None,
-             headers: Optional[Dict] = None, timeout: Optional[int] = None,
-             verify: bool = True) -> Tuple[bool, Any, str]:
+        return self._request(
+            "GET",
+            endpoint,
+            params=params,
+            headers=headers,
+            timeout=timeout,
+            verify=verify,
+        )
+
+    def post(
+        self,
+        endpoint: str,
+        json: Optional[Dict] = None,
+        data: Optional[Any] = None,
+        files: Optional[Dict] = None,
+        params: Optional[Dict] = None,
+        headers: Optional[Dict] = None,
+        timeout: Optional[int] = None,
+        verify: bool = True,
+    ) -> Tuple[bool, Any, str]:
         """
         Make a POST request to GeoCAT API.
-        
+
         Args:
             endpoint: API endpoint
             json: JSON data to send
@@ -134,95 +112,95 @@ class GEOCATClient:
             headers: Custom headers
             timeout: Override default timeout
             verify: Enable SSL verification (default True)
-            
+
         Returns:
             Tuple of (success: bool, response: response object, error_message: str)
         """
+        return self._request(
+            "POST",
+            endpoint,
+            json=json,
+            data=data,
+            files=files,
+            params=params,
+            headers=headers,
+            timeout=timeout,
+            verify=verify,
+        )
+
+    def _request(
+        self,
+        method: str,
+        endpoint: str,
+        headers: Optional[Dict] = None,
+        timeout: Optional[int] = None,
+        verify: bool = True,
+        **kwargs,
+    ) -> Tuple[bool, Any, str]:
+        """Execute an HTTP request with shared error handling."""
         if requests is None:
             return False, None, "requests library not available"
-        
+
         url = self._build_url(endpoint)
-        timeout = timeout or self.timeout
-        headers = headers or {}
-        
+        request_headers = dict(headers or {})
+        request_timeout = timeout or self.timeout
+
         try:
-            print(f"[GEOCATClient] POST {url}")
-            if json:
-                print(f"[GEOCATClient] JSON: {json}")
-            if params:
-                print(f"[GEOCATClient] Params: {params}")
-            
+            LOGGER.debug("%s %s", method, url)
             response = self._make_request(
-                'post',
+                method.lower(),
                 url,
-                json=json,
-                data=data,
-                files=files,
-                params=params,
-                headers=headers,
-                timeout=timeout,
-                verify=verify
+                headers=request_headers,
+                timeout=request_timeout,
+                verify=verify,
+                **kwargs,
             )
-            
-            if response is None:
-                return False, None, "Request failed"
-            
-            print(f"[GEOCATClient] Status: {response.status_code}")
-            
-            if response.status_code not in (200, 201):
+            LOGGER.debug("%s %s returned %s", method, url, response.status_code)
+
+            if not 200 <= response.status_code < 300:
                 return False, None, f"HTTP {response.status_code}: {response.text}"
-            
+
             return True, response, ""
-            
-        except requests.exceptions.ConnectionError as e:
-            msg = f"Connection error: {str(e)}"
-            print(f"[GEOCATClient] {msg}")
-            return False, None, msg
-        except requests.exceptions.Timeout as e:
-            msg = f"Timeout error: {str(e)}"
-            print(f"[GEOCATClient] {msg}")
-            return False, None, msg
-        except Exception as e:
-            msg = f"Request error: {str(e)}"
-            print(f"[GEOCATClient] {msg}")
-            return False, None, msg
-    
+        except requests.exceptions.ConnectionError as exc:
+            message = f"Connection error: {exc}"
+            LOGGER.warning(message)
+            return False, None, message
+        except requests.exceptions.Timeout as exc:
+            message = f"Timeout error: {exc}"
+            LOGGER.warning(message)
+            return False, None, message
+        except requests.exceptions.RequestException as exc:
+            message = f"Request error: {exc}"
+            LOGGER.warning(message)
+            return False, None, message
+
     def _build_url(self, endpoint: str) -> str:
         """Build full URL from endpoint."""
-        if endpoint.startswith('http'):
+        if endpoint.startswith("http"):
             return endpoint
-        
+
         # Ensure endpoint starts with /
-        if not endpoint.startswith('/'):
-            endpoint = '/' + endpoint
-        
+        if not endpoint.startswith("/"):
+            endpoint = "/" + endpoint
+
         return self.base_url + endpoint
-    
-    def _make_request(self, method: str, url: str, **kwargs) -> Optional[Any]:
+
+    def _make_request(self, method: str, url: str, **kwargs) -> Any:
         """
         Make HTTP request using session or requests library.
-        
+
         Args:
             method: HTTP method (get, post, etc.)
             url: Full URL
             **kwargs: Keyword arguments for requests
-            
+
         Returns:
             Response object or None on error
         """
-        try:
-            if self.session:
-                # Use authenticated session if available
-                request_method = getattr(self.session, method)
-            else:
-                # Use requests library directly
-                request_method = getattr(requests, method)
-            
-            return request_method(url, **kwargs)
-        except Exception as e:
-            print(f"[GEOCATClient] Request error: {e}")
-            return None
-    
+        requester = self.session or requests
+        request_method = getattr(requester, method)
+        return request_method(url, **kwargs)
+
     def is_available(self) -> bool:
         """Check if requests library is available."""
         return requests is not None

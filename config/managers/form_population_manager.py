@@ -14,10 +14,10 @@ class FormPopulationManager:
     @staticmethod
     def _ns(prefix: str) -> str:
         """Build namespace-qualified tag prefix for XPath.
-        
+
         Args:
             prefix: Namespace prefix (e.g., 'che', 'mri')
-            
+
         Returns:
             Namespace string with braces for XPath (e.g., '{http://geocat.ch/che}')
         """
@@ -42,9 +42,13 @@ class FormPopulationManager:
                 ET.register_namespace(prefix, uri)
 
             # Extract identification section
-            identification = root.find(f".//{FormPopulationManager._ns('che')}CHE_MD_DataIdentification")
+            identification = root.find(
+                f".//{FormPopulationManager._ns('che')}CHE_MD_DataIdentification"
+            )
             if identification is None:
-                identification = root.find(f".//{FormPopulationManager._ns('mri')}MD_DataIdentification")
+                identification = root.find(
+                    f".//{FormPopulationManager._ns('mri')}MD_DataIdentification"
+                )
 
             if identification is not None:
                 # === CITATION SECTION ===
@@ -55,16 +59,26 @@ class FormPopulationManager:
                     # Extract multilingual title
                     title_elem = citation_elem.find(f"./{FormPopulationManager._ns('cit')}title")
                     if title_elem is not None:
-                        FormPopulationManager.extract_pt_freetext(dialog, title_elem, dialog.title_fields)
+                        FormPopulationManager.extract_pt_freetext(
+                            dialog, title_elem, dialog.title_fields
+                        )
 
                     # Extract multilingual alternate title
-                    alt_title_elem = citation_elem.find(f"./{FormPopulationManager._ns('cit')}alternateTitle")
+                    alt_title_elem = citation_elem.find(
+                        f"./{FormPopulationManager._ns('cit')}alternateTitle"
+                    )
                     if alt_title_elem is not None:
-                        FormPopulationManager.extract_pt_freetext(dialog, alt_title_elem, dialog.alternate_title_fields)
+                        FormPopulationManager.extract_pt_freetext(
+                            dialog, alt_title_elem, dialog.alternate_title_fields
+                        )
 
                     # Extract resource dates (creation and revision)
-                    for date_info in citation_elem.findall(f".//{FormPopulationManager._ns('cit')}CI_Date"):
-                        date_elem = date_info.find(f"./{FormPopulationManager._ns('cit')}date/{FormPopulationManager._ns('gco')}Date")
+                    for date_info in citation_elem.findall(
+                        f".//{FormPopulationManager._ns('cit')}CI_Date"
+                    ):
+                        date_elem = date_info.find(
+                            f"./{FormPopulationManager._ns('cit')}date/{FormPopulationManager._ns('gco')}Date"
+                        )
                         type_elem = date_info.find(
                             f"./{FormPopulationManager._ns('cit')}dateType/{FormPopulationManager._ns('cit')}CI_DateTypeCode"
                         )
@@ -73,16 +87,24 @@ class FormPopulationManager:
                             date_type = type_elem.get("codeListValue", "")
                             try:
                                 if date_type == "creation":
-                                    dialog.resource_creation_date.setDate(QDate.fromString(date_elem.text, "yyyy-MM-dd"))
+                                    dialog.resource_creation_date.setDate(
+                                        QDate.fromString(date_elem.text, "yyyy-MM-dd")
+                                    )
                                 elif date_type == "revision":
-                                    dialog.resource_revision_date.setDate(QDate.fromString(date_elem.text, "yyyy-MM-dd"))
+                                    dialog.resource_revision_date.setDate(
+                                        QDate.fromString(date_elem.text, "yyyy-MM-dd")
+                                    )
                             except Exception:
                                 pass
 
                 # === ABSTRACT ===
-                abstract_elem = identification.find(f".//{FormPopulationManager._ns('mri')}abstract")
+                abstract_elem = identification.find(
+                    f".//{FormPopulationManager._ns('mri')}abstract"
+                )
                 if abstract_elem is not None:
-                    FormPopulationManager.extract_pt_freetext(dialog, abstract_elem, dialog.abstract_fields)
+                    FormPopulationManager.extract_pt_freetext(
+                        dialog, abstract_elem, dialog.abstract_fields
+                    )
 
                 # === TOPIC CATEGORY ===
                 topic_elem = identification.find(
@@ -136,10 +158,12 @@ class FormPopulationManager:
             if contact_wrapper is not None:
                 # Extract UUID from xlink:href if present (may be a full URL or just UUID)
                 xlink_href = contact_wrapper.get(f"{FormPopulationManager._ns('xlink')}href")
-                
-                contact_elem = contact_wrapper.find(f"./{FormPopulationManager._ns('cit')}CI_Responsibility")
+
+                contact_elem = contact_wrapper.find(
+                    f"./{FormPopulationManager._ns('cit')}CI_Responsibility"
+                )
                 contact_data = None
-                
+
                 # Store UUID for later export
                 if xlink_href:
                     # Extract UUID from href (handles both old UUID format and new URL format)
@@ -154,55 +178,79 @@ class FormPopulationManager:
                                 # Parse the fetched subtemplate XML and extract from it
                                 try:
                                     subtemplate_root = ET.fromstring(xml_text)
-                                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(subtemplate_root, "metadata")
+                                    contact_data = (
+                                        dialog.contact_manager.extract_ci_responsibility_from_xml(
+                                            subtemplate_root, "metadata"
+                                        )
+                                    )
                                 except Exception as parse_err:
-                                    print(f"[Populate Form] Warning: Could not parse fetched subtemplate: {parse_err}")
+                                    print(
+                                        f"[Populate Form] Warning: Could not parse fetched subtemplate: {parse_err}"
+                                    )
                         except Exception as e:
-                            print(f"[Populate Form] Warning: Could not fetch metadata contact subtemplate: {e}")
-                
+                            print(
+                                f"[Populate Form] Warning: Could not fetch metadata contact subtemplate: {e}"
+                            )
+
                 # If no subtemplate UUID or fetch failed, try embedded XML
                 if not contact_data and contact_elem is not None:
-                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(contact_elem, "metadata")
-                    
+                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(
+                        contact_elem, "metadata"
+                    )
+
                 # Update metadata contact UI fields (even if only email exists)
                 if contact_data:
-                    has_data = False
-                    
                     # Determine the best individual name to display based on QGIS language
-                    display_name = contact_data.get('individual_name', '') or contact_data.get('name', '')
-                    if contact_data.get('multilingual_names'):
-                        dialog.metadata_contact_multilingual = contact_data['multilingual_names']
+                    display_name = contact_data.get("individual_name", "") or contact_data.get(
+                        "name", ""
+                    )
+                    if contact_data.get("multilingual_names"):
+                        dialog.metadata_contact_multilingual = contact_data["multilingual_names"]
                         # Try to get the name in the current QGIS language
-                        qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
-                        if qgis_lang in contact_data['multilingual_names']:
-                            display_name = contact_data['multilingual_names'][qgis_lang]
-                        elif "fr" in contact_data['multilingual_names']:
+                        qgis_lang = (
+                            dialog.translation_manager.get_current_language_code(
+                                target_format="iso639-1"
+                            )
+                            if hasattr(dialog, "translation_manager")
+                            else "en"
+                        )
+                        if qgis_lang in contact_data["multilingual_names"]:
+                            display_name = contact_data["multilingual_names"][qgis_lang]
+                        elif "fr" in contact_data["multilingual_names"]:
                             # Fallback to French if QGIS language not found
-                            display_name = contact_data['multilingual_names']['fr']
-                    
+                            display_name = contact_data["multilingual_names"]["fr"]
+
                     if display_name:
                         dialog.metadata_contact_name.setText(display_name)
-                        has_data = True
-                    if contact_data.get('email'):
-                        dialog.metadata_contact_email.setText(contact_data.get('email', ''))
-                        has_data = True
-                    
+                    if contact_data.get("email"):
+                        dialog.metadata_contact_email.setText(contact_data.get("email", ""))
+
                     # Determine the best organisation name to display based on QGIS language
-                    display_org = contact_data.get('organisation', '')
-                    if contact_data.get('multilingual_organisation'):
-                        dialog.metadata_contact_multilingual_org = contact_data['multilingual_organisation']
-                        qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
-                        if qgis_lang in contact_data['multilingual_organisation']:
-                            display_org = contact_data['multilingual_organisation'][qgis_lang]
-                        elif "fr" in contact_data['multilingual_organisation']:
-                            display_org = contact_data['multilingual_organisation']['fr']
-                    
+                    display_org = contact_data.get("organisation", "")
+                    if contact_data.get("multilingual_organisation"):
+                        dialog.metadata_contact_multilingual_org = contact_data[
+                            "multilingual_organisation"
+                        ]
+                        qgis_lang = (
+                            dialog.translation_manager.get_current_language_code(
+                                target_format="iso639-1"
+                            )
+                            if hasattr(dialog, "translation_manager")
+                            else "en"
+                        )
+                        if qgis_lang in contact_data["multilingual_organisation"]:
+                            display_org = contact_data["multilingual_organisation"][qgis_lang]
+                        elif "fr" in contact_data["multilingual_organisation"]:
+                            display_org = contact_data["multilingual_organisation"]["fr"]
+
                     if display_org:
                         dialog.metadata_contact_org.setText(display_org)
 
             # === RESOURCE POC & OWNER CONTACTS ===
             if identification is not None:
-                FormPopulationManager.extract_contacts_by_role_from_xml(dialog, identification, root)
+                FormPopulationManager.extract_contacts_by_role_from_xml(
+                    dialog, identification, root
+                )
 
             # === REFERENCE SYSTEM ===
             ref_system_elem = root.find(
@@ -298,7 +346,11 @@ class FormPopulationManager:
                         if hasattr(contact, "emails") and callable(contact.emails):
                             emails_list = contact.emails()
                             if emails_list:
-                                email = emails_list[0] if isinstance(emails_list, (list, tuple)) else str(emails_list)
+                                email = (
+                                    emails_list[0]
+                                    if isinstance(emails_list, (list, tuple))
+                                    else str(emails_list)
+                                )
                     except Exception:
                         pass
 
@@ -430,9 +482,13 @@ class FormPopulationManager:
                 f".//{FormPopulationManager._ns('mdb')}dateInfo/{FormPopulationManager._ns('cit')}CI_Date"
             ):
                 # Get date value
-                date_elem = date_info.find(f"./{FormPopulationManager._ns('cit')}date/{FormPopulationManager._ns('gco')}DateTime")
+                date_elem = date_info.find(
+                    f"./{FormPopulationManager._ns('cit')}date/{FormPopulationManager._ns('gco')}DateTime"
+                )
                 if date_elem is None:
-                    date_elem = date_info.find(f"./{FormPopulationManager._ns('cit')}date/{FormPopulationManager._ns('gco')}Date")
+                    date_elem = date_info.find(
+                        f"./{FormPopulationManager._ns('cit')}date/{FormPopulationManager._ns('gco')}Date"
+                    )
 
                 date_value = date_elem.text if date_elem is not None else None
                 if not date_value:
@@ -458,7 +514,7 @@ class FormPopulationManager:
                         dialog.metadata_revision_date = dt
                         revision_found = True
                         print(f"[Metadata Dates] Loaded revision date from XML: {date_value}")
-                except:
+                except (TypeError, ValueError):
                     pass
 
         except Exception as e:
@@ -489,7 +545,7 @@ class FormPopulationManager:
             print(f"Error extracting subtopic category: {e}")
 
     @staticmethod
-    def extract_contacts_by_role_from_xml(dialog, identification_elem, root_elem) -> None:
+    def extract_contacts_by_role_from_xml(dialog, identification_elem, _root_elem) -> None:
         """Extract contacts (POC and Owner) by their role attribute.
 
         Both POC and Owner are stored as pointOfContact elements, differentiated by role:
@@ -510,27 +566,33 @@ class FormPopulationManager:
             owner_found = False
 
             # Find all pointOfContact elements (the wrapper, not CI_Responsibility inside)
-            poc_wrappers = identification_elem.findall(f"./{FormPopulationManager._ns('mri')}pointOfContact")
+            poc_wrappers = identification_elem.findall(
+                f"./{FormPopulationManager._ns('mri')}pointOfContact"
+            )
             print(f"[Extract Contacts] Found {len(poc_wrappers)} pointOfContact wrapper elements")
 
             for poc_wrapper in poc_wrappers:
                 # Extract UUID from xlink:href if present (may be a full URL or just UUID)
                 xlink_href = poc_wrapper.get(f"{FormPopulationManager._ns('xlink')}href")
                 print(f"[Extract Contacts] pointOfContact xlink:href={xlink_href}")
-                
+
                 # Find CI_Responsibility inside this wrapper
-                poc_elem = poc_wrapper.find(f"./{FormPopulationManager._ns('cit')}CI_Responsibility")
+                poc_elem = poc_wrapper.find(
+                    f"./{FormPopulationManager._ns('cit')}CI_Responsibility"
+                )
                 if poc_elem is None:
                     print("[Extract Contacts] No CI_Responsibility found in pointOfContact")
                     continue
-                
+
                 # Get the role from embedded XML
-                role_elem = poc_elem.find(f"./{FormPopulationManager._ns('cit')}role/{FormPopulationManager._ns('cit')}CI_RoleCode")
+                role_elem = poc_elem.find(
+                    f"./{FormPopulationManager._ns('cit')}role/{FormPopulationManager._ns('cit')}CI_RoleCode"
+                )
                 role = role_elem.get("codeListValue") if role_elem is not None else ""
                 print(f"[Extract Contacts] Processing contact with role='{role}'")
 
                 contact_data = None
-                
+
                 # For UUID-based contacts, try to fetch and extract from subtemplate first
                 if xlink_href:
                     # Extract UUID from href (handles both old UUID format and new URL format)
@@ -546,113 +608,182 @@ class FormPopulationManager:
                                 elif role == "owner" and not owner_found:
                                     dialog_attr = "resource_owner_subtemplate_xml"
                                     dialog.resource_owner_subtemplate_uuid = uuid
-                                
+
                                 if dialog_attr:
                                     setattr(dialog, dialog_attr, xml_text)
-                                    print(f"[Extract Contacts] Fetched {role} subtemplate XML ({len(xml_text)} chars)")
+                                    print(
+                                        f"[Extract Contacts] Fetched {role} subtemplate XML ({len(xml_text)} chars)"
+                                    )
                                     # Parse and extract from subtemplate
                                     try:
                                         subtemplate_root = ET.fromstring(xml_text)
-                                        contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(subtemplate_root, role)
-                                        print(f"[Extract Contacts] Extracted {role} data from subtemplate: {contact_data}")
+                                        contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(
+                                            subtemplate_root, role
+                                        )
+                                        print(
+                                            f"[Extract Contacts] Extracted {role} data from subtemplate: {contact_data}"
+                                        )
                                     except Exception as parse_err:
-                                        print(f"[Extract Contacts] Warning: Could not parse {role} subtemplate: {parse_err}")
+                                        print(
+                                            f"[Extract Contacts] Warning: Could not parse {role} subtemplate: {parse_err}"
+                                        )
                         except Exception as fetch_err:
-                            print(f"[Extract Contacts] Warning: Could not fetch {role} subtemplate: {fetch_err}")
-                
+                            print(
+                                f"[Extract Contacts] Warning: Could not fetch {role} subtemplate: {fetch_err}"
+                            )
+
                 # If no subtemplate data or fetch failed, fall back to embedded XML
                 if not contact_data:
-                    print(f"[Extract Contacts] No subtemplate UUID/data for {role}, using embedded XML")
-                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(poc_elem, role)
-                    print(f"[Extract Contacts] Extracted {role} data from embedded XML: {contact_data}")
-                
+                    print(
+                        f"[Extract Contacts] No subtemplate UUID/data for {role}, using embedded XML"
+                    )
+                    contact_data = dialog.contact_manager.extract_ci_responsibility_from_xml(
+                        poc_elem, role
+                    )
+                    print(
+                        f"[Extract Contacts] Extracted {role} data from embedded XML: {contact_data}"
+                    )
+
                 # Extract based on role - take first of each type
                 if role == "pointOfContact" and not poc_found:
                     if contact_data:  # Changed from: if contact_data and contact_data.get('name')
                         # Update resource POC UI fields (even if only email exists)
                         # Determine the best individual name to display based on QGIS language
-                        display_name = contact_data.get('individual_name', '') or contact_data.get('name', '')
-                        if contact_data.get('multilingual_names'):
-                            dialog.resource_poc_multilingual = contact_data['multilingual_names']
+                        display_name = contact_data.get("individual_name", "") or contact_data.get(
+                            "name", ""
+                        )
+                        if contact_data.get("multilingual_names"):
+                            dialog.resource_poc_multilingual = contact_data["multilingual_names"]
                             # Try to get the name in the current QGIS language
-                            qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
-                            if qgis_lang in contact_data['multilingual_names']:
-                                display_name = contact_data['multilingual_names'][qgis_lang]
-                                print(f"[Populate] Using {qgis_lang} individual name for POC: {display_name}")
-                            elif "fr" in contact_data['multilingual_names']:
+                            qgis_lang = (
+                                dialog.translation_manager.get_current_language_code(
+                                    target_format="iso639-1"
+                                )
+                                if hasattr(dialog, "translation_manager")
+                                else "en"
+                            )
+                            if qgis_lang in contact_data["multilingual_names"]:
+                                display_name = contact_data["multilingual_names"][qgis_lang]
+                                print(
+                                    f"[Populate] Using {qgis_lang} individual name for POC: {display_name}"
+                                )
+                            elif "fr" in contact_data["multilingual_names"]:
                                 # Fallback to French if QGIS language not found
-                                display_name = contact_data['multilingual_names']['fr']
-                                print(f"[Populate] Using fallback fr individual name for POC: {display_name}")
-                        
+                                display_name = contact_data["multilingual_names"]["fr"]
+                                print(
+                                    f"[Populate] Using fallback fr individual name for POC: {display_name}"
+                                )
+
                         if display_name:
                             dialog.resource_poc_name.setText(display_name)
                             print(f"[Populate] Loaded resource POC name: {display_name}")
-                        
+
                         # Determine the best organisation name to display based on QGIS language
-                        display_org = contact_data.get('organisation', '')
-                        if contact_data.get('multilingual_organisation'):
-                            dialog.resource_poc_multilingual_org = contact_data['multilingual_organisation']
-                            qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
-                            if qgis_lang in contact_data['multilingual_organisation']:
-                                display_org = contact_data['multilingual_organisation'][qgis_lang]
-                                print(f"[Populate] Using {qgis_lang} organisation for POC: {display_org}")
-                            elif "fr" in contact_data['multilingual_organisation']:
-                                display_org = contact_data['multilingual_organisation']['fr']
-                                print(f"[Populate] Using fallback fr organisation for POC: {display_org}")
-                        
+                        display_org = contact_data.get("organisation", "")
+                        if contact_data.get("multilingual_organisation"):
+                            dialog.resource_poc_multilingual_org = contact_data[
+                                "multilingual_organisation"
+                            ]
+                            qgis_lang = (
+                                dialog.translation_manager.get_current_language_code(
+                                    target_format="iso639-1"
+                                )
+                                if hasattr(dialog, "translation_manager")
+                                else "en"
+                            )
+                            if qgis_lang in contact_data["multilingual_organisation"]:
+                                display_org = contact_data["multilingual_organisation"][qgis_lang]
+                                print(
+                                    f"[Populate] Using {qgis_lang} organisation for POC: {display_org}"
+                                )
+                            elif "fr" in contact_data["multilingual_organisation"]:
+                                display_org = contact_data["multilingual_organisation"]["fr"]
+                                print(
+                                    f"[Populate] Using fallback fr organisation for POC: {display_org}"
+                                )
+
                         if display_org:
                             dialog.resource_poc_org.setText(display_org)
                             print(f"[Populate] Loaded resource POC org: {display_org}")
-                        
-                        if contact_data.get('email'):
-                            dialog.resource_poc_email.setText(contact_data.get('email', ''))
-                            print(f"[Populate] Loaded resource POC email: {contact_data.get('email', '')}")
+
+                        if contact_data.get("email"):
+                            dialog.resource_poc_email.setText(contact_data.get("email", ""))
+                            print(
+                                f"[Populate] Loaded resource POC email: {contact_data.get('email', '')}"
+                            )
                     poc_found = True
                 elif role == "owner" and not owner_found:
                     if contact_data:  # Changed from: if contact_data and contact_data.get('name')
                         # Update resource owner UI fields (even if only email exists)
                         # Determine the best individual name to display based on QGIS language
-                        display_name = contact_data.get('individual_name', '') or contact_data.get('name', '')
-                        if contact_data.get('multilingual_names'):
-                            dialog.resource_owner_multilingual = contact_data['multilingual_names']
+                        display_name = contact_data.get("individual_name", "") or contact_data.get(
+                            "name", ""
+                        )
+                        if contact_data.get("multilingual_names"):
+                            dialog.resource_owner_multilingual = contact_data["multilingual_names"]
                             # Try to get the name in the current QGIS language
-                            qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
-                            if qgis_lang in contact_data['multilingual_names']:
-                                display_name = contact_data['multilingual_names'][qgis_lang]
-                                print(f"[Populate] Using {qgis_lang} individual name for owner: {display_name}")
-                            elif "fr" in contact_data['multilingual_names']:
+                            qgis_lang = (
+                                dialog.translation_manager.get_current_language_code(
+                                    target_format="iso639-1"
+                                )
+                                if hasattr(dialog, "translation_manager")
+                                else "en"
+                            )
+                            if qgis_lang in contact_data["multilingual_names"]:
+                                display_name = contact_data["multilingual_names"][qgis_lang]
+                                print(
+                                    f"[Populate] Using {qgis_lang} individual name for owner: {display_name}"
+                                )
+                            elif "fr" in contact_data["multilingual_names"]:
                                 # Fallback to French if QGIS language not found
-                                display_name = contact_data['multilingual_names']['fr']
-                                print(f"[Populate] Using fallback fr individual name for owner: {display_name}")
-                        
+                                display_name = contact_data["multilingual_names"]["fr"]
+                                print(
+                                    f"[Populate] Using fallback fr individual name for owner: {display_name}"
+                                )
+
                         if display_name:
                             dialog.resource_owner_name.setText(display_name)
                             print(f"[Populate] Loaded resource owner name: {display_name}")
-                        
+
                         # Determine the best organisation name to display based on QGIS language
-                        display_org = contact_data.get('organisation', '')
-                        if contact_data.get('multilingual_organisation'):
-                            dialog.resource_owner_multilingual_org = contact_data['multilingual_organisation']
-                            qgis_lang = dialog.translation_manager.get_current_language_code(target_format="iso639-1") if hasattr(dialog, 'translation_manager') else "en"
-                            if qgis_lang in contact_data['multilingual_organisation']:
-                                display_org = contact_data['multilingual_organisation'][qgis_lang]
-                                print(f"[Populate] Using {qgis_lang} organisation for owner: {display_org}")
-                            elif "fr" in contact_data['multilingual_organisation']:
-                                display_org = contact_data['multilingual_organisation']['fr']
-                                print(f"[Populate] Using fallback fr organisation for owner: {display_org}")
-                        
+                        display_org = contact_data.get("organisation", "")
+                        if contact_data.get("multilingual_organisation"):
+                            dialog.resource_owner_multilingual_org = contact_data[
+                                "multilingual_organisation"
+                            ]
+                            qgis_lang = (
+                                dialog.translation_manager.get_current_language_code(
+                                    target_format="iso639-1"
+                                )
+                                if hasattr(dialog, "translation_manager")
+                                else "en"
+                            )
+                            if qgis_lang in contact_data["multilingual_organisation"]:
+                                display_org = contact_data["multilingual_organisation"][qgis_lang]
+                                print(
+                                    f"[Populate] Using {qgis_lang} organisation for owner: {display_org}"
+                                )
+                            elif "fr" in contact_data["multilingual_organisation"]:
+                                display_org = contact_data["multilingual_organisation"]["fr"]
+                                print(
+                                    f"[Populate] Using fallback fr organisation for owner: {display_org}"
+                                )
+
                         if display_org:
                             dialog.resource_owner_org.setText(display_org)
                             print(f"[Populate] Loaded resource owner org: {display_org}")
-                        
-                        if contact_data.get('email'):
-                            dialog.resource_owner_email.setText(contact_data.get('email', ''))
-                            print(f"[Populate] Loaded resource owner email: {contact_data.get('email', '')}")
+
+                        if contact_data.get("email"):
+                            dialog.resource_owner_email.setText(contact_data.get("email", ""))
+                            print(
+                                f"[Populate] Loaded resource owner email: {contact_data.get('email', '')}"
+                            )
                     owner_found = True
 
         except Exception as e:
             print(f"Error extracting contacts by role: {e}")
             import traceback
+
             traceback.print_exc()
 
     @staticmethod
@@ -695,15 +826,21 @@ class FormPopulationManager:
                 # Extract all keywords
                 for kw_elem in kw_group.findall(f".//{FormPopulationManager._ns('mri')}keyword"):
                     # Get default value from CharacterString
-                    default_val = kw_elem.find(f"./{FormPopulationManager._ns('gco')}CharacterString")
+                    default_val = kw_elem.find(
+                        f"./{FormPopulationManager._ns('gco')}CharacterString"
+                    )
                     default_text = default_val.text if default_val is not None else ""
 
                     # Extract multilingual values
                     labels = {}
                     free_text = kw_elem.find(f".//{FormPopulationManager._ns('lan')}PT_FreeText")
                     if free_text is not None:
-                        for text_group in free_text.findall(f".//{FormPopulationManager._ns('lan')}textGroup"):
-                            localized = text_group.find(f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString")
+                        for text_group in free_text.findall(
+                            f".//{FormPopulationManager._ns('lan')}textGroup"
+                        ):
+                            localized = text_group.find(
+                                f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString"
+                            )
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if locale and localized.text:
@@ -800,7 +937,9 @@ class FormPopulationManager:
                 )
                 if name_elem is not None:
                     # Get default value
-                    default_val = name_elem.find(f"./{FormPopulationManager._ns('gco')}CharacterString")
+                    default_val = name_elem.find(
+                        f"./{FormPopulationManager._ns('gco')}CharacterString"
+                    )
                     if default_val is not None and default_val.text:
                         title_values[0] = default_val.text  # DE
 
@@ -808,8 +947,12 @@ class FormPopulationManager:
                     free_text = name_elem.find(f".//{FormPopulationManager._ns('lan')}PT_FreeText")
                     if free_text is not None:
                         lang_map = {"FR": 1, "IT": 2, "EN": 3, "RM": 4}
-                        for text_group in free_text.findall(f".//{FormPopulationManager._ns('lan')}textGroup"):
-                            localized = text_group.find(f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString")
+                        for text_group in free_text.findall(
+                            f".//{FormPopulationManager._ns('lan')}textGroup"
+                        ):
+                            localized = text_group.find(
+                                f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString"
+                            )
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if locale in lang_map and localized.text:
@@ -895,15 +1038,21 @@ class FormPopulationManager:
                 name_elem = online_res.find(f".//{FormPopulationManager._ns('cit')}name")
                 if name_elem is not None:
                     # Get default value (usually DE)
-                    default_val = name_elem.find(f"./{FormPopulationManager._ns('gco')}CharacterString")
+                    default_val = name_elem.find(
+                        f"./{FormPopulationManager._ns('gco')}CharacterString"
+                    )
                     if default_val is not None and default_val.text:
                         name_de = default_val.text
 
                     # Get multilingual values
                     free_text = name_elem.find(f".//{FormPopulationManager._ns('lan')}PT_FreeText")
                     if free_text is not None:
-                        for text_group in free_text.findall(f".//{FormPopulationManager._ns('lan')}textGroup"):
-                            localized = text_group.find(f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString")
+                        for text_group in free_text.findall(
+                            f".//{FormPopulationManager._ns('lan')}textGroup"
+                        ):
+                            localized = text_group.find(
+                                f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString"
+                            )
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if localized.text:
@@ -924,15 +1073,21 @@ class FormPopulationManager:
                 desc_elem = online_res.find(f".//{FormPopulationManager._ns('cit')}description")
                 if desc_elem is not None:
                     # Get default value (usually DE)
-                    default_val = desc_elem.find(f"./{FormPopulationManager._ns('gco')}CharacterString")
+                    default_val = desc_elem.find(
+                        f"./{FormPopulationManager._ns('gco')}CharacterString"
+                    )
                     if default_val is not None and default_val.text:
                         desc_de = default_val.text
 
                     # Get multilingual values
                     free_text = desc_elem.find(f".//{FormPopulationManager._ns('lan')}PT_FreeText")
                     if free_text is not None:
-                        for text_group in free_text.findall(f".//{FormPopulationManager._ns('lan')}textGroup"):
-                            localized = text_group.find(f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString")
+                        for text_group in free_text.findall(
+                            f".//{FormPopulationManager._ns('lan')}textGroup"
+                        ):
+                            localized = text_group.find(
+                                f".//{FormPopulationManager._ns('lan')}LocalisedCharacterString"
+                            )
                             if localized is not None:
                                 locale = localized.get("locale", "").lstrip("#").upper()
                                 if localized.text:
@@ -1047,7 +1202,7 @@ class FormPopulationManager:
             if ex_extent is None:
                 # Try deeper search
                 ex_extent = root_elem.find(f".//{FormPopulationManager._ns('gex')}EX_Extent")
-            
+
             if ex_extent is None:
                 return
 
@@ -1067,11 +1222,15 @@ class FormPopulationManager:
                         try:
                             subtemplate_root = ET.fromstring(xml_text)
                             # Find EX_Extent in the subtemplate
-                            subtemplate_ex_extent = subtemplate_root.find(f".//{FormPopulationManager._ns('gex')}EX_Extent")
+                            subtemplate_ex_extent = subtemplate_root.find(
+                                f".//{FormPopulationManager._ns('gex')}EX_Extent"
+                            )
                             if subtemplate_ex_extent is not None:
                                 extent_elem_to_parse = subtemplate_ex_extent
                         except Exception as parse_err:
-                            print(f"[Extent Load] Warning: Could not parse extent subtemplate: {parse_err}")
+                            print(
+                                f"[Extent Load] Warning: Could not parse extent subtemplate: {parse_err}"
+                            )
                 except Exception as fetch_err:
                     print(f"[Extent Load] Warning: Could not fetch extent subtemplate: {fetch_err}")
 
@@ -1092,7 +1251,9 @@ class FormPopulationManager:
                 print(f"[Extent Load] Restored extent from XML: {extent_title}")
             else:
                 # For manual extents, extract coordinates
-                bbox_elem = extent_elem_to_parse.find(f".//{FormPopulationManager._ns('gex')}EX_GeographicBoundingBox")
+                bbox_elem = extent_elem_to_parse.find(
+                    f".//{FormPopulationManager._ns('gex')}EX_GeographicBoundingBox"
+                )
                 if bbox_elem is not None:
                     # Extract coordinates
                     for coord_name, spin_box in [
@@ -1115,7 +1276,7 @@ class FormPopulationManager:
             print(f"Error extracting extent: {e}")
 
     @staticmethod
-    def extract_pt_freetext(dialog, element, fields_dict) -> None:
+    def extract_pt_freetext(_dialog, element, fields_dict) -> None:
         """Extract PT_FreeText multilingual content from XML element and populate fields.
 
         Args:
@@ -1128,17 +1289,20 @@ class FormPopulationManager:
             char_string = element.find(f"./{FormPopulationManager._ns('gco')}CharacterString")
             if char_string is not None and char_string.text:
                 # Put in DE (default) if only one value
-                (
+                if hasattr(fields_dict["DE"], "setText"):
                     fields_dict["DE"].setText(char_string.text)
-                    if hasattr(fields_dict["DE"], "setText")
-                    else fields_dict["DE"].setPlainText(char_string.text)
-                )
+                else:
+                    fields_dict["DE"].setPlainText(char_string.text)
 
             # Extract multilingual versions from PT_FreeText
             free_text = element.find(f"./{FormPopulationManager._ns('lan')}PT_FreeText")
             if free_text is not None:
-                for text_group in free_text.findall(f"./{FormPopulationManager._ns('lan')}textGroup"):
-                    loc_string = text_group.find(f"./{FormPopulationManager._ns('lan')}LocalisedCharacterString")
+                for text_group in free_text.findall(
+                    f"./{FormPopulationManager._ns('lan')}textGroup"
+                ):
+                    loc_string = text_group.find(
+                        f"./{FormPopulationManager._ns('lan')}LocalisedCharacterString"
+                    )
                     if loc_string is not None:
                         locale = loc_string.get("locale", "").lstrip("#")
                         if locale in fields_dict and loc_string.text:

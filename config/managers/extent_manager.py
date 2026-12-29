@@ -12,10 +12,10 @@ from ..xml import XMLHelper
 
 def _ns(prefix: str) -> str:
     """Build namespace-qualified tag prefix for XPath.
-    
+
     Args:
         prefix: Namespace prefix (e.g., 'che', 'mri')
-        
+
     Returns:
         Namespace string with braces for XPath (e.g., '{http://geocat.ch/che}')
     """
@@ -25,7 +25,7 @@ def _ns(prefix: str) -> str:
 class ExtentManager:
     """Manages extent selection, extraction, and XML building."""
 
-    def __init__(self, xml_helper: XMLHelper, translation_manager=None):
+    def __init__(self, xml_helper: XMLHelper, translation_manager=None, subtemplates_service=None):
         """
         Initialize ExtentManager.
 
@@ -35,7 +35,7 @@ class ExtentManager:
         """
         self.xml_helper = xml_helper
         self.translation_manager = translation_manager
-        self.subtemplate_service = SubtemplatesService()
+        self.subtemplate_service = subtemplates_service or SubtemplatesService()
 
         # Extent state
         self.uuid: Optional[str] = None
@@ -166,7 +166,9 @@ class ExtentManager:
 
         return ex_extent
 
-    def build_subtemplate_extent_element(self, extent_parent: ET.Element, q_func) -> Optional[ET.Element]:
+    def build_subtemplate_extent_element(
+        self, extent_parent: ET.Element, _q_func
+    ) -> Optional[ET.Element]:
         """
         Build extent element from selected subtemplate XML.
 

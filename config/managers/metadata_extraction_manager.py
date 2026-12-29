@@ -13,13 +13,12 @@ from typing import Dict, Optional, Tuple
 from ..constants import NAMESPACES
 
 
-
 def _ns(prefix: str) -> str:
     """Build namespace-qualified tag prefix for XPath.
-    
+
     Args:
         prefix: Namespace prefix (e.g., 'che', 'mri')
-        
+
     Returns:
         Namespace string with braces for XPath (e.g., '{http://geocat.ch/che}')
     """
@@ -46,8 +45,16 @@ class MetadataExtractionManager:
         contact_person = None
 
         lang_map = {
-            "langfre": "fr", "langger": "de", "langita": "it", "langeng": "en", "langroh": "rm",
-            "fre": "fr", "ger": "de", "ita": "it", "eng": "en", "roh": "rm",
+            "langfre": "fr",
+            "langger": "de",
+            "langita": "it",
+            "langeng": "en",
+            "langroh": "rm",
+            "fre": "fr",
+            "ger": "de",
+            "ita": "it",
+            "eng": "en",
+            "roh": "rm",
         }
 
         for key, lang_code in lang_map.items():
@@ -116,7 +123,9 @@ class MetadataExtractionManager:
         return ""
 
     @staticmethod
-    def extract_metadata_dates_from_xml(root_elem: Optional[ET.Element]) -> Tuple[Optional[str], Optional[str]]:
+    def extract_metadata_dates_from_xml(
+        root_elem: Optional[ET.Element],
+    ) -> Tuple[Optional[str], Optional[str]]:
         """Extract creation and revision dates from metadata root element.
 
         Args:
@@ -133,7 +142,9 @@ class MetadataExtractionManager:
 
         try:
             # Extract creation date
-            date_created = root_elem.find(f".//{_ns('mdb')}dateInfo/{_ns('cit')}CI_Date/{_ns('cit')}date/{_ns('gco')}DateTime")
+            date_created = root_elem.find(
+                f".//{_ns('mdb')}dateInfo/{_ns('cit')}CI_Date/{_ns('cit')}date/{_ns('gco')}DateTime"
+            )
             if date_created is not None and date_created.text:
                 creation_date = date_created.text
 
@@ -217,11 +228,13 @@ class MetadataExtractionManager:
                         keywords.append(kw_text)
 
                 if keywords:
-                    keyword_groups.append({
-                        "keywords": keywords,
-                        "thesaurus_name": thesaurus_name,
-                        "thesaurus_anchor": thesaurus_anchor,
-                    })
+                    keyword_groups.append(
+                        {
+                            "keywords": keywords,
+                            "thesaurus_name": thesaurus_name,
+                            "thesaurus_anchor": thesaurus_anchor,
+                        }
+                    )
         except Exception as e:
             print(f"[Extract Keywords] Error: {e}")
 
@@ -295,12 +308,14 @@ class MetadataExtractionManager:
                     description = desc_elem.text or ""
 
                 if url:
-                    resources.append({
-                        "url": url,
-                        "protocol": protocol,
-                        "name": name,
-                        "description": description,
-                    })
+                    resources.append(
+                        {
+                            "url": url,
+                            "protocol": protocol,
+                            "name": name,
+                            "description": description,
+                        }
+                    )
         except Exception as e:
             print(f"[Extract Online Resources] Error: {e}")
 
@@ -332,15 +347,19 @@ class MetadataExtractionManager:
                 if name_elem is not None:
                     reference = name_elem.text or ""
 
-                type_elem = assoc.find(f".//{_ns('mri')}associationType/{_ns('mri')}DS_AssociationTypeCode")
+                type_elem = assoc.find(
+                    f".//{_ns('mri')}associationType/{_ns('mri')}DS_AssociationTypeCode"
+                )
                 if type_elem is not None:
                     ref_type = type_elem.get("codeListValue", "")
 
                 if reference:
-                    associated.append({
-                        "reference": reference,
-                        "type": ref_type,
-                    })
+                    associated.append(
+                        {
+                            "reference": reference,
+                            "type": ref_type,
+                        }
+                    )
         except Exception as e:
             print(f"[Extract Associated Resources] Error: {e}")
 

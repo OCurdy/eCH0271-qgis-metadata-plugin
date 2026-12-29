@@ -15,8 +15,8 @@ from .keywords_service import KeywordsService
 SubtemplateManager = SubtemplatesService  # Old name → new service
 
 __all__ = [
-    'GEOCATClient',
-    'SubtemplatesService',
-    'KeywordsService',
-    'SubtemplateManager',  # Backward compat
+    "GEOCATClient",
+    "SubtemplatesService",
+    "KeywordsService",
+    "SubtemplateManager",  # Backward compat
 ]

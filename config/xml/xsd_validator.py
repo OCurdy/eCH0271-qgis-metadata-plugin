@@ -15,8 +15,17 @@ def validate_xml_against_ech0271_xsd(xml_bytes: bytes, plugin_dir: str) -> Tuple
         return True, "Validation XSD ignorée: le module lxml n’est pas disponible."
 
     xsd_candidates = (
-        os.path.join(plugin_dir, "eCH-0271-1-0-0", "standards.iso.org", "19115", "-3", "eCH-0271-1-0-0-validation.xsd"),
-        os.path.join(plugin_dir, "eCH-0271-1-0-0", "standards.iso.org", "19115", "-3", "eCH-0271-1-0-0.xsd"),
+        os.path.join(
+            plugin_dir,
+            "eCH-0271-1-0-0",
+            "standards.iso.org",
+            "19115",
+            "-3",
+            "eCH-0271-1-0-0-validation.xsd",
+        ),
+        os.path.join(
+            plugin_dir, "eCH-0271-1-0-0", "standards.iso.org", "19115", "-3", "eCH-0271-1-0-0.xsd"
+        ),
         os.path.join(plugin_dir, "eCH-0271.xsd"),
     )
     xsd_path = next((path for path in xsd_candidates if os.path.isfile(path)), None)
@@ -28,7 +37,7 @@ def validate_xml_against_ech0271_xsd(xml_bytes: bytes, plugin_dir: str) -> Tuple
     iso19136_dir = os.path.join(plugin_dir, "eCH-0271-1-0-0", "others", "ISO19136")
 
     class LocalResolver(lxml_etree.Resolver):
-        def resolve(self, url, public_id, context):
+        def resolve(self, url, _public_id, context):
             if url and ("www.w3.org/1999/xlink" in url or url.endswith("/xlink.xsd")):
                 if os.path.isfile(xlink_path):
                     return self.resolve_filename(xlink_path, context)

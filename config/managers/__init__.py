@@ -38,24 +38,20 @@ from .form_state_manager import FormStateManager
 
 __all__ = [
     # Data managers
-    'ContactsManager',
-    'CredentialsManager',
-    'LayerMetadataManager',
-    'ThesaurusManager',
-    'TranslationManager',
+    "ContactsManager",
+    "CredentialsManager",
+    "LayerMetadataManager",
+    "ThesaurusManager",
+    "TranslationManager",
     # Domain managers
-    'ContactManager',
-    'ExtentManager',
-    'KeywordManager',
-    'TopicCategoryManager',
-    'MetadataExtractionManager',
-    'FormPopulationManager',
-    'FeatureCatalogueManager',
-    'MetadataExportManager',
-    'GeocatWorkflowManager',
-    'FormStateManager',
+    "ContactManager",
+    "ExtentManager",
+    "KeywordManager",
+    "TopicCategoryManager",
+    "MetadataExtractionManager",
+    "FormPopulationManager",
+    "FeatureCatalogueManager",
+    "MetadataExportManager",
+    "GeocatWorkflowManager",
+    "FormStateManager",
 ]
-
-
-
-

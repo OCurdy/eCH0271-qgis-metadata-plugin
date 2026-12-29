@@ -26,15 +26,21 @@ class GeocatWorkflowManager:
 
         user_info = dialog.geonetwork_service.get_user_info()
         api_username = user_info.get("username") if user_info else None
-        dialog.geocat_username = api_username or getattr(dialog.geonetwork_service, "username", None) or "Unknown"
+        dialog.geocat_username = (
+            api_username or getattr(dialog.geonetwork_service, "username", None) or "Unknown"
+        )
         dialog.geocat_logged_in = True
         self.update_geocat_status(dialog, True)
-        dialog.ui_helper.show_info_with_message(dialog.translation_manager.get_ui_string("geocatConnectionStatus"), message)
+        dialog.ui_helper.show_info_with_message(
+            dialog.translation_manager.get_ui_string("geocatConnectionStatus"), message
+        )
 
     def handle_login_failed(self, dialog, message: str) -> None:
         dialog.geocat_logged_in = False
         self.update_geocat_status(dialog, False)
-        dialog.ui_helper.show_error_with_message(dialog.translation_manager.get_ui_string("geocatConnectionStatus"), message)
+        dialog.ui_helper.show_error_with_message(
+            dialog.translation_manager.get_ui_string("geocatConnectionStatus"), message
+        )
 
     def update_geocat_status(self, dialog, logged_in: bool) -> None:
         if logged_in:
@@ -43,7 +49,9 @@ class GeocatWorkflowManager:
             )
             dialog.geocat_push_button.setEnabled(True)
         else:
-            dialog.geocat_login_button.setText(dialog.translation_manager.get_ui_string("loginGeocat"))
+            dialog.geocat_login_button.setText(
+                dialog.translation_manager.get_ui_string("loginGeocat")
+            )
             dialog.geocat_push_button.setEnabled(False)
 
     def generate_xml_in_memory(self, dialog) -> tuple:
@@ -93,19 +101,23 @@ class GeocatWorkflowManager:
             upload_dialog.upload_successful.connect(
                 lambda msg, data: dialog._on_geocat_upload_successful(msg, data, temp_path)
             )
-            upload_dialog.upload_failed.connect(lambda msg: dialog._on_geocat_upload_failed(msg, temp_path))
+            upload_dialog.upload_failed.connect(
+                lambda msg: dialog._on_geocat_upload_failed(msg, temp_path)
+            )
             upload_dialog.exec_()
         except Exception:
             dialog.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
             dialog.metadata_export_manager.cleanup_temp_file(temp_path)
 
-    def handle_upload_successful(self, dialog, message: str, response_data: dict, temp_path: str) -> None:
+    def handle_upload_successful(
+        self, dialog, _message: str, _response_data: dict, temp_path: str
+    ) -> None:
         try:
             dialog.metadata_export_manager.cleanup_temp_file(temp_path)
         except Exception:
             pass
 
-    def handle_upload_failed(self, dialog, message: str, temp_path: str) -> None:
+    def handle_upload_failed(self, dialog, _message: str, temp_path: str) -> None:
         try:
             dialog.metadata_export_manager.cleanup_temp_file(temp_path)
         except Exception:

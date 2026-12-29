@@ -5,7 +5,6 @@ import os
 import tempfile
 from xml.etree import ElementTree as ET
 
-
 LOGGER = logging.getLogger("MetadataExportManager")
 
 
@@ -33,11 +32,13 @@ class MetadataExportManager:
                     language=current_language,
                 )
                 if success:
-                    self.logger.info(f"[FeatureCatalogue Export] ✓ Auto-populated: {msg}")
+                    self.logger.info("[FeatureCatalogue Export] ✓ Auto-populated: %s", msg)
                 else:
-                    self.logger.debug(f"[FeatureCatalogue Export] Auto-population skipped: {msg}")
+                    self.logger.debug("[FeatureCatalogue Export] Auto-population skipped: %s", msg)
             else:
-                self.logger.debug("[FeatureCatalogue Export] No active layer, skipping auto-population")
+                self.logger.debug(
+                    "[FeatureCatalogue Export] No active layer, skipping auto-population"
+                )
 
             return lxml_etree.tostring(
                 root_lxml,
@@ -46,7 +47,11 @@ class MetadataExportManager:
                 pretty_print=False,
             )
         except Exception as exc:
-            self.logger.error(f"[FeatureCatalogue Export] ✗ Error during post-processing: {str(exc)}", exc_info=True)
+            self.logger.error(
+                "[FeatureCatalogue Export] ✗ Error during post-processing: %s",
+                exc,
+                exc_info=True,
+            )
             return None
 
     def preprocess_loaded_xml_for_form(self, xml_string: str, layer=None) -> str:
@@ -60,13 +65,13 @@ class MetadataExportManager:
                 layer=layer,
             )
             if success:
-                self.logger.info(f"[FeatureCatalogue] Auto-populated: {msg}")
+                self.logger.info("[FeatureCatalogue] Auto-populated: %s", msg)
                 return lxml_etree.tostring(root_lxml, encoding="unicode")
 
-            self.logger.debug(f"[FeatureCatalogue] Could not auto-populate: {msg}")
+            self.logger.debug("[FeatureCatalogue] Could not auto-populate: %s", msg)
             return xml_string
         except Exception as exc:
-            self.logger.warning(f"[FeatureCatalogue] Error during auto-population: {str(exc)}")
+            self.logger.warning("[FeatureCatalogue] Error during auto-population: %s", exc)
             return xml_string
 
     def render_export_xml_bytes(self, xml_root, namespaces, layer=None):
@@ -80,7 +85,11 @@ class MetadataExportManager:
         nsmap = {prefix: uri for prefix, uri in namespaces.items()}
         root_rebuilt = lxml_etree.Element(
             root_lxml.tag,
-            attrib={k: v for k, v in root_lxml.attrib.items() if not k.startswith("{http://www.w3.org/2000/xmlns}")},
+            attrib={
+                k: v
+                for k, v in root_lxml.attrib.items()
+                if not k.startswith("{http://www.w3.org/2000/xmlns}")
+            },
             nsmap=nsmap,
         )
         for child in root_lxml:
@@ -113,7 +122,9 @@ class MetadataExportManager:
 
         return file_size
 
-    def create_temp_xml_file(self, xml_bytes: bytes, suffix: str = ".xml", prefix: str = "ech0271_") -> str:
+    def create_temp_xml_file(
+        self, xml_bytes: bytes, suffix: str = ".xml", prefix: str = "ech0271_"
+    ) -> str:
         """Create a temporary XML file and return its path."""
         temp_fd, temp_path = tempfile.mkstemp(suffix=suffix, prefix=prefix)
         try:
