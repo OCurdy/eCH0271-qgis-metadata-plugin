@@ -220,7 +220,7 @@ class ExtentsSearchWidget(QWidget):
         """
         self.suggestions.clear()
         self.details_label.setText("")
-        language = self.lang_selector.currentText()
+        language = self.lang_selector.currentData()
 
         # Search using service (type='extent' for EX_Extent)
         results = self.service.search_subtemplates(

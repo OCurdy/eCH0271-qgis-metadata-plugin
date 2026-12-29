@@ -107,6 +107,7 @@ class GeocatWorkflowManager:
             upload_dialog.exec_()
         except Exception:
             dialog.ui_helper.show_error("exportErrorTitle", "exportErrorTitle")
+        finally:
             dialog.metadata_export_manager.cleanup_temp_file(temp_path)
 
     def handle_upload_successful(
